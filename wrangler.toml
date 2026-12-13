@@ -1,0 +1,12 @@
+name = "nazdik-api"
+main = "worker/worker.js"
+compatibility_date = "2026-12-13"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nazdik-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+# فقط مبدأ دقیق GitHub Pages یا دامنه متصل‌شده را وارد کنید.
+ALLOWED_ORIGIN = "https://YOUR-GITHUB-USERNAME.github.io"
