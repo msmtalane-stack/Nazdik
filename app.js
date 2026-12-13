@@ -1,32 +1,178 @@
 (() => {
 'use strict';
-const cfg=window.NAZDIK_CONFIG||{}, API=(cfg.API_BASE||'').replace(/\/$/,'');
-const $=s=>document.querySelector(s), app=$('#app'), nav=$('#nav'), status=$('#status');
-const cities=['ارومیه','تبریز','تهران','اصفهان','شیراز','مشهد','سنندج','کرمانشاه'];
-let S={page:'home',user:null,email:'',profiles:[],city:'همه شهرها',gender:'زن',minAge:18,maxAge:99,nearby:false,coords:null,selected:null};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const btn=(t,a,c='')=>`<button class="${c}" data-action="${a}">${t}</button>`;
-const field=(l,id,p='',type='text',v='')=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="${type}" placeholder="${p}" value="${esc(v)}" ${type==='number'?'min="0"':''}></div>`;
-const select=(l,id,items,v='')=>`<div class="field"><label for="${id}">${l}</label><select id="${id}">${items.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
-function msg(t){alert(t)} function setStatus(t){status.textContent=t}
-async function api(path,body){if(!API)throw Error('سرور هنوز متصل نشده است. این نسخه در حالت پیش‌نمایش است.');const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'include'});const d=await r.json().catch(()=>({error:'پاسخ سرور قابل خواندن نیست'}));if(!r.ok)throw Error(d.error||'درخواست ناموفق بود');return d}
-function render(){nav.classList.toggle('hidden',!['discover','chats','plans','profile'].includes(S.page));nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===S.page));
-if(S.page==='home')app.innerHTML=`<section class="hero"><span class="eyebrow">یک شروع تازه، با احترام و امنیت 💗</span><h1>شاید آشنایی بعدی، همین نزدیکی باشد.</h1><p>فضایی برای آشنایی داوطلبانه؛ با مرزبندی روشن، احترام متقابل و ابزارهای ایمنی.</p><div class="actions">${btn('ساخت حساب','register')}${btn('ورود به حساب','login','secondary')}</div></section><div class="grid2"><div class="card">📍 <b>انتخاب آگاهانه</b><p class="tiny">موقعیت فقط با اجازه صریح مرورگر دریافت می‌شود.</p></div><div class="card">🛡️ <b>کنترل حریم خصوصی</b><p class="tiny">امکان گزارش و مسدودسازی باید در سرویس فعال باشد.</p></div></div><div class="notice">${API?'آدرس API تنظیم شده؛ برای استفاده واقعی، Worker و پایگاه داده باید جداگانه پیکربندی و آزمایش شوند.':'حالت پیش‌نمایش: هیچ ثبت‌نام، پیام یا پرداخت واقعی انجام نمی‌شود.'}</div><div class="card"><b>قواعد پایه</b><div class="tagrow"><span class="tag">۱۸ سال به بالا</span><span class="tag">رضایت متقابل</span><span class="tag">عدم مزاحمت</span><span class="tag">گزارش تخلف</span></div></div>`;
-else if(['register','login'].includes(S.page))app.innerHTML=`<h2>${S.page==='register'?'ساخت حساب نزدیک':'ورود به نزدیک'}</h2><p class="muted">ورود با کد یک‌بارمصرف ایمیل؛ سرویس ایمیل باید روی سرور تنظیم شده باشد.</p>${field('ایمیل','email','name@example.com','email')}${S.page==='register'?field('نام نمایشی','displayName','نامی که دیگران می‌بینند'):''}<div class="notice">این سرویس فقط برای افراد ۱۸ سال به بالا طراحی شده است. اطلاعات نادرست، جعل هویت و آزار دیگران ممنوع است.</div><label class="checkline"><input id="adult" type="checkbox"><span>۱۸ سال یا بیشتر دارم و شرایط استفاده و سیاست حریم خصوصی را خوانده و می‌پذیرم.</span></label><div class="actions">${btn('ارسال کد تأیید','requestOtp')}${btn('بازگشت','home','ghost')}</div>`;
-else if(S.page==='verify')app.innerHTML=`<h2>تأیید ایمیل</h2>${field('کد شش‌رقمی','otp','کد ارسال‌شده','text')}<div class="actions">${btn('تأیید و ادامه','verifyOtp')}${btn('بازگشت','login','ghost')}</div>`;
-else if(S.page==='setup')app.innerHTML=`<h2>تکمیل پروفایل</h2>${field('سن','age','۱۸ تا ۹۹','number')}${select('جنسیت','gender',['مرد','زن'])}${select('شهر','city',cities)}${select('جنسیت مورد جست‌وجو','lookingFor',['زن','مرد'])}${field('معرفی کوتاه','bio','بدون شماره تماس یا اطلاعات حساس') }<div class="notice">از درج شماره تلفن، نشانی منزل، اطلاعات مالی و اطلاعات حساس خودداری کن. تصویر پروفایل باید متعلق به خودت باشد و حق انتشار آن را داشته باشی.</div><label class="checkline"><input id="adult2" type="checkbox"><span>تأیید می‌کنم ۱۸ سال یا بیشتر دارم.</span></label><div class="actions">${btn('ذخیره پروفایل','saveProfile')}</div>`;
-else if(S.page==='discover')app.innerHTML=`<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>نتایج فقط از حساب‌های تأییدشده سرور باید دریافت شوند.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['زن','مرد'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number',S.minAge)}${field('حداکثر سن','maxAge','۹۹','number',S.maxAge)}</div><label class="checkline"><input id="nearby" type="checkbox" ${S.nearby?'checked':''}><span>جست‌وجوی افراد نزدیک (اختیاری و فقط با اجازه GPS)</span></label><div class="actions">${btn('جست‌وجو','searchProfiles')}${btn('فعال‌سازی موقعیت','enableLocation','secondary')}</div></div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length?S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.display_name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div></div><button class="blue" data-action="reportInfo" data-id="${esc(p.id)}">گزارش</button></div>`).join(''):'<div class="empty">برای دیدن نتایج، جست‌وجو را اجرا کن. در حالت پیش‌نمایش داده ساختگی نمایش داده نمی‌شود.</div>'}`;
-else if(S.page==='chats')app.innerHTML=`<h2>گفت‌وگوها</h2><div class="empty">گفت‌وگوی زنده در این بسته هنوز پیاده‌سازی نشده است. برای جلوگیری از نمایش قابلیت غیرواقعی، این بخش به‌صورت شفاف غیرفعال است.</div><div class="notice">هرگز کد ورود، رمز، اطلاعات بانکی یا نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
-else if(S.page==='plans')app.innerHTML=`<section class="hero"><span class="eyebrow">عضویت ویژه</span><h2>اشتراک نزدیک</h2><p>پرداخت آنلاین تا تکمیل قرارداد درگاه، احراز مالکیت پذیرنده و آزمایش callback غیرفعال است.</p></section><div class="card"><b>پرداخت واقعی فعال نیست</b><p class="tiny">هیچ مبلغی از کاربر دریافت نمی‌شود. قیمت‌گذاری و فعال‌سازی اشتراک باید فقط از سرور و پس از تأیید قطعی درگاه انجام شود.</p></div>`;
-else if(S.page==='profile')app.innerHTML=`<h2>پروفایل و حریم خصوصی</h2><div class="card">${S.user?`<b>${esc(S.user.display_name||'کاربر')}</b><p class="tiny">${esc(S.user.email||'')} · ${esc(S.user.city||'')}</p>`:'برای نمایش پروفایل ابتدا وارد حساب شو.'}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}${btn('درخواست حذف حساب','deleteInfo','danger')}<p class="tiny">حذف حساب باید پس از احراز هویت و اجرای فرایند نگهداری/حذف داده در سرور تکمیل شود.</p></div><div class="card"><b>اسناد</b><p class="tiny"><a href="LEGAL_FA.md">شرایط استفاده</a> · <a href="PRIVACY_FA.md">حریم خصوصی</a> · <a href="SAFETY_FA.md">راهنمای ایمنی</a></p></div>`;
+const cfg = window.NAZDIK_CONFIG || {};
+const API = String(cfg.API_BASE || '').replace(/\/$/, '');
+const $ = s => document.querySelector(s);
+const app = $('#app'), nav = $('#nav'), status = $('#status');
+const cities = ['ارومیه','تبریز','تهران','اصفهان','شیراز','مشهد','سنندج','کرمانشاه'];
+const STORE = 'nazdik-session-v3';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
+let S = {
+  page: 'home', token: saved.token || '', user: saved.user || null,
+  profile: null, profiles: [], chats: [], messages: [], plans: [],
+  subscription: null, freeChats: null, city: 'همه شهرها', gender: 'زن',
+  selected: null, selectedOtherId: null, selectedName: ''
+};
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btn = (label, action, cls='') => `<button type="button" class="${cls}" data-action="${action}">${label}</button>`;
+const field = (label, id, placeholder='', type='text', value='') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}" ${type==='number'?'min="0"':''}></div>`;
+const select = (label, id, values, value='') => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
+function notify(message) { if (typeof window.showToast === 'function') window.showToast(message); else window.alert(message); }
+function setStatus(message) { if (status) status.textContent = message; }
+function persist() { try { localStorage.setItem(STORE, JSON.stringify({token:S.token,user:S.user})); } catch (_) {} }
+async function api(path, body, method) {
+  if (!API) throw new Error('آدرس سرور در config.js تنظیم نشده است.');
+  const verb = method || (body === undefined ? 'GET' : 'POST');
+  const headers = { 'Accept':'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (S.token) headers.Authorization = 'Bearer ' + S.token;
+  let response;
+  try { response = await fetch(API + path, { method:verb, headers, body:body === undefined ? undefined : JSON.stringify(body) }); }
+  catch (_) { throw new Error('ارتباط با سرور برقرار نشد. اتصال اینترنت و آدرس API را بررسی کن.'); }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.ok === false) {
+    const error = new Error(data.error || `درخواست ناموفق بود (${response.status})`);
+    error.status = response.status; error.code = data.code || null; throw error;
+  }
+  return data;
 }
-async function requestOtp(){try{if(!$('#adult')?.checked)throw Error('برای ادامه باید شرط سنی و اسناد را تأیید کنی.');const email=$('#email').value.trim();if(!email)throw Error('ایمیل را وارد کن');S.email=email;await api('/auth/request-otp',{email,display_name:$('#displayName')?.value.trim()||''});S.page='verify';setStatus('کد ارسال شد');render()}catch(e){msg(e.message)}}
-async function verifyOtp(){try{const d=await api('/auth/verify-otp',{email:S.email,code:$('#otp').value.trim()});S.user=d.user;S.page=d.needs_profile?'setup':'discover';setStatus('وارد شدی');render()}catch(e){msg(e.message)}}
-async function saveProfile(){try{if(!$('#adult2').checked)throw Error('تأیید شرط سنی الزامی است');const age=Number($('#age').value);if(age<18||age>99)throw Error('سن معتبر نیست');const d=await api('/profile',{age,gender:$('#gender').value,city:$('#city').value,looking_for:$('#lookingFor').value,bio:$('#bio').value});S.user=d.user;S.page='discover';render()}catch(e){msg(e.message)}}
-async function searchProfiles(){try{S.city=$('#cityFilter').value;S.gender=$('#genderFilter').value;S.minAge=Number($('#minAge').value)||18;S.maxAge=Number($('#maxAge').value)||99;S.nearby=$('#nearby').checked;if(S.minAge<18||S.maxAge>99||S.minAge>S.maxAge)throw Error('بازه سنی معتبر نیست');let coords={};if(S.nearby){if(!S.coords)throw Error('ابتدا اجازه GPS را فعال کن');coords=S.coords}const d=await api('/profiles/search',{city:S.city,gender:S.gender,min_age:S.minAge,max_age:S.maxAge,nearby:S.nearby,...coords});S.profiles=d.profiles||[];render()}catch(e){msg(e.message)}}
-function enableLocation(){if(!navigator.geolocation)return msg('GPS در این مرورگر در دسترس نیست');navigator.geolocation.getCurrentPosition(p=>{S.coords={lat:p.coords.latitude,lng:p.coords.longitude};setStatus('موقعیت مجاز شد');msg('اجازه موقعیت دریافت شد. مختصات فقط برای درخواست جست‌وجو نگهداری می‌شود.')},()=>msg('موقعیت دریافت نشد یا اجازه داده نشد.'),{enableHighAccuracy:false,timeout:10000})}
-async function logout(){try{await api('/auth/logout',{})}catch(_){}S.user=null;S.page='home';render()}
-app.addEventListener('click',e=>{const a=e.target.closest('[data-action]');if(!a)return;const fn=a.dataset.action;const actions={home:()=>S.page='home',register:()=>S.page='register',login:()=>S.page='login',requestOtp,verifyOtp,saveProfile,searchProfiles,enableLocation,logout,reportInfo:()=>msg('گزارش‌دهی سمت سرور هنوز فعال نشده است؛ در صورت خطر، ارتباط را قطع و از مسیرهای رسمی محلی کمک بگیر.'),deleteInfo:()=>msg('درخواست حذف حساب باید پس از تکمیل endpoint امن حذف داده در سرور ثبت شود.')};if(actions[fn]){const r=actions[fn]();if(['home','register','login'].includes(fn))render();} });
-nav.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;S.page=b.dataset.page;render()});
-render();
+function query(params) {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([k,v]) => { if (v !== '' && v !== null && v !== undefined) search.set(k, String(v)); });
+  return search.toString();
+}
+function requireLogin() { if (S.token) return true; S.page='login'; render(); return false; }
+function navState() {
+  if (!nav) return;
+  nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat'].includes(S.page));
+  nav.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === S.page || (S.page==='chat' && b.dataset.page==='chats')));
+}
+function render() {
+  if (!app) return;
+  navState();
+  if (S.page === 'home') {
+    app.innerHTML = `<section class="hero"><span class="eyebrow">یک شروع تازه، با احترام و امنیت 💗</span><h1>شاید آشنایی بعدی، همین نزدیکی باشد.</h1><p>فضایی برای آشنایی داوطلبانه؛ با مرزبندی روشن، احترام متقابل و ابزارهای ایمنی.</p><div class="actions">${btn('ساخت حساب','register')}${btn('ورود به حساب','login','secondary')}</div></section><div class="grid2"><div class="card">📍 <b>انتخاب آگاهانه</b><p class="tiny">موقعیت فقط با اجازه صریح مرورگر دریافت می‌شود.</p></div><div class="card">🛡️ <b>کنترل حریم خصوصی</b><p class="tiny">گزارش و مسدودسازی از طریق سرور انجام می‌شود.</p></div></div><div class="notice">${API?'اتصال سرور تنظیم شده است. برای استفاده، ثبت‌نام یا ورود کن.':'آدرس API تنظیم نشده است؛ برنامه در حالت پیش‌نمایش می‌ماند.'}</div><div class="card"><b>قواعد پایه</b><div class="tagrow"><span class="tag">۱۸ سال به بالا</span><span class="tag">رضایت متقابل</span><span class="tag">عدم مزاحمت</span><span class="tag">گزارش تخلف</span></div></div>`;
+  } else if (S.page === 'register') {
+    app.innerHTML = `<h2>ساخت حساب نزدیک</h2><p class="muted">با شماره موبایل یا ایمیل و رمز عبور ثبت‌نام کن.</p>${field('شماره موبایل یا ایمیل','identifier','09xxxxxxxxx یا name@example.com')}${field('نام نمایشی','displayName','نامی که دیگران می‌بینند')}${field('رمز عبور','password','حداقل ۱۰ نویسه','password')}${field('سن','age','۱۸ تا ۹۹','number')}${select('جنسیت','gender',['زن','مرد','دیگر'],'')}${select('شهر','city',cities,'ارومیه')}<label class="checkline"><input id="adult" type="checkbox"><span>۱۸ سال یا بیشتر دارم و شرایط استفاده و سیاست حریم خصوصی را می‌پذیرم.</span></label><div class="actions">${btn('ساخت حساب','registerSubmit')}${btn('بازگشت','home','ghost')}</div>`;
+  } else if (S.page === 'login') {
+    app.innerHTML = `<h2>ورود به نزدیک</h2>${field('شماره موبایل یا ایمیل','identifier','شناسه ثبت‌نام')}${field('رمز عبور','password','رمز عبور','password')}<div class="actions">${btn('ورود','loginSubmit')}${btn('ساخت حساب','register','secondary')}</div>`;
+  } else if (S.page === 'discover') {
+    app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : '<div class="empty">برای دیدن افراد، جست‌وجو را اجرا کن.</div>'}`;
+  } else if (S.page === 'chats') {
+    app.innerHTML = `<h2>گفت‌وگوها</h2>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">برای مشاهده پیام‌ها وارد گفت‌وگو شو</div></div>‹</button>`).join('') : '<div class="empty">هنوز گفت‌وگویی نداری.</div>'}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
+  } else if (S.page === 'chat') {
+    app.innerHTML = `<div class="actions">${btn('← گفت‌وگوها','goChats','ghost')}</div><h2>${esc(S.selectedName||'گفت‌وگو')}</h2><div class="chatbox">${S.messages.map(m=>`<div class="message ${m.sender_id===S.user?.id?'mine':''}">${esc(m.body)}</div>`).join('') || '<div class="empty">شروع گفت‌وگو</div>'}</div><div class="row"><input id="messageText" maxlength="4000" placeholder="پیام خود را بنویس..."><button type="button" data-action="sendMessage">ارسال</button></div><div class="actions">${btn('مسدودسازی کاربر','blockUser','danger')}</div>`;
+  } else if (S.page === 'plans') {
+    app.innerHTML = `<section class="hero"><span class="eyebrow">عضویت ویژه</span><h2>اشتراک نزدیک</h2><p>برای ادامه گفت‌وگوهای جدید پس از پایان سهمیه، اشتراک تهیه کن.</p></section>${S.plans.map(p=>`<div class="card"><b>${esc(p.title)}</b><h2>${Number(p.price_irr||0).toLocaleString('fa-IR')} ریال</h2><p class="tiny">${esc(p.duration_days)} روز</p><button type="button" data-action="pay" data-plan="${esc(p.id)}">درخواست پرداخت</button></div>`).join('') || '<div class="empty">در حال حاضر پلن فعالی دریافت نشد.</div>'}<div class="notice">درگاه پرداخت فقط پس از تنظیم کلید پذیرنده در سرور فعال می‌شود.</div>`;
+  } else if (S.page === 'profile') {
+    const p = S.profile || {};
+    app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ۳</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}${field('قد (سانتی‌متر)','profileHeight','اختیاری','number',p.height_cm||'')}<div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
+  }
+}
+async function loadMe() {
+  const d = await api('/api/me'); S.user = d.user; S.profile = d.profile || null; S.freeChats = d.freeChats || null; S.subscription = d.subscription || null; persist();
+}
+async function registerSubmit() {
+  try {
+    if (!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
+    const identifier=$('#identifier').value.trim(), password=$('#password').value, name=$('#displayName').value.trim(), age=Number($('#age').value), gender=$('#gender').value, city=$('#city').value;
+    if (!identifier || !name || password.length<10 || age<18 || age>99 || !gender) throw new Error('اطلاعات ثبت‌نام معتبر نیست؛ رمز باید حداقل ۱۰ نویسه باشد.');
+    const identifier_type=identifier.includes('@')?'email':'phone';
+    const d=await api('/api/auth/register',{identifier,identifier_type,password,name,age,gender:gender==='دیگر'?'other':gender,city});
+    S.token=d.token; S.user=d.user; persist(); await loadMe(); S.page='discover'; setStatus('حساب ساخته شد'); render();
+  } catch(e) { notify(e.message); }
+}
+async function loginSubmit() {
+  try {
+    const identifier=$('#identifier').value.trim(), password=$('#password').value;
+    if(!identifier||!password) throw new Error('شناسه و رمز عبور را وارد کن.');
+    const d=await api('/api/auth/login',{identifier,password}); S.token=d.token; S.user=d.user; persist(); await loadMe(); S.page='discover'; setStatus('وارد شدی'); render();
+  } catch(e) { notify(e.message); }
+}
+async function saveProfile() {
+  try {
+    const age=Number($('#profileAge').value), gender=$('#profileGender').value, city=$('#profileCity').value, heightRaw=$('#profileHeight').value.trim(), bio=$('#profileBio').value.trim();
+    const height_cm=heightRaw ? Number(heightRaw) : null;
+    if(!Number.isInteger(age)||age<18||age>99) throw new Error('سن باید بین ۱۸ تا ۹۹ باشد.');
+    if(height_cm!==null && (!Number.isInteger(height_cm)||height_cm<100||height_cm>230)) throw new Error('قد باید بین ۱۰۰ تا ۲۳۰ سانتی‌متر باشد.');
+    await api('/api/profile',{age,gender,city,height_cm,bio},'PUT'); await loadMe(); render(); notify('پروفایل ذخیره شد.');
+  } catch(e) { notify(e.message); }
+}
+async function searchProfiles() {
+  try {
+    const city=$('#cityFilter').value, gender=$('#genderFilter').value, minAge=Number($('#minAge').value)||18, maxAge=Number($('#maxAge').value)||99;
+    if(minAge<18||maxAge>99||minAge>maxAge) throw new Error('بازه سنی معتبر نیست.');
+    const qs=query({city:city==='همه شهرها'?'':city,gender:gender==='همه جنسیت‌ها'?'':gender,minAge,maxAge});
+    const d=await api('/api/discover?'+qs); S.profiles=d.people||[]; S.city=city; S.gender=gender; render();
+  } catch(e) { notify(e.message); }
+}
+async function loadChats() { const d=await api('/api/chats'); S.chats=d.chats||[]; S.freeChats=d.freeChats||S.freeChats; }
+async function startChat(userId) {
+  try {
+    const d=await api('/api/chats',{userId}); S.selected=d.conversationId; S.selectedOtherId=userId;
+    const person=S.profiles.find(p=>String(p.id)===String(userId)); S.selectedName=person?.name||'گفت‌وگو';
+    await loadChats(); await loadMessages(); S.page='chat'; render();
+  } catch(e) { notify(e.message); if(e.status===402 || /اشتراک|رایگان/.test(e.message)) { try { await loadPlans(); S.page='plans'; render(); } catch(x) { notify(x.message); } } }
+}
+async function openChat(id, otherId, name) {
+  try { S.selected=id; S.selectedOtherId=otherId||S.chats.find(c=>String(c.id)===String(id))?.other_id||null; S.selectedName=name||'گفت‌وگو'; await loadMessages(); S.page='chat'; render(); }
+  catch(e) { notify(e.message); }
+}
+async function loadMessages() { const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages'); S.messages=d.messages||[]; }
+async function sendMessage() {
+  try { const text=$('#messageText').value.trim(); if(!text)return; await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{text}); await loadMessages(); render(); }
+  catch(e) { notify(e.message); }
+}
+async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
+async function pay(planId) { try { const d=await api('/api/payments/zarinpal/request',{planId:planId||'premium-30'}); if(d.paymentUrl) window.location.href=d.paymentUrl; else notify('درگاه پرداخت آماده نیست.'); } catch(e) { notify(e.message); } }
+async function favorite(userId) { try { await api('/api/favorites',{userId}); notify('به علاقه‌مندی‌ها اضافه شد.'); } catch(e) { notify(e.message); } }
+async function report(userId) { const reason=window.prompt('دلیل گزارش را بنویس:'); if(!reason)return; try { await api('/api/reports',{userId,reason}); notify('گزارش ثبت شد.'); } catch(e) { notify(e.message); } }
+async function blockUser() {
+  if(!S.selectedOtherId) { notify('شناسه طرف گفت‌وگو پیدا نشد.'); return; }
+  if(!window.confirm('این کاربر مسدود شود؟')) return;
+  try { await api('/api/blocks',{userId:S.selectedOtherId}); S.page='chats'; await loadChats(); render(); notify('کاربر مسدود شد.'); }
+  catch(e) { notify(e.message); }
+}
+async function logout() {
+  try { await api('/api/auth/logout',{}); } catch(_) {}
+  S.token=''; S.user=null; S.profile=null; S.freeChats=null; S.chats=[]; S.profiles=[]; S.messages=[]; S.page='home'; persist(); render(); setStatus('از حساب خارج شدی');
+}
+async function goPage(page) {
+  if(!requireLogin()) return;
+  try {
+    if(page==='chats') await loadChats();
+    if(page==='plans') await loadPlans();
+    if(page==='profile') await loadMe();
+    S.page=page; render();
+  } catch(e) { notify(e.message); }
+}
+if(app) app.addEventListener('click', async event => {
+  const target=event.target.closest('[data-action]'); if(!target)return;
+  const action=target.dataset.action;
+  if(['home','register','login'].includes(action)) { S.page=action; render(); return; }
+  if(action==='registerSubmit') return registerSubmit();
+  if(action==='loginSubmit') return loginSubmit();
+  if(action==='searchProfiles') return searchProfiles();
+  if(action==='startChat') return startChat(target.dataset.id);
+  if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
+  if(action==='sendMessage') return sendMessage();
+  if(action==='pay') return pay(target.dataset.plan);
+  if(action==='favorite') return favorite(target.dataset.id);
+  if(action==='report') return report(target.dataset.id);
+  if(action==='blockUser') return blockUser();
+  if(action==='saveProfile') return saveProfile();
+  if(action==='logout') return logout();
+  if(action==='goChats') return goPage('chats');
+});
+if(nav) nav.addEventListener('click', event => { const target=event.target.closest('[data-page]'); if(target) goPage(target.dataset.page); });
+(async function boot() {
+  const payment = new URLSearchParams(window.location.search).get('payment');
+  if(payment==='success') notify('پرداخت با موفقیت تأیید شد.');
+  else if(payment==='failed') notify('پرداخت انجام نشد.');
+  if(S.token) {
+    try { await loadMe(); S.page='discover'; render(); }
+    catch(_) { S.token=''; S.user=null; S.profile=null; persist(); S.page='home'; render(); setStatus('نشست قبلی معتبر نیست؛ دوباره وارد شو.'); }
+  } else render();
+})();
 })();
