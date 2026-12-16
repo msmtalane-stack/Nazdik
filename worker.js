@@ -25,10 +25,15 @@ async function hashPassword(password, salt, rounds = 100000) {
 }
 async function makePasswordHash(password) {
   const salt = b64u(crypto.getRandomValues(new Uint8Array(16)));
-  return `pbkdf2$100000${salt}${await hashPassword(password, salt, 100000)}`;
+  const digest = await hashPassword(password, salt, 100000);
+  return 'pbkdf2$100000$' + salt + '$' + digest;
 }
 async function verifyPassword(password, stored) {
-  const [kind, roundsText, salt, expected] = String(stored || '').split('  if (actual.length !== expected.length) return false;
+  const parts = String(stored || '').split('$');
+  const kind = parts[0], rounds = Number(parts[1]), salt = parts[2], expected = parts[3];
+  if (kind !== 'pbkdf2' || !Number.isInteger(rounds) || rounds < 10000 || rounds > 100000 || !salt || !expected) return false;
+  const actual = await hashPassword(password, salt, rounds);
+  if (actual.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0;
