@@ -45,7 +45,9 @@ function query(params) {
 function requireLogin() { if (S.token) return true; S.page='login'; render(); return false; }
 function navState() {
   if (!nav) return;
-  nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat'].includes(S.page));
+  nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat','admin'].includes(S.page));
+  const ownerTab = nav.querySelector('[data-page="admin"]');
+  if (ownerTab) ownerTab.classList.toggle('hidden', S.user?.role !== 'owner');
   nav.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === S.page || (S.page==='chat' && b.dataset.page==='chats')));
 }
 function render() {
