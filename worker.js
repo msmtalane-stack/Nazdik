@@ -125,12 +125,6 @@ async function route(request, env, url) {
     const x = await readBody(request), identifier = String(x.identifier || '').trim().toLowerCase();
     const user = await env.DB.prepare('SELECT * FROM users WHERE identifier=? AND status=\'active\'').bind(identifier).first();
     if (!user || !(await verifyPassword(String(x.password || ''), user.password_hash))) return json({ ok: false, error: 'شناسه یا رمز عبور اشتباه است.' }, 401, H);
-    // Owner identity is configured only as a Cloudflare secret; never trust a client-supplied role.
-    const ownerEmail = String(env.OWNER_EMAIL || '').trim().toLowerCase();
-    if (ownerEmail && user.identifier_type === 'email' && identifier === ownerEmail) {
-      await env.DB.prepare("UPDATE users SET role='owner' WHERE id=?").bind(user.id).run();
-      user.role = 'owner';
-    }
     return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 200, H);
   }
   if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
@@ -280,7 +274,7 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
-    if (user.role !== 'owner') return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
+    if (user.role !== 'owner' || user.identifier_type !== 'email' || String(user.identifier || '').trim().toLowerCase() !== String(env.OWNER_EMAIL || '').trim().toLowerCase()) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
     const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
     const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
     return json({ ok: true, users: users.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
