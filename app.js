@@ -46,8 +46,18 @@ function requireLogin() { if (S.token) return true; S.page='login'; render(); re
 function navState() {
   if (!nav) return;
   nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat','admin'].includes(S.page));
-  const ownerTab = nav.querySelector('[data-page="admin"]');
-  if (ownerTab) ownerTab.classList.toggle('hidden', S.user?.role !== 'owner');
+  let ownerTab = nav.querySelector('[data-page="admin"]');
+  if (S.user?.role === 'owner') {
+    if (!ownerTab) {
+      ownerTab = document.createElement('button');
+      ownerTab.dataset.page = 'admin';
+      ownerTab.setAttribute('aria-label', 'تنظیمات');
+      ownerTab.innerHTML = '⚙<small>تنظیمات</small>';
+      nav.appendChild(ownerTab);
+    }
+  } else if (ownerTab) {
+    ownerTab.remove();
+  }
   nav.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === S.page || (S.page==='chat' && b.dataset.page==='chats')));
 }
 function render() {
@@ -72,7 +82,7 @@ function render() {
     app.innerHTML = `<h2>پنل مدیریت نزدیک</h2><div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div><div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
     const p = S.profile || {};
-    app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ۳</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}${field('قد (سانتی‌متر)','profileHeight','اختیاری','number',p.height_cm||'')}<div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}${S.user?.role==='owner'?btn('پنل مدیریت','admin','secondary'):''}</div>`;
+    app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ۳</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}${field('قد (سانتی‌متر)','profileHeight','اختیاری','number',p.height_cm||'')}<div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
   }
 }
 async function loadMe() {
