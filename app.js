@@ -47,19 +47,7 @@ function query(params) {
 function requireLogin() { if (S.token) return true; S.page='login'; render(); return false; }
 function navState() {
   if (!nav) return;
-  nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat','admin'].includes(S.page));
-  let ownerTab = nav.querySelector('[data-page="admin"]');
-  if (S.user?.role === 'owner') {
-    if (!ownerTab) {
-      ownerTab = document.createElement('button');
-      ownerTab.dataset.page = 'admin';
-      ownerTab.setAttribute('aria-label', 'تنظیمات');
-      ownerTab.innerHTML = '⚙<small>تنظیمات</small>';
-      nav.appendChild(ownerTab);
-    }
-  } else if (ownerTab) {
-    ownerTab.remove();
-  }
+  nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat','settings','admin'].includes(S.page));
   nav.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === S.page || (S.page==='chat' && b.dataset.page==='chats')));
 }
 function render() {
@@ -80,6 +68,15 @@ function render() {
     app.innerHTML = `<div class="actions">${btn('← گفت‌وگوها','goChats','ghost')}</div><h2>${esc(S.selectedName||'گفت‌وگو')}</h2>${S.preview?'<div class="notice">این فقط پیش‌نمایش ظاهری است؛ پیام‌ها ارسال نمی‌شوند.</div>':''}<div class="chatbox">${S.messages.map(m=>`<div class="message ${m.sender_id===S.user?.id?'mine':''}">${esc(m.body)}</div>`).join('') || '<div class="empty">شروع گفت‌وگو</div>'}</div>${S.preview?'<div class="chat-preview-tools"><span>＋ عکس</span><span>🎙 ویس</span><span>◉ محو شونده</span></div>':`<div class="row"><input id="messageText" maxlength="4000" placeholder="پیام خود را بنویس..."><button type="button" data-action="sendMessage">ارسال</button></div><div class="actions">${btn('مسدودسازی کاربر','blockUser','danger')}</div>`}`;
   } else if (S.page === 'plans') {
     app.innerHTML = `<section class="hero"><span class="eyebrow">عضویت ویژه</span><h2>اشتراک نزدیک</h2><p>برای ادامه گفت‌وگوهای جدید پس از پایان سهمیه، اشتراک تهیه کن.</p></section>${S.plans.map(p=>`<div class="card"><b>${esc(p.title)}</b><h2>${Number(p.price_irr||0).toLocaleString('fa-IR')} ریال</h2><p class="tiny">${esc(p.duration_days)} روز</p><button type="button" data-action="pay" data-plan="${esc(p.id)}">درخواست پرداخت</button></div>`).join('') || '<div class="empty">در حال حاضر پلن فعالی دریافت نشد.</div>'}<div class="notice">درگاه پرداخت فقط پس از تنظیم کلید پذیرنده در سرور فعال می‌شود.</div>`;
+  } else if (S.page === 'settings') {
+    const isOwner = S.user?.role === 'owner';
+    app.innerHTML = `<section class="settings-head"><span class="eyebrow">NAZDIK · ACCOUNT CENTER</span><h2>تنظیمات</h2><p class="muted">حساب، حریم خصوصی و کنترل‌های برنامه را از اینجا مدیریت کن.</p></section>
+      <div class="card settings-account"><div class="avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>${esc(S.user?.name||'کاربر نزدیک')}</b><div class="tiny">${esc(S.user?.identifier||'')}</div><span class="settings-chip">${isOwner?'مدیر اصلی':'عضو نزدیک'}</span></div>${btn('ویرایش پروفایل','profile','secondary')}</div>
+      <div class="settings-group"><h3>حساب کاربری</h3><button class="settings-item" data-action="profile"><span class="settings-icon">◉</span><span class="grow"><b>اطلاعات شخصی</b><small>نام، سن، شهر و عکس پروفایل</small></span><span>‹</span></button><button class="settings-item" data-action="securityInfo"><span class="settings-icon">♢</span><span class="grow"><b>امنیت حساب</b><small>رمز عبور و ورود امن</small></span><span>‹</span></button></div>
+      <div class="settings-group"><h3>حریم خصوصی و اعلان‌ها</h3><div class="settings-toggle"><span><b>اعلان‌های برنامه</b><small>ترجیحات اعلان روی همین دستگاه</small></span><input id="notifSetting" type="checkbox" ${localStorage.getItem('nazdik-notifications')!=='off'?'checked':''}></div><div class="settings-toggle"><span><b>پیش‌نمایش پیام‌ها</b><small>نمایش متن پیام در اعلان‌ها (تنظیم محلی)</small></span><input id="previewSetting" type="checkbox" ${localStorage.getItem('nazdik-message-preview')!=='off'?'checked':''}></div><div class="settings-item static"><span class="settings-icon">⛨</span><span class="grow"><b>ایمنی و حریم خصوصی</b><small>هر زمان می‌توانی کاربران را مسدود یا گزارش کنی.</small></span></div></div>
+      <div class="settings-group"><h3>پشتیبانی و درباره</h3><div class="settings-item static"><span class="settings-icon">؟</span><span class="grow"><b>راهنمای نزدیک</b><small>برای افراد بالای ۱۸ سال؛ احترام و رضایت متقابل الزامی است.</small></span></div><div class="settings-item static"><span class="settings-icon">✦</span><span class="grow"><b>نسخه برنامه</b><small>NAZDIK · نسخه آزمایشی در حال توسعه</small></span></div></div>
+      ${isOwner?`<div class="settings-group owner-settings"><h3>ابزارهای مالک</h3><button class="settings-item" data-action="admin"><span class="settings-icon">⚙</span><span class="grow"><b>پنل مدیریت نزدیک</b><small>آمار کاربران، پرداخت‌ها و کنترل‌های مدیریتی</small></span><span>‹</span></button></div>`:''}
+      <div class="settings-group"><button class="settings-item logout-item" data-action="logout"><span class="settings-icon">⇥</span><span class="grow"><b>خروج از حساب</b><small>خروج امن از این دستگاه</small></span><span>‹</span></button></div>`;
   } else if (S.page === 'admin') {
     const a = S.admin || {};
     app.innerHTML = `<h2>پنل مدیریت نزدیک</h2><div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div><div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
@@ -193,8 +190,11 @@ if(app) app.addEventListener('click', async event => {
   if(action==='goChats') { S.preview=false; return goPage('chats'); }
   if(action==='admin') return goPage('admin');
   if(action==='profile') return goPage('profile');
+  if(action==='settings') return goPage('settings');
+  if(action==='securityInfo') { notify('تغییر یا بازیابی رمز هنوز به سرویس امن تأیید هویت متصل نشده است؛ رمز فعلی را در اختیار هیچ‌کس نگذار.'); return; }
+  if(action==='togglePassword') { const p=$('#password'); if(p) p.type=p.type==='password'?'text':'password'; return; }
 });
-if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); });
+if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); if(event.target.id==='notifSetting') localStorage.setItem('nazdik-notifications',event.target.checked?'on':'off'); if(event.target.id==='previewSetting') localStorage.setItem('nazdik-message-preview',event.target.checked?'on':'off'); });
 async function saveAvatar(file) { if(!file) return; if(!file.type.startsWith('image/')) { notify('فقط فایل تصویر انتخاب کن.'); return; } if(file.size>8*1024*1024) { notify('حجم عکس باید کمتر از ۸ مگابایت باشد.'); return; } const reader=new FileReader(); reader.onload=()=>{ const img=new Image(); img.onload=()=>{ const canvas=document.createElement('canvas'), max=480, scale=Math.min(1,max/Math.max(img.width,img.height)); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale); canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); avatarData=canvas.toDataURL('image/jpeg',.78); try { localStorage.setItem('nazdik-avatar-v1',avatarData); } catch(_) { notify('فضای ذخیره‌سازی گوشی کافی نیست.'); return; } render(); notify('عکس پروفایل روی این دستگاه ذخیره شد.'); }; img.onerror=()=>notify('خواندن تصویر ناموفق بود.'); img.src=reader.result; }; reader.readAsDataURL(file); }
 if(nav) nav.addEventListener('click', event => { const target=event.target.closest('[data-page]'); if(target) goPage(target.dataset.page); });
 (async function boot() {
