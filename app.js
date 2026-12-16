@@ -130,6 +130,7 @@ async function searchProfiles() {
 }
 async function loadChats() { const d=await api('/api/chats'); S.chats=d.chats||[]; S.freeChats=d.freeChats||S.freeChats; }
 async function startChat(userId) {
+  S.preview=false;
   try {
     const d=await api('/api/chats',{userId}); S.selected=d.conversationId; S.selectedOtherId=userId;
     const person=S.profiles.find(p=>String(p.id)===String(userId)); S.selectedName=person?.name||'گفت‌وگو';
@@ -137,6 +138,7 @@ async function startChat(userId) {
   } catch(e) { notify(e.message); if(e.status===402 || /اشتراک|رایگان/.test(e.message)) { try { await loadPlans(); S.page='plans'; render(); } catch(x) { notify(x.message); } } }
 }
 async function openChat(id, otherId, name) {
+  S.preview=false;
   try { S.selected=id; S.selectedOtherId=otherId||S.chats.find(c=>String(c.id)===String(id))?.other_id||null; S.selectedName=name||'گفت‌وگو'; await loadMessages(); S.page='chat'; render(); }
   catch(e) { notify(e.message); }
 }
@@ -161,6 +163,7 @@ async function logout() {
   S.token=''; S.user=null; S.profile=null; S.freeChats=null; S.chats=[]; S.profiles=[]; S.messages=[]; S.page='home'; persist(); render(); setStatus('از حساب خارج شدی');
 }
 async function goPage(page) {
+  S.preview=false;
   if(!requireLogin()) return;
   try {
     if(page==='chats') await loadChats();
