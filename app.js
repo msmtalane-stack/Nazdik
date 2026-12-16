@@ -5,6 +5,20 @@ const API = String(cfg.API_BASE || '').replace(/\/$/, '');
 const $ = s => document.querySelector(s);
 const app = $('#app'), nav = $('#nav'), status = $('#status');
 const cities = ['ارومیه','تبریز','تهران','اصفهان','شیراز','مشهد','سنندج','کرمانشاه'];
+const cityCenters = {'ارومیه':[37.5527,45.0761],'تبریز':[38.0962,46.2738],'تهران':[35.6892,51.3890],'اصفهان':[32.6546,51.6680],'شیراز':[29.5918,52.5837],'مشهد':[36.2605,59.6168],'سنندج':[35.3149,46.9988],'کرمانشاه':[34.3142,47.0650]};
+function cityDistanceKm(a,b) {
+  const x=cityCenters[a], y=cityCenters[b]; if(!x||!y) return null;
+  const rad=n=>n*Math.PI/180, dLat=rad(y[0]-x[0]), dLon=rad(y[1]-x[1]);
+  const h=Math.sin(dLat/2)**2+Math.cos(rad(x[0]))*Math.cos(rad(y[0]))*Math.sin(dLon/2)**2;
+  return Math.round(6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)));
+}
+function approximateDistance(p) {
+  const own=S.profile?.city||S.user?.city||'';
+  if(!own||!p.city) return 'فاصله نامشخص';
+  if(own===p.city) return 'هم‌شهری';
+  const km=cityDistanceKm(own,p.city);
+  return km===null?'فاصله نامشخص':`حدود ${km.toLocaleString('fa-IR')} کیلومتر بین مراکز شهرها`;
+}
 const STORE = 'nazdik-session-v3';
 let avatarData = ''; try { avatarData = localStorage.getItem('nazdik-avatar-v1') || ''; } catch (_) {}
 let saved = {};
@@ -61,7 +75,7 @@ function render() {
     
     app.innerHTML = `<section class="auth-panel"><span class="eyebrow">خوش برگشتی</span><h2>ورود به نزدیک</h2><div class="field"><label for="identifier">شماره موبایل یا ایمیل</label><input id="identifier" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="همان شناسه زمان ثبت‌نام"></div><div class="field"><label for="password">رمز عبور</label><div class="password-input"><input id="password" type="password" autocomplete="current-password" placeholder="رمز زمان ساخت حساب"><button type="button" class="password-toggle" data-action="togglePassword">نمایش</button></div></div><p class="tiny login-hint">رمز باید همان رمزی باشد که هنگام ساخت حساب انتخاب کردی. ورود با کد پیامکی آزمایشی فعال نیست.</p><div class="actions">${btn('ورود','loginSubmit')}${btn('ساخت حساب','register','secondary')}</div></section>`;
   } else if (S.page === 'discover') {
-    app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">هنوز پروفایل عمومی دیگری برای نمایش وجود ندارد. فیلتر شهر و سن را روی همه حالت‌ها بگذار و بعداً دوباره جست‌وجو کن.</div>`}`;
+    app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div><div class="distance-chip">⌖ ${esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">هنوز پروفایل عمومی دیگری برای نمایش وجود ندارد. فیلتر شهر و سن را روی همه حالت‌ها بگذار و بعداً دوباره جست‌وجو کن.</div>`}`;
   } else if (S.page === 'chats') {
     app.innerHTML = `<h2>گفت‌وگوها</h2>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">برای مشاهده پیام‌ها وارد گفت‌وگو شو</div></div>‹</button>`).join('') : `<div class="empty">هنوز گفت‌وگویی نداری.</div>${btn('پیش‌نمایش محیط چت','previewChat','secondary')}`}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
   } else if (S.page === 'chat') {
