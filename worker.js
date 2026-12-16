@@ -1,29 +1,284 @@
 /**
- * NAZDIK API starter for Cloudflare Workers + D1.
- * Configure D1 binding DB and secrets before deployment. Never put secrets in frontend.
+ * NAZDIK API - aligned to the LIVE n azdik-main D1 schema.
+ * Auth: email/phone + password, Bearer token.
+ * D1 binding: DB. Secret: SESSION_SECRET.
  */
-const cors = origin => ({'Access-Control-Allow-Origin': origin || 'null','Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin'});
-const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8',...headers}});
-const enc=s=>new TextEncoder().encode(s);
-const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function hmac(secret,data){const k=await crypto.subtle.importKey('raw',enc(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64u(await crypto.subtle.sign('HMAC',k,enc(data)));}
-async function token(env,user){const payload=b64u(enc(JSON.stringify({sub:user.id,role:user.role||'user',exp:Date.now()+7*864e5,nonce:crypto.randomUUID()})));return payload+'.'+await hmac(env.SESSION_SECRET,payload)}
-async function getUser(req,env){const c=req.headers.get('Cookie')||'';const m=c.match(/nazdik_session=([^;]+)/);if(!m)return null;const [p,s]=m[1].split('.');if(!p||!s||await hmac(env.SESSION_SECRET,p)!==s)return null;let x;try{x=JSON.parse(new TextDecoder().decode(unb64u(p)))}catch{return null}if(x.exp<Date.now())return null;return await env.DB.prepare('SELECT id,email,display_name,role,age,gender,city,looking_for,bio,verified FROM users WHERE id=?').bind(x.sub).first()}
-async function body(req){try{return await req.json()}catch{return {}}}
-function cookie(v,max=604800){return `nazdik_session=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${max}`}
-async function sendEmail(env,to,subject,html){if(!env.EMAIL_API_KEY||!env.EMAIL_FROM)throw Error('سرویس ارسال ایمیل هنوز پیکربندی نشده است');const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.EMAIL_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[to],subject,html})});if(!r.ok)throw Error('ارسال ایمیل ناموفق بود')}
-async function route(req,env,url){const origin=req.headers.get('Origin')||'';const allowed=(env.ALLOWED_ORIGIN||'').split(',').map(x=>x.trim()).filter(Boolean);if(origin&&!allowed.includes(origin))return json({error:'مبدأ مجاز نیست'},403);const headers=cors(origin);
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(url.pathname==='/api/health')return json({ok:true,service:'nazdik-api',configured:!!env.DB},200,headers);
- if(!env.DB)return json({error:'پایگاه داده پیکربندی نشده است'},503,headers);
- if(url.pathname==='/api/auth/request-otp'&&req.method==='POST'){const x=await body(req),email=String(x.email||'').trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email))return json({error:'ایمیل معتبر نیست'},400,headers);const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');const digest=await hmac(env.OTP_SECRET,email+':'+code);await env.DB.prepare('DELETE FROM otp_codes WHERE email=?').bind(email).run();await env.DB.prepare('INSERT INTO otp_codes(email,digest,expires_at,attempts) VALUES(?,?,?,0)').bind(email,digest,Date.now()+10*60*1000).run();try{await sendEmail(env,email,'کد ورود نزدیک',`<div dir="rtl" style="font-family:tahoma"><h2>کد ورود نزدیک</h2><p>کد شما:</p><strong style="font-size:28px;letter-spacing:5px">${code}</strong><p>این کد تا ۱۰ دقیقه معتبر است. آن را در اختیار کسی قرار ندهید.</p></div>`)}catch(e){return json({error:e.message},503,headers)}return json({ok:true},200,headers)}
- if(url.pathname==='/api/auth/verify-otp'&&req.method==='POST'){const x=await body(req),email=String(x.email||'').trim().toLowerCase(),code=String(x.code||'');const row=await env.DB.prepare('SELECT * FROM otp_codes WHERE email=?').bind(email).first();if(!row||row.expires_at<Date.now()||row.attempts>=5)return json({error:'کد منقضی یا نامعتبر است'},400,headers);const digest=await hmac(env.OTP_SECRET,email+':'+code);if(digest!==row.digest){await env.DB.prepare('UPDATE otp_codes SET attempts=attempts+1 WHERE email=?').bind(email).run();return json({error:'کد تأیید اشتباه است'},400,headers)}await env.DB.prepare('DELETE FROM otp_codes WHERE email=?').bind(email).run();let user=await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();if(!user){const id=crypto.randomUUID();await env.DB.prepare('INSERT INTO users(id,email,display_name,role,verified,created_at) VALUES(?,?,? ,\'user\',1,?)').bind(id,email,String(x.display_name||'کاربر').slice(0,40),Date.now()).run();user=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first()}const t=await token(env,user);return json({ok:true,user:{id:user.id,email:user.email,display_name:user.display_name,city:user.city},needs_profile:!user.age},200,{...headers,'Set-Cookie':cookie(t)})}
- if(url.pathname==='/api/auth/logout')return json({ok:true},200,{...headers,'Set-Cookie':cookie('',0)});
- const user=await getUser(req,env);if(!user)return json({error:'ابتدا وارد حساب شو'},401,headers);
- if(url.pathname==='/api/profile'&&req.method==='POST'){const x=await body(req),age=Number(x.age);if(age<18||age>99||!['مرد','زن'].includes(x.gender)||!['مرد','زن'].includes(x.looking_for))return json({error:'اطلاعات پروفایل معتبر نیست'},400,headers);await env.DB.prepare('UPDATE users SET age=?,gender=?,city=?,looking_for=?,bio=? WHERE id=?').bind(age,x.gender,String(x.city||'').slice(0,60),x.looking_for,String(x.bio||'').slice(0,500),user.id).run();return json({ok:true,user:await env.DB.prepare('SELECT id,email,display_name,age,gender,city,looking_for,bio FROM users WHERE id=?').bind(user.id).first()},200,headers)}
- if(url.pathname==='/api/profiles/search'&&req.method==='POST'){const x=await body(req);const target=x.gender==='زن'?'زن':'مرد';const city=String(x.city||'همه شهرها');const min=Math.max(18,Number(x.min_age)||18),max=Math.min(99,Number(x.max_age)||99);if(user.looking_for!==target)return json({error:'جنسیت مورد جست‌وجو با تنظیمات پروفایل سازگار نیست'},403,headers);let q='SELECT id,display_name,age,city,bio FROM users WHERE verified=1 AND age BETWEEN ? AND ? AND gender=? AND looking_for=? AND id<>? AND status=\'active\'';let args=[min,max,target,user.gender,user.id];if(city!=='همه شهرها'){q+=' AND city=?';args.push(city)}q+=' ORDER BY created_at DESC LIMIT 50';const {results}=await env.DB.prepare(q).bind(...args).all();return json({profiles:results},200,headers)}
- if(url.pathname==='/api/admin/summary'){if(user.role!=='owner')return json({error:'دسترسی غیرمجاز'},403,headers);const users=await env.DB.prepare('SELECT COUNT(*) n FROM users').first();const paid=await env.DB.prepare("SELECT COUNT(*) n,COALESCE(SUM(amount_toman),0) total FROM payments WHERE status='paid'").first();return json({users:users.n,paid_transactions:paid.n,revenue_toman:paid.total},200,headers)}
- return json({error:'مسیر پیدا نشد'},404,headers);
+const ALLOWED_ORIGINS = new Set(['https://msmtalane-stack.github.io']);
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
+  status,
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
+});
+const enc = s => new TextEncoder().encode(String(s));
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const uid = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+
+async function hmac(secret, data) {
+  const key = await crypto.subtle.importKey('raw', enc(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64u(await crypto.subtle.sign('HMAC', key, enc(data)));
 }
-export default {async fetch(req,env){const url=new URL(req.url);try{return await route(req,env,url)}catch(e){return json({error:'خطای داخلی سرور'},500)}}};
+async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey('raw', enc(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc(salt), iterations: 160000, hash: 'SHA-256' }, key, 256);
+  return b64u(bits);
+}
+async function makePasswordHash(password) {
+  const salt = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  return `pbkdf2$160000$${salt}$${await hashPassword(password, salt)}`;
+}
+async function verifyPassword(password, stored) {
+  const [kind, rounds, salt, expected] = String(stored || '').split('$');
+  if (kind !== 'pbkdf2' || Number(rounds) !== 160000 || !salt || !expected) return false;
+  const actual = await hashPassword(password, salt);
+  if (actual.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+async function sha256(value) { return b64u(await crypto.subtle.digest('SHA-256', enc(value))); }
+async function issueToken(env, user) {
+  const payload = b64u(enc(JSON.stringify({ sub: user.id, exp: Date.now() + 7 * 864e5, nonce: uid() })));
+  const token = payload + '.' + await hmac(env.SESSION_SECRET, payload);
+  await env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)').bind(await sha256(token), user.id, new Date(Date.now() + 7 * 864e5).toISOString(), now()).run();
+  return token;
+}
+async function currentUser(request, env) {
+  const header = request.headers.get('Authorization') || '';
+  const raw = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!raw) return null;
+  const [payload, signature] = raw.split('.');
+  if (!payload || !signature) return null;
+  const expected = await hmac(env.SESSION_SECRET, payload);
+  if (signature.length !== expected.length) return null;
+  let diff = 0;
+  for (let i = 0; i < signature.length; i++) diff |= signature.charCodeAt(i) ^ expected.charCodeAt(i);
+  if (diff !== 0) return null;
+  let data;
+  try { data = JSON.parse(new TextDecoder().decode(unb64u(payload))); } catch { return null; }
+  if (!data.sub || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
+  const session = await env.DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?').bind(await sha256(raw), now()).first();
+  if (!session || session.user_id !== data.sub) return null;
+  return await env.DB.prepare(`SELECT id, identifier, identifier_type, display_name, gender, city, age, height_cm, bio, role, status
+    FROM users WHERE id = ? AND status = 'active'`).bind(data.sub).first();
+}
+async function readBody(request) { try { return await request.json(); } catch { return {}; } }
+const asGender = value => value === 'دیگر' ? 'other' : value;
+function responseHeaders(origin) {
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+}
+function userDto(u) {
+  return { id: u.id, identifier: u.identifier, identifier_type: u.identifier_type, name: u.display_name,
+    display_name: u.display_name, age: u.age, gender: u.gender, city: u.city, role: u.role, bio: u.bio || '' };
+}
+
+async function chatQuota(env, user) {
+  if (user.gender === 'زن') return { unlimited: true, remaining: 0, used: 0 };
+  const active = await env.DB.prepare(`SELECT id FROM subscriptions
+    WHERE user_id=? AND status='active' AND (ends_at IS NULL OR ends_at > ?) LIMIT 1`).bind(user.id, now()).first();
+  if (active) return { unlimited: true, remaining: 0, used: 0 };
+  const row = await env.DB.prepare('SELECT COUNT(*) AS used FROM conversation_starts WHERE user_id=?').bind(user.id).first();
+  const used = Number(row?.used || 0);
+  return { unlimited: false, remaining: Math.max(0, 3 - used), used };
+}
+
+async function route(request, env, url) {
+  const origin = request.headers.get('Origin') || '';
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ ok: false, error: 'مبدأ درخواست مجاز نیست.' }, 403);
+  const H = responseHeaders(origin || 'https://msmtalane-stack.github.io');
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
+  if (url.pathname === '/api/health') return json({ ok: true, service: 'nazdik-api', database: !!env.DB, auth: !!env.SESSION_SECRET }, 200, H);
+  if (!env.DB) return json({ ok: false, error: 'اتصال پایگاه داده تنظیم نشده است.' }, 503, H);
+  if (!env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32) return json({ ok: false, error: 'کلید امن نشست در Worker تنظیم نشده است.' }, 503, H);
+
+  if (url.pathname === '/api/auth/register' && request.method === 'POST') {
+    const x = await readBody(request);
+    const identifier = String(x.identifier || '').trim().toLowerCase();
+    const identifierType = x.identifier_type === 'phone' || !identifier.includes('@') ? 'phone' : 'email';
+    const name = String(x.name || '').trim().slice(0, 40);
+    const password = String(x.password || '');
+    const age = Number(x.age);
+    const gender = asGender(String(x.gender || ''));
+    const city = String(x.city || '').trim().slice(0, 60);
+    const validIdentifier = identifierType === 'email' ? /^\S+@\S+\.\S+$/.test(identifier) : /^\+?[0-9۰-۹٠-٩\- ]{8,20}$/.test(identifier);
+    if (!validIdentifier || !name || password.length < 10 || !Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender)) {
+      return json({ ok: false, error: 'اطلاعات ثبت‌نام معتبر نیست؛ ایمیل یا شماره و رمز حداقل ۱۰ نویسه‌ای لازم است.' }, 400, H);
+    }
+    const exists = await env.DB.prepare('SELECT id FROM users WHERE identifier = ?').bind(identifier).first();
+    if (exists) return json({ ok: false, error: 'این ایمیل یا شماره قبلاً ثبت شده است.' }, 409, H);
+    const id = uid(), created = now(), passwordHash = await makePasswordHash(password);
+    await env.DB.prepare(`INSERT INTO users(id,identifier,identifier_type,password_hash,display_name,gender,city,age,bio,role,status,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?,'user','active',?,?)`).bind(id, identifier, identifierType, passwordHash, name, gender, city, age, '', created, created).run();
+    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,bio,visibility,updated_at) VALUES(?,?,?,?,?,'public',?)`)
+      .bind(id, age, gender === 'other' ? 'دیگر' : gender, city, '', created).run();
+    const user = await env.DB.prepare('SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio FROM users WHERE id=?').bind(id).first();
+    return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 201, H);
+  }
+
+  if (url.pathname === '/api/auth/login' && request.method === 'POST') {
+    const x = await readBody(request), identifier = String(x.identifier || '').trim().toLowerCase();
+    const user = await env.DB.prepare('SELECT * FROM users WHERE identifier=? AND status=\'active\'').bind(identifier).first();
+    if (!user || !(await verifyPassword(String(x.password || ''), user.password_hash))) return json({ ok: false, error: 'شناسه یا رمز عبور اشتباه است.' }, 401, H);
+    return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 200, H);
+  }
+  if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
+    const header = request.headers.get('Authorization') || '';
+    const raw = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    if (raw) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(raw)).run();
+    return json({ ok: true }, 200, H);
+  }
+
+  const user = await currentUser(request, env);
+  if (!user) return json({ ok: false, error: 'نشست معتبر نیست؛ دوباره وارد حساب شو.' }, 401, H);
+
+  if (url.pathname === '/api/me' && request.method === 'GET') {
+    const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio FROM profiles WHERE user_id=?').bind(user.id).first();
+    const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio };
+    const sub = await env.DB.prepare(`SELECT s.id,s.status,s.starts_at,s.ends_at,p.title AS plan_title FROM subscriptions s
+      LEFT JOIN plans p ON p.id=s.plan_code WHERE s.user_id=? AND s.status='active' AND (s.ends_at IS NULL OR s.ends_at > ?) ORDER BY s.created_at DESC LIMIT 1`).bind(user.id, now()).first();
+    return json({ ok: true, user: userDto(user), profile: p, subscription: sub || null, freeChats: await chatQuota(env, user) }, 200, H);
+  }
+
+  if (url.pathname === '/api/profile' && (request.method === 'PUT' || request.method === 'POST')) {
+    const x = await readBody(request), age = Number(x.age), gender = asGender(String(x.gender || ''));
+    const city = String(x.city || '').trim().slice(0, 60), bio = String(x.bio || '').trim().slice(0, 500);
+    const height = x.height_cm === null || x.height_cm === '' || x.height_cm === undefined ? null : Number(x.height_cm);
+    if (!Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender) || (height !== null && (!Number.isInteger(height) || height < 100 || height > 230))) {
+      return json({ ok: false, error: 'اطلاعات پروفایل معتبر نیست.' }, 400, H);
+    }
+    const gProfile = gender === 'other' ? 'دیگر' : gender, stamp = now();
+    await env.DB.prepare('UPDATE users SET age=?,gender=?,city=?,height_cm=?,bio=?,updated_at=? WHERE id=?').bind(age, gender, city, height, bio, stamp, user.id).run();
+    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,height_cm,bio,visibility,updated_at) VALUES(?,?,?,?,?,?, 'public',?)
+      ON CONFLICT(user_id) DO UPDATE SET age=excluded.age,gender=excluded.gender,city=excluded.city,height_cm=excluded.height_cm,bio=excluded.bio,updated_at=excluded.updated_at`)
+      .bind(user.id, age, gProfile, city, height, bio, stamp).run();
+    return json({ ok: true }, 200, H);
+  }
+
+  if (url.pathname === '/api/discover' && request.method === 'GET') {
+    const city = String(url.searchParams.get('city') || 'همه شهرها');
+    const gender = String(url.searchParams.get('gender') || 'همه جنسیت‌ها');
+    const minAge = Math.max(18, Number(url.searchParams.get('minAge')) || 18);
+    const maxAge = Math.min(99, Number(url.searchParams.get('maxAge')) || 99);
+    if (minAge > maxAge) return json({ ok: false, error: 'بازه سنی معتبر نیست.' }, 400, H);
+    let sql = `SELECT u.id,u.display_name AS name,u.age,u.city,u.bio FROM users u
+      LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.status='active' AND u.age BETWEEN ? AND ?
+      AND (p.visibility IS NULL OR p.visibility='public')`;
+    const args = [user.id, minAge, maxAge];
+    if (city !== 'همه شهرها') { sql += ' AND u.city=?'; args.push(city); }
+    if (gender !== 'همه جنسیت‌ها' && gender !== '') { sql += ' AND u.gender=?'; args.push(asGender(gender)); }
+    sql += ' ORDER BY u.created_at DESC LIMIT 50';
+    const { results } = await env.DB.prepare(sql).bind(...args).all();
+    return json({ ok: true, people: results }, 200, H);
+  }
+
+  if (url.pathname === '/api/chats' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(`SELECT c.id,other.user_id AS other_id,u.display_name AS name,
+      (SELECT body FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+      FROM conversation_members mine JOIN conversations c ON c.id=mine.conversation_id
+      JOIN conversation_members other ON other.conversation_id=c.id AND other.user_id<>mine.user_id
+      JOIN users u ON u.id=other.user_id WHERE mine.user_id=? ORDER BY c.updated_at DESC LIMIT 100`).bind(user.id).all();
+    return json({ ok: true, chats: results, freeChats: await chatQuota(env, user) }, 200, H);
+  }
+
+  if (url.pathname === '/api/chats' && request.method === 'POST') {
+    const x = await readBody(request), otherId = String(x.userId || '');
+    if (!otherId || otherId === user.id) return json({ ok: false, error: 'کاربر مقصد معتبر نیست.' }, 400, H);
+    const blocked = await env.DB.prepare('SELECT 1 FROM blocks WHERE (user_id=? AND target_user_id=?) OR (user_id=? AND target_user_id=?)').bind(user.id, otherId, otherId, user.id).first();
+    if (blocked) return json({ ok: false, error: 'امکان شروع گفت‌وگو با این کاربر وجود ندارد.' }, 403, H);
+    const person = await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(otherId).first();
+    if (!person) return json({ ok: false, error: 'کاربر پیدا نشد.' }, 404, H);
+    let conversation = await env.DB.prepare(`SELECT c.id FROM conversations c
+      WHERE EXISTS(SELECT 1 FROM conversation_members m WHERE m.conversation_id=c.id AND m.user_id=?)
+      AND EXISTS(SELECT 1 FROM conversation_members m WHERE m.conversation_id=c.id AND m.user_id=?) LIMIT 1`).bind(user.id, otherId).first();
+    if (!conversation) {
+      const quota = await chatQuota(env, user);
+      if (!quota.unlimited && quota.remaining <= 0) {
+        return json({ ok: false, error: 'سهمیه سه گفت‌وگوی رایگان تمام شده است. برای ادامه، اشتراک تهیه کن.' }, 402, H);
+      }
+      const cid = uid(), stamp = now();
+      await env.DB.prepare('INSERT INTO conversations(id,created_at,updated_at) VALUES(?,?,?)').bind(cid, stamp, stamp).run();
+      await env.DB.prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(?,?),(?,?)').bind(cid, user.id, cid, otherId).run();
+      await env.DB.prepare('INSERT INTO conversation_starts(conversation_id,user_id,created_at) VALUES(?,?,?)').bind(cid, user.id, stamp).run();
+      conversation = { id: cid };
+    }
+    return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
+  }
+
+  const messageRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages$/);
+  if (messageRoute) {
+    const conversationId = decodeURIComponent(messageRoute[1]);
+    const member = await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId, user.id).first();
+    if (!member) return json({ ok: false, error: 'گفت‌وگو پیدا نشد.' }, 404, H);
+    if (request.method === 'GET') {
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 200').bind(conversationId).all();
+      return json({ ok: true, messages: results }, 200, H);
+    }
+    if (request.method === 'POST') {
+      const x = await readBody(request), text = String(x.text || '').trim();
+      if (!text || text.length > 4000) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
+      const stamp = now();
+      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)').bind(uid(), conversationId, user.id, text, stamp).run();
+      await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(stamp, conversationId).run();
+      return json({ ok: true }, 200, H);
+    }
+  }
+
+  if (url.pathname === '/api/favorites' && request.method === 'POST') {
+    const x = await readBody(request), target = String(x.userId || '');
+    if (!target || target === user.id) return json({ ok: false, error: 'کاربر مقصد معتبر نیست.' }, 400, H);
+    const exists = await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(target).first();
+    if (!exists) return json({ ok: false, error: 'کاربر پیدا نشد.' }, 404, H);
+    await env.DB.prepare('INSERT OR IGNORE INTO favorites(user_id,target_user_id,created_at) VALUES(?,?,?)').bind(user.id, target, now()).run();
+    return json({ ok: true }, 200, H);
+  }
+
+  if (url.pathname === '/api/reports' && request.method === 'POST') {
+    const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim();
+    if (!target || target === user.id || !reason) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
+    await env.DB.prepare('INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES(?,?,?,?,? ,\'open\',?)')
+      .bind(uid(), user.id, target, reason.slice(0, 250), '', now()).run();
+    return json({ ok: true }, 200, H);
+  }
+
+  if (url.pathname === '/api/blocks' && request.method === 'POST') {
+    const x = await readBody(request), target = String(x.userId || '');
+    if (!target || target === user.id) return json({ ok: false, error: 'کاربر مقصد معتبر نیست.' }, 400, H);
+    await env.DB.prepare('INSERT OR IGNORE INTO blocks(user_id,target_user_id,created_at) VALUES(?,?,?)').bind(user.id, target, now()).run();
+    return json({ ok: true }, 200, H);
+  }
+
+  if (url.pathname === '/api/plans' && request.method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT id,title,duration_days,price_irr FROM plans WHERE active=1 ORDER BY duration_days').all();
+    return json({ ok: true, plans: results }, 200, H);
+  }
+
+  if (url.pathname === '/api/payments/zarinpal/request' && request.method === 'POST') {
+    return json({ ok: false, error: 'درگاه زرین‌پال هنوز با Merchant ID و نشانی بازگشت امن پیکربندی نشده است.' }, 503, H);
+  }
+
+  if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
+    if (user.role !== 'owner') return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
+    const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
+    const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
+    return json({ ok: true, users: users.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
+  }
+  return json({ ok: false, error: 'مسیر پیدا نشد.' }, 404, H);
+}
+
+export default {
+  async fetch(request, env) {
+    try { return await route(request, env, new URL(request.url)); }
+    catch (error) {
+      // Keep internal SQL and credential details out of public responses.
+      const origin = request.headers.get('Origin') || '';
+      const H = origin === 'https://msmtalane-stack.github.io' ? responseHeaders(origin) : {};
+      return json({ ok: false, error: 'خطای داخلی سرور؛ لطفاً دوباره تلاش کن.' }, 500, H);
+    }
+  }
+};
