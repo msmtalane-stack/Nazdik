@@ -14,6 +14,7 @@ let S = {
   subscription: null, freeChats: null, city: 'همه شهرها', gender: 'زن',
   selected: null, selectedOtherId: null, selectedName: ''
 };
+const normalizeIdentifier = value => String(value || '').trim().toLowerCase().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (label, action, cls='') => `<button type="button" class="${cls}" data-action="${action}">${label}</button>`;
 const field = (label, id, placeholder='', type='text', value='') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}" ${type==='number'?'min="0"':''}></div>`;
@@ -91,18 +92,21 @@ async function loadMe() {
 async function registerSubmit() {
   try {
     if (!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
-    const identifier=$('#identifier').value.trim(), password=$('#password').value, name=$('#displayName').value.trim(), age=Number($('#age').value), gender=$('#gender').value, city=$('#city').value;
+    const identifier=normalizeIdentifier($('#identifier').value), password=$('#password').value, name=$('#displayName').value.trim(), age=Number($('#age').value), gender=$('#gender').value, city=$('#city').value;
     if (!identifier || !name || password.length<10 || age<18 || age>99 || !gender) throw new Error('اطلاعات ثبت‌نام معتبر نیست؛ رمز باید حداقل ۱۰ نویسه باشد.');
     const identifier_type=identifier.includes('@')?'email':'phone';
     const d=await api('/api/auth/register',{identifier,identifier_type,password,name,age,gender:gender==='دیگر'?'other':gender,city});
-    S.token=d.token; S.user=d.user; persist(); await loadMe(); S.page='discover'; setStatus('حساب ساخته شد'); render();
+    S.token=d.token; S.user=d.user; S.profile=null; persist(); S.page='discover'; setStatus('حساب ساخته شد'); render();
   } catch(e) { notify(e.message); }
 }
 async function loginSubmit() {
   try {
-    const identifier=$('#identifier').value.trim(), password=$('#password').value;
+    const identifier=normalizeIdentifier($('#identifier').value), password=$('#password').value;
     if(!identifier||!password) throw new Error('شناسه و رمز عبور را وارد کن.');
-    const d=await api('/api/auth/login',{identifier,password}); S.token=d.token; S.user=d.user; persist(); await loadMe(); S.page='discover'; setStatus('وارد شدی'); render();
+    const d=await api('/api/auth/login',{identifier,password});
+    S.token=d.token; S.user=d.user; S.profile=null; persist();
+    S.page='discover'; setStatus('ورود موفق بود'); render();
+    // Profile and subscription data are loaded later; they must not block a successful sign-in.
   } catch(e) { notify(e.message); }
 }
 async function saveProfile() {
@@ -190,8 +194,13 @@ if(nav) nav.addEventListener('click', event => { const target=event.target.close
   if(payment==='success') notify('پرداخت با موفقیت تأیید شد.');
   else if(payment==='failed') notify('پرداخت انجام نشد.');
   if(S.token) {
-    try { await loadMe(); S.page='discover'; render(); }
-    catch(_) { S.token=''; S.user=null; S.profile=null; persist(); S.page='home'; render(); setStatus('نشست قبلی معتبر نیست؛ دوباره وارد شو.'); }
+    try { await loadMe(); }
+    catch(e) {
+      if(e.status===401) { S.token=''; S.user=null; S.profile=null; persist(); S.page='home'; setStatus('نشست منقضی شده؛ دوباره وارد شو.'); }
+      else { S.page='discover'; setStatus('حساب حفظ شد؛ بارگذاری اطلاعات با تأخیر مواجه شد.'); }
+    }
+    if(S.token) S.page='discover';
+    render();
   } else render();
 })();
 })();
