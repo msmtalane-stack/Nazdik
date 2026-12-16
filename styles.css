@@ -108,3 +108,5 @@ button:not(.secondary):not(.ghost):not(.danger){background:linear-gradient(115de
 .bottom-nav button[data-page="settings"] small{color:#a8446c}
 .bottom-nav button.active[data-page="settings"]{outline:2px solid #d86b96}
 @media(max-width:420px){.bottom-nav{gap:2px;padding-inline:3px}.bottom-nav button{padding-inline:2px}.bottom-nav small{font-size:9px}.settings-account{gap:9px}.settings-account button{padding:10px;font-size:11px}}
+
+.distance-chip{display:inline-flex;align-items:center;margin-top:7px;padding:5px 9px;border-radius:20px;background:#e8f8f5;color:#187e75;font-size:10px;line-height:1.6}.distance-note{background:#eef8ff;color:#45677d;border-color:#dceef9}
