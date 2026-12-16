@@ -168,8 +168,9 @@ async function route(request, env, url) {
     if (minAge > maxAge) return json({ ok: false, error: 'بازه سنی معتبر نیست.' }, 400, H);
     let sql = `SELECT u.id,u.display_name AS name,u.age,u.city,u.bio FROM users u
       LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.status='active' AND u.age BETWEEN ? AND ?
-      AND (p.visibility IS NULL OR p.visibility='public')`;
-    const args = [user.id, minAge, maxAge];
+      AND (p.visibility IS NULL OR p.visibility='public')
+      AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id=? AND b.target_user_id=u.id) OR (b.user_id=u.id AND b.target_user_id=?))`;
+    const args = [user.id, minAge, maxAge, user.id, user.id];
     if (city !== 'همه شهرها') { sql += ' AND u.city=?'; args.push(city); }
     if (gender !== 'همه جنسیت‌ها' && gender !== '') { sql += ' AND u.gender=?'; args.push(asGender(gender)); }
     sql += ' ORDER BY u.created_at DESC LIMIT 50';
@@ -215,7 +216,13 @@ async function route(request, env, url) {
     const conversationId = decodeURIComponent(messageRoute[1]);
     const member = await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId, user.id).first();
     if (!member) return json({ ok: false, error: 'گفت‌وگو پیدا نشد.' }, 404, H);
+    const partner = await env.DB.prepare('SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1').bind(conversationId, user.id).first();
+    if (partner) {
+      const blocked = await env.DB.prepare('SELECT 1 FROM blocks WHERE (user_id=? AND target_user_id=?) OR (user_id=? AND target_user_id=?)').bind(user.id, partner.user_id, partner.user_id, user.id).first();
+      if (blocked) return json({ ok: false, error: 'این گفت‌وگو به دلیل مسدودسازی در دسترس نیست.' }, 403, H);
+    }
     if (request.method === 'GET') {
+      await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
       const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 200').bind(conversationId).all();
       return json({ ok: true, messages: results }, 200, H);
     }
@@ -241,6 +248,8 @@ async function route(request, env, url) {
   if (url.pathname === '/api/reports' && request.method === 'POST') {
     const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim();
     if (!target || target === user.id || !reason) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
+    const targetUser = await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(target).first();
+    if (!targetUser) return json({ ok: false, error: 'کاربر مورد گزارش پیدا نشد.' }, 404, H);
     await env.DB.prepare('INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES(?,?,?,?,? ,\'open\',?)')
       .bind(uid(), user.id, target, reason.slice(0, 250), '', now()).run();
     return json({ ok: true }, 200, H);
@@ -249,6 +258,8 @@ async function route(request, env, url) {
   if (url.pathname === '/api/blocks' && request.method === 'POST') {
     const x = await readBody(request), target = String(x.userId || '');
     if (!target || target === user.id) return json({ ok: false, error: 'کاربر مقصد معتبر نیست.' }, 400, H);
+    const targetUser = await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(target).first();
+    if (!targetUser) return json({ ok: false, error: 'کاربر مقصد پیدا نشد.' }, 404, H);
     await env.DB.prepare('INSERT OR IGNORE INTO blocks(user_id,target_user_id,created_at) VALUES(?,?,?)').bind(user.id, target, now()).run();
     return json({ ok: true }, 200, H);
   }
