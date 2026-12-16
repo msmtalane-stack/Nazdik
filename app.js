@@ -65,6 +65,9 @@ function render() {
     app.innerHTML = `<div class="actions">${btn('← گفت‌وگوها','goChats','ghost')}</div><h2>${esc(S.selectedName||'گفت‌وگو')}</h2><div class="chatbox">${S.messages.map(m=>`<div class="message ${m.sender_id===S.user?.id?'mine':''}">${esc(m.body)}</div>`).join('') || '<div class="empty">شروع گفت‌وگو</div>'}</div><div class="row"><input id="messageText" maxlength="4000" placeholder="پیام خود را بنویس..."><button type="button" data-action="sendMessage">ارسال</button></div><div class="actions">${btn('مسدودسازی کاربر','blockUser','danger')}</div>`;
   } else if (S.page === 'plans') {
     app.innerHTML = `<section class="hero"><span class="eyebrow">عضویت ویژه</span><h2>اشتراک نزدیک</h2><p>برای ادامه گفت‌وگوهای جدید پس از پایان سهمیه، اشتراک تهیه کن.</p></section>${S.plans.map(p=>`<div class="card"><b>${esc(p.title)}</b><h2>${Number(p.price_irr||0).toLocaleString('fa-IR')} ریال</h2><p class="tiny">${esc(p.duration_days)} روز</p><button type="button" data-action="pay" data-plan="${esc(p.id)}">درخواست پرداخت</button></div>`).join('') || '<div class="empty">در حال حاضر پلن فعالی دریافت نشد.</div>'}<div class="notice">درگاه پرداخت فقط پس از تنظیم کلید پذیرنده در سرور فعال می‌شود.</div>`;
+  } else if (S.page === 'admin') {
+    const a = S.admin || {};
+    app.innerHTML = `<h2>پنل مدیریت نزدیک</h2><div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div><div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
     const p = S.profile || {};
     app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ۳</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}${field('قد (سانتی‌متر)','profileHeight','اختیاری','number',p.height_cm||'')}<div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
@@ -125,6 +128,7 @@ async function sendMessage() {
   catch(e) { notify(e.message); }
 }
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
+async function loadAdmin() { if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.'); S.admin=await api('/api/admin/summary'); }
 async function pay(planId) { try { const d=await api('/api/payments/zarinpal/request',{planId:planId||'premium-30'}); if(d.paymentUrl) window.location.href=d.paymentUrl; else notify('درگاه پرداخت آماده نیست.'); } catch(e) { notify(e.message); } }
 async function favorite(userId) { try { await api('/api/favorites',{userId}); notify('به علاقه‌مندی‌ها اضافه شد.'); } catch(e) { notify(e.message); } }
 async function report(userId) { const reason=window.prompt('دلیل گزارش را بنویس:'); if(!reason)return; try { await api('/api/reports',{userId,reason}); notify('گزارش ثبت شد.'); } catch(e) { notify(e.message); } }
@@ -144,6 +148,7 @@ async function goPage(page) {
     if(page==='chats') await loadChats();
     if(page==='plans') await loadPlans();
     if(page==='profile') await loadMe();
+    if(page==='admin') await loadAdmin();
     S.page=page; render();
   } catch(e) { notify(e.message); }
 }
@@ -164,6 +169,8 @@ if(app) app.addEventListener('click', async event => {
   if(action==='saveProfile') return saveProfile();
   if(action==='logout') return logout();
   if(action==='goChats') return goPage('chats');
+  if(action==='admin') return goPage('admin');
+  if(action==='profile') return goPage('profile');
 });
 if(nav) nav.addEventListener('click', event => { const target=event.target.closest('[data-page]'); if(target) goPage(target.dataset.page); });
 (async function boot() {
