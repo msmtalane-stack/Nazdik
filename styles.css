@@ -80,3 +80,31 @@ button:not(.secondary):not(.ghost):not(.danger){background:linear-gradient(115de
 .profile-photo-card input[type=file]{font-size:11px;padding:8px;background:#f8faff}
 .chat-preview-tools{display:flex;justify-content:space-around;gap:8px;padding:12px 8px;border:1px solid #e7eaf2;border-radius:16px;background:#fff;color:#5d6b82;font-size:12px}
 @media(max-width:380px){.bottom-nav button{padding-inline:2px}.bottom-nav small{font-size:9px}}
+
+/* Professional settings center */
+.settings-head{padding:8px 4px 12px}
+.settings-head h2{font-size:25px;margin:12px 0 4px}
+.settings-account{display:flex;align-items:center;gap:12px;padding:14px}
+.settings-account .avatar{width:58px;height:58px}
+.settings-account .actions{margin:0}
+.settings-chip{display:inline-block;margin-top:6px;padding:4px 9px;border-radius:20px;background:#e8f7f2;color:#218274;font-size:10px;font-weight:700}
+.settings-group{margin:18px 0}
+.settings-group h3{font-size:13px;color:#778198;margin:0 4px 9px}
+.settings-item{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:14px 13px;margin:7px 0;background:#fff!important;color:var(--ink)!important;border:1px solid #e8ebf2;box-shadow:0 7px 20px rgba(48,57,85,.045)!important;border-radius:17px}
+.settings-item .grow{display:flex;flex-direction:column;gap:4px}
+.settings-item b,.settings-toggle b{font-size:13px}
+.settings-item small,.settings-toggle small{font-size:10px;color:#8490a3;font-weight:400;line-height:1.8}
+.settings-icon{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:13px;background:#f0f3ff;color:#6371b5;font-size:19px}
+.settings-item.static{cursor:default}
+.settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:14px;border:1px solid #e8ebf2;border-radius:16px;margin:7px 0}
+.settings-toggle span{display:flex;flex-direction:column;gap:4px}
+.settings-toggle input{width:20px;height:20px;accent-color:#df6794;flex:none}
+.owner-settings{padding:13px;border:1px solid #e6e1ff;border-radius:20px;background:linear-gradient(130deg,#f6f3ff,#fff)}
+.owner-settings h3{color:#6657a8}
+.owner-settings .settings-icon{background:#eeeaff;color:#6657a8}
+.logout-item{color:#b94f63!important}
+.logout-item .settings-icon{background:#fff0f2;color:#b94f63}
+.bottom-nav button[data-page="settings"]{background:#fff0f5!important;color:#c04d7b}
+.bottom-nav button[data-page="settings"] small{color:#a8446c}
+.bottom-nav button.active[data-page="settings"]{outline:2px solid #d86b96}
+@media(max-width:420px){.bottom-nav{gap:2px;padding-inline:3px}.bottom-nav button{padding-inline:2px}.bottom-nav small{font-size:9px}.settings-account{gap:9px}.settings-account button{padding:10px;font-size:11px}}
