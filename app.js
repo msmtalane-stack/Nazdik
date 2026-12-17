@@ -67,7 +67,6 @@ function navState() {
 }
 function render() {
   if (!app) return;
-  if (S.page === 'settings' && S.user?.role !== 'owner') S.page = 'discover';
   if (S.page === 'admin' && S.user?.role !== 'owner') S.page = 'discover';
   navState();
   if (S.page === 'home') {
@@ -208,7 +207,7 @@ async function logout() {
 async function goPage(page) {
   S.preview=false;
   if(!requireLogin()) return;
-  if((page==='settings'||page==='admin') && S.user?.role!=='owner') { notify('این بخش فقط برای مالک نزدیک فعال است.'); return; }
+  if(page==='admin' && S.user?.role!=='owner') { notify('پنل مدیریت فقط برای مالک نزدیک فعال است.'); return; }
   try {
     if(page==='chats') await loadChats();
     if(page==='plans') await loadPlans();
