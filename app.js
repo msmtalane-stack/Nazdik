@@ -73,10 +73,9 @@ function render() {
   if (S.page === 'home') {
     app.innerHTML = `<section class="hero home-hero"><span class="eyebrow">NAZDIK · تجربه‌ای تازه برای آشنایی</span><div class="hero-orbit" aria-hidden="true"></div><h1>شاید نفر بعدی، همین نزدیکی باشد.</h1><p>یک شروع تازه، با احترام و انتخاب آگاهانه؛ گفت‌وگوهایی واقعی در فضایی امن‌تر و خوش‌ساخت.</p><div class="actions">${btn('همین حالا عضو شو','register')}${btn('ورود به حساب','login','secondary')}</div><div class="hero-footnote">آشنایی با احترام شروع می‌شود.</div></section><div class="grid2 feature-grid"><div class="card feature-card"><span class="feature-icon">✦</span><b>انتخاب آگاهانه</b><p class="tiny">پروفایل‌ها و علایق را با دقت بررسی کن.</p></div><div class="card feature-card"><span class="feature-icon">♡</span><b>گفت‌وگوی محترمانه</b><p class="tiny">مرزهای شخصی و رضایت متقابل مهم‌اند.</p></div><div class="card feature-card"><span class="feature-icon">⌖</span><b>حریم خصوصی</b><p class="tiny">کنترل اطلاعات و موقعیت با انتخاب توست.</p></div><div class="card feature-card"><span class="feature-icon">⛨</span><b>ابزارهای ایمنی</b><p class="tiny">امکان مسدودسازی و گزارش رفتار نامناسب.</p></div></div><div class="notice adult-notice">استفاده از نزدیک فقط برای افراد ۱۸ سال به بالا مجاز است. ثبت‌نام و استفاده افراد زیر ۱۸ سال ممنوع است.</div><div class="card rules-card"><b>پایه‌های یک آشنایی سالم</b><div class="tagrow"><span class="tag">۱۸ سال به بالا</span><span class="tag">رضایت متقابل</span><span class="tag">احترام</span><span class="tag">گزارش تخلف</span></div></div>`;
   } else if (S.page === 'register') {
-    app.innerHTML = `<section class="auth-panel"><span class="eyebrow">شروع آشنایی</span><h2>ساخت حساب نزدیک</h2><p class="muted">با شماره موبایل یا ایمیل و رمز عبور ثبت‌نام کن.</p>${field('شماره موبایل یا ایمیل','identifier','09xxxxxxxxx یا name@example.com')}${field('نام نمایشی','displayName','نامی که دیگران می‌بینند')}${field('رمز عبور','password','حداقل ۱۰ نویسه','password')}${field('سن','age','۱۸ تا ۹۹','number')}${select('جنسیت','gender',['زن','مرد','دیگر'],'')}${select('شهر','city',cities,'ارومیه')}<label class="checkline"><input id="adult" type="checkbox"><span>۱۸ سال یا بیشتر دارم و شرایط استفاده و سیاست حریم خصوصی را می‌پذیرم.</span></label><div class="actions">${btn('ساخت حساب','registerSubmit')}${btn('بازگشت','home','ghost')}</div><p class="auth-legal">فقط افراد ۱۸ سال به بالا مجاز به ثبت‌نام هستند.</p></section>`;
+    app.innerHTML = `<section class="auth-panel"><span class="eyebrow">شروع آشنایی</span><h2>ساخت حساب نزدیک</h2><p class="muted">کد شش‌رقمی برای تأیید ایمیل ارسال می‌شود.</p>${field('ایمیل','identifier','name@example.com','email')}${field('نام نمایشی','displayName','نامی که دیگران می‌بینند')}${field('سن','age','۱۸ تا ۹۹','number')}${select('جنسیت','gender',['زن','مرد','دیگر'],'')}${select('شهر','city',cities,'ارومیه')}<label class="checkline"><input id="adult" type="checkbox"><span>۱۸ سال یا بیشتر دارم و شرایط استفاده را می‌پذیرم.</span></label><div class="field"><label for="authCode">کد شش‌رقمی ایمیل</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد دریافتی"></div><div class="actions">${btn('ارسال کد به ایمیل','sendRegisterCode')}${btn('تأیید کد و ساخت حساب','verifyRegisterCode')}${btn('بازگشت','home','ghost')}</div><p class="auth-legal">کد تا ۱۰ دقیقه اعتبار دارد؛ فقط افراد ۱۸ سال به بالا مجازند.</p></section>`;
   } else if (S.page === 'login') {
-    
-    app.innerHTML = `<section class="auth-panel"><span class="eyebrow">خوش برگشتی</span><h2>ورود به نزدیک</h2><div class="field"><label for="identifier">شماره موبایل یا ایمیل</label><input id="identifier" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="همان شناسه زمان ثبت‌نام"></div><div class="field"><label for="password">رمز عبور</label><div class="password-input"><input id="password" type="password" autocomplete="current-password" placeholder="رمز زمان ساخت حساب"><button type="button" class="password-toggle" data-action="togglePassword">نمایش</button></div></div><p class="tiny login-hint">رمز باید همان رمزی باشد که هنگام ساخت حساب انتخاب کردی. ورود با کد پیامکی آزمایشی فعال نیست.</p><div class="actions">${btn('ورود','loginSubmit')}${btn('ساخت حساب','register','secondary')}</div></section>`;
+    app.innerHTML = `<section class="auth-panel"><span class="eyebrow">خوش برگشتی</span><h2>ورود به نزدیک</h2><p class="muted">کد ورود شش‌رقمی به ایمیل ثبت‌شده ارسال می‌شود.</p><div class="field"><label for="identifier">ایمیل ثبت‌نامی</label><input id="identifier" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div><div class="field"><label for="authCode">کد شش‌رقمی</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد دریافتی"></div><div class="actions">${btn('ارسال کد ورود','sendLoginCode')}${btn('تأیید کد و ورود','verifyLoginCode')}${btn('ساخت حساب','register','secondary')}</div></section>`;
   } else if (S.page === 'discover') {
     app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><div class="notice distance-note">فاصله‌ها فعلاً بر اساس مرکز شهرها و به‌صورت تقریبی محاسبه می‌شوند؛ موقعیت دقیق هیچ‌کس نمایش داده نمی‌شود.</div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div><div class="distance-chip">⌖ ${esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">هنوز پروفایل عمومی دیگری برای نمایش وجود ندارد. فیلتر شهر و سن را روی همه حالت‌ها بگذار و بعداً دوباره جست‌وجو کن.</div>`}`;
   } else if (S.page === 'chats') {
@@ -105,7 +104,37 @@ function render() {
 async function loadMe() {
   const d = await api('/api/me'); S.user = d.user; S.profile = d.profile || null; S.freeChats = d.freeChats || null; S.subscription = d.subscription || null; persist();
 }
-async function registerSubmit() {
+let pendingOtp = { email:'', purpose:'' };
+async function sendEmailCode(purpose) {
+  try {
+    const email=normalizeIdentifier($('#identifier')?.value);
+    if(!email||!email.includes('@')) throw new Error('ایمیل معتبر را وارد کن.');
+    if(purpose==='register') {
+      if(!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
+      const name=$('#displayName')?.value.trim(), age=Number($('#age')?.value), gender=$('#gender')?.value, city=$('#city')?.value;
+      if(!name||age<18||age>99||!gender||!city) throw new Error('اطلاعات ثبت‌نام را کامل کن.');
+    }
+    const d=await api('/api/auth/email/send',{email,purpose});
+    pendingOtp={email,purpose}; notify(d.message||'اگر حساب معتبر باشد، کد ارسال می‌شود.');
+  } catch(e) { notify(e.message); }
+}
+async function verifyEmailCode(purpose) {
+  try {
+    const email=normalizeIdentifier($('#identifier')?.value), code=String($('#authCode')?.value||'').trim();
+    if(!email||!code) throw new Error('ایمیل و کد شش‌رقمی را وارد کن.');
+    if(pendingOtp.email && (pendingOtp.email!==email || pendingOtp.purpose!==purpose)) throw new Error('برای این ایمیل ابتدا کد تازه بگیر.');
+    const payload={email,code,purpose};
+    if(purpose==='register') {
+      if(!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
+      payload.name=$('#displayName').value.trim(); payload.age=Number($('#age').value);
+      const gender=$('#gender').value; payload.gender=gender==='دیگر'?'other':gender; payload.city=$('#city').value;
+    }
+    const d=await api('/api/auth/email/verify',payload);
+    S.token=d.token; S.user=d.user; S.profile=null; pendingOtp={email:'',purpose:''}; persist();
+    S.page='discover'; setStatus('ورود موفق بود'); render();
+  } catch(e) { notify(e.message); }
+}
+async function registerSubmitLegacy() {
   try {
     if (!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
     const identifier=normalizeIdentifier($('#identifier').value), password=$('#password').value, name=$('#displayName').value.trim(), age=Number($('#age').value), gender=$('#gender').value, city=$('#city').value;
@@ -115,7 +144,7 @@ async function registerSubmit() {
     S.token=d.token; S.user=d.user; S.profile=null; persist(); S.page='discover'; setStatus('حساب ساخته شد'); render();
   } catch(e) { notify(e.message); }
 }
-async function loginSubmit() {
+async function loginSubmitLegacy() {
   try {
     const identifier=normalizeIdentifier($('#identifier').value), password=$('#password').value;
     if(!identifier||!password) throw new Error('شناسه و رمز عبور را وارد کن.');
@@ -192,7 +221,10 @@ if(app) app.addEventListener('click', async event => {
   const target=event.target.closest('[data-action]'); if(!target)return;
   const action=target.dataset.action;
   if(['home','register','login'].includes(action)) { S.page=action; render(); return; }
-  if(action==='registerSubmit') return registerSubmit();
+  if(action==='sendRegisterCode') return sendEmailCode('register');
+  if(action==='verifyRegisterCode') return verifyEmailCode('register');
+  if(action==='sendLoginCode') return sendEmailCode('login');
+  if(action==='verifyLoginCode') return verifyEmailCode('login');
   if(action==='loginSubmit') return loginSubmit();
   if(action==='searchProfiles') return searchProfiles();
   if(action==='startChat') return startChat(target.dataset.id);
