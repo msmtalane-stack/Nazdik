@@ -62,10 +62,13 @@ function requireLogin() { if (S.token) return true; S.page='login'; render(); re
 function navState() {
   if (!nav) return;
   nav.classList.toggle('hidden', !['discover','chats','plans','profile','chat','settings','admin'].includes(S.page));
+  nav.querySelectorAll('[data-owner-only="true"]').forEach(b => b.classList.toggle('hidden', S.user?.role !== 'owner'));
   nav.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === S.page || (S.page==='chat' && b.dataset.page==='chats')));
 }
 function render() {
   if (!app) return;
+  if (S.page === 'settings' && S.user?.role !== 'owner') S.page = 'discover';
+  if (S.page === 'admin' && S.user?.role !== 'owner') S.page = 'discover';
   navState();
   if (S.page === 'home') {
     app.innerHTML = `<section class="hero home-hero"><span class="eyebrow">NAZDIK · تجربه‌ای تازه برای آشنایی</span><div class="hero-orbit" aria-hidden="true"></div><h1>شاید نفر بعدی، همین نزدیکی باشد.</h1><p>یک شروع تازه، با احترام و انتخاب آگاهانه؛ گفت‌وگوهایی واقعی در فضایی امن‌تر و خوش‌ساخت.</p><div class="actions">${btn('همین حالا عضو شو','register')}${btn('ورود به حساب','login','secondary')}</div><div class="hero-footnote">آشنایی با احترام شروع می‌شود.</div></section><div class="grid2 feature-grid"><div class="card feature-card"><span class="feature-icon">✦</span><b>انتخاب آگاهانه</b><p class="tiny">پروفایل‌ها و علایق را با دقت بررسی کن.</p></div><div class="card feature-card"><span class="feature-icon">♡</span><b>گفت‌وگوی محترمانه</b><p class="tiny">مرزهای شخصی و رضایت متقابل مهم‌اند.</p></div><div class="card feature-card"><span class="feature-icon">⌖</span><b>حریم خصوصی</b><p class="tiny">کنترل اطلاعات و موقعیت با انتخاب توست.</p></div><div class="card feature-card"><span class="feature-icon">⛨</span><b>ابزارهای ایمنی</b><p class="tiny">امکان مسدودسازی و گزارش رفتار نامناسب.</p></div></div><div class="notice adult-notice">استفاده از نزدیک فقط برای افراد ۱۸ سال به بالا مجاز است. ثبت‌نام و استفاده افراد زیر ۱۸ سال ممنوع است.</div><div class="card rules-card"><b>پایه‌های یک آشنایی سالم</b><div class="tagrow"><span class="tag">۱۸ سال به بالا</span><span class="tag">رضایت متقابل</span><span class="tag">احترام</span><span class="tag">گزارش تخلف</span></div></div>`;
@@ -176,6 +179,7 @@ async function logout() {
 async function goPage(page) {
   S.preview=false;
   if(!requireLogin()) return;
+  if((page==='settings'||page==='admin') && S.user?.role!=='owner') { notify('این بخش فقط برای مالک نزدیک فعال است.'); return; }
   try {
     if(page==='chats') await loadChats();
     if(page==='plans') await loadPlans();
