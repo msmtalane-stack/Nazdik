@@ -31,12 +31,12 @@ function doPost(e) {
 
     const email = String(payload.email || '').trim().toLowerCase();
     const code = String(payload.code || '').trim();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || !/^\\d{6}$/.test(code)) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(code)) {
       return json_({ ok: false, error: 'INVALID_INPUT' });
     }
 
     const subject = 'کد ورود نزدیک';
-    const textBody = 'کد ورود نزدیک: ' + code + '\\nاین کد تا ۱۰ دقیقه معتبر است.';
+    const textBody = 'کد ورود نزدیک: ' + code + '\nاین کد تا ۱۰ دقیقه معتبر است.';
     const htmlBody =
       '<div style="font-family:Arial,sans-serif;direction:rtl;text-align:center;padding:24px">' +
       '<h2>کد ورود نزدیک</h2>' +
