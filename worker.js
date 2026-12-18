@@ -211,6 +211,7 @@ async function route(request, env, url) {
   if (url.pathname === '/api/account' && request.method === 'DELETE') {
     const confirmation = String(request.headers.get('X-Account-Delete-Confirm') || '');
     if (confirmation !== 'DELETE-MY-NAZDIK-ACCOUNT') return json({ok:false,error:'تأیید حذف حساب معتبر نیست.'},400,H);
+    await env.DB.prepare('UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?').bind(user.id).run();
     await env.DB.prepare('DELETE FROM users WHERE id=?').bind(user.id).run();
     return json({ok:true,deleted:true},200,H);
   }
