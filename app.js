@@ -26,7 +26,7 @@ try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
 let S = {
   page: 'home', token: saved.token || '', user: saved.user || null,
   profile: null, profiles: [], chats: [], messages: [], plans: [],
-  subscription: null, freeChats: null, city: 'همه شهرها', gender: 'همه جنسیت‌ها',
+  subscription: null, freeChats: null, adminReports: [], city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false
 };
 const normalizeIdentifier = value => String(value || '').trim().toLowerCase().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
@@ -77,7 +77,7 @@ function render() {
   } else if (S.page === 'login') {
     app.innerHTML = `<section class="auth-panel"><span class="eyebrow">خوش برگشتی</span><h2>ورود به نزدیک</h2><p class="muted">کد ورود شش‌رقمی به ایمیل ثبت‌شده ارسال می‌شود.</p><div class="field"><label for="identifier">ایمیل ثبت‌نامی</label><input id="identifier" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div><div class="field"><label for="authCode">کد شش‌رقمی</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد دریافتی"></div><div class="actions">${btn('ارسال کد ورود','sendLoginCode')}${btn('ارسال مجدد کد','resendLoginCode','secondary')}${btn('تأیید کد و ورود','verifyLoginCode')}${btn('ساخت حساب','register','secondary')}</div></section>`;
   } else if (S.page === 'discover') {
-    app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><div class="notice distance-note">فاصله‌ها فعلاً بر اساس مرکز شهرها و به‌صورت تقریبی محاسبه می‌شوند؛ موقعیت دقیق هیچ‌کس نمایش داده نمی‌شود.</div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div><div class="distance-chip">⌖ ${esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">هنوز پروفایل عمومی دیگری برای نمایش وجود ندارد. فیلتر شهر و سن را روی همه حالت‌ها بگذار و بعداً دوباره جست‌وجو کن.</div>`}`;
+    app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="grid2">${field('حداقل قد (سانتی‌متر)','minHeight','مثلاً ۱۵۵','number','')}${field('حداکثر قد (سانتی‌متر)','maxHeight','مثلاً ۱۹۰','number','')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><div class="notice distance-note">فاصله‌ها فعلاً بر اساس مرکز شهرها و به‌صورت تقریبی محاسبه می‌شوند؛ موقعیت دقیق هیچ‌کس نمایش داده نمی‌شود.</div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div><div class="distance-chip">⌖ ${esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">هنوز پروفایل عمومی دیگری برای نمایش وجود ندارد. فیلتر شهر و سن را روی همه حالت‌ها بگذار و بعداً دوباره جست‌وجو کن.</div>`}`;
   } else if (S.page === 'chats') {
     app.innerHTML = `<h2>گفت‌وگوها</h2>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">برای مشاهده پیام‌ها وارد گفت‌وگو شو</div></div>‹</button>`).join('') : `<div class="empty">هنوز گفت‌وگویی نداری. وقتی با یک کاربر واقعی گفت‌وگو را شروع کنی، پیام‌ها اینجا نمایش داده می‌شوند.</div>`}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
   } else if (S.page === 'chat') {
@@ -95,7 +95,7 @@ function render() {
       <div class="settings-group"><button class="settings-item logout-item" data-action="logout"><span class="settings-icon">⇥</span><span class="grow"><b>خروج از حساب</b><small>خروج امن از این دستگاه</small></span><span>‹</span></button></div>`;
   } else if (S.page === 'admin') {
     const a = S.admin || {};
-    app.innerHTML = `<h2>پنل مدیریت نزدیک</h2><div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div><div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
+    app.innerHTML = `<h2>پنل مدیریت نزدیک</h2><div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div><h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button></div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}<div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
     const p = S.profile || {};
     app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card profile-photo-card"><div class="avatar profile-avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>عکس پروفایل</b><p class="tiny">انتخاب عکس از گوشی؛ فعلاً روی همین دستگاه ذخیره می‌شود.</p><input id="profilePhoto" type="file" accept="image/*"></div></div><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ۳</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}${field('قد (سانتی‌متر)','profileHeight','اختیاری','number',p.height_cm||'')}<div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
@@ -167,7 +167,9 @@ async function searchProfiles() {
   try {
     const city=$('#cityFilter').value, gender=$('#genderFilter').value, minAge=Number($('#minAge').value)||18, maxAge=Number($('#maxAge').value)||99;
     if(minAge<18||maxAge>99||minAge>maxAge) throw new Error('بازه سنی معتبر نیست.');
-    const qs=query({city:city==='همه شهرها'?'':city,gender:gender==='همه جنسیت‌ها'?'':gender,minAge,maxAge});
+    const minHeight=Number($('#minHeight').value)||'', maxHeight=Number($('#maxHeight').value)||'';
+    if((minHeight && (minHeight<100||minHeight>230))||(maxHeight && (maxHeight<100||maxHeight>230))||(minHeight&&maxHeight&&minHeight>maxHeight)) throw new Error('بازه قد باید بین ۱۰۰ تا ۲۳۰ سانتی‌متر و معتبر باشد.');
+    const qs=query({city:city==='همه شهرها'?'':city,gender:gender==='همه جنسیت‌ها'?'':gender,minAge,maxAge,minHeight,maxHeight});
     const d=await api('/api/discover?'+qs); S.profiles=d.people||[]; S.city=city; S.gender=gender; render();
   } catch(e) { notify(e.message); }
 }
@@ -191,7 +193,15 @@ async function sendMessage() {
   catch(e) { notify(e.message); }
 }
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
-async function loadAdmin() { if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.'); S.admin=await api('/api/admin/summary'); }
+async function loadAdmin() {
+  if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.');
+  const [summary,reports]=await Promise.all([api('/api/admin/summary'),api('/api/admin/reports')]);
+  S.admin=summary; S.adminReports=reports.reports||[];
+}
+async function reviewReport(reportId,nextStatus) {
+  try { await api('/api/admin/reports/action',{reportId,status:nextStatus}); await loadAdmin(); render(); notify('وضعیت گزارش به‌روزرسانی شد.'); }
+  catch(e) { notify(e.message); }
+}
 async function pay(planId) { try { const d=await api('/api/payments/zarinpal/request',{planId:planId||'premium-30'}); if(d.paymentUrl) window.location.href=d.paymentUrl; else notify('درگاه پرداخت آماده نیست.'); } catch(e) { notify(e.message); } }
 async function favorite(userId) { try { await api('/api/favorites',{userId}); notify('به علاقه‌مندی‌ها اضافه شد.'); } catch(e) { notify(e.message); } }
 async function report(userId) { const reason=window.prompt('دلیل گزارش را بنویس:'); if(!reason)return; try { await api('/api/reports',{userId,reason}); notify('گزارش ثبت شد.'); } catch(e) { notify(e.message); } }
@@ -227,6 +237,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='verifyLoginCode') return verifyEmailCode('login');
   if(action==='loginSubmit') return loginSubmit();
   if(action==='searchProfiles') return searchProfiles();
+  if(action==='reportStatus') return reviewReport(target.dataset.id,target.dataset.status);
   if(action==='startChat') return startChat(target.dataset.id);
   if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
   if(action==='sendMessage') return sendMessage();
