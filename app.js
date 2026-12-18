@@ -214,7 +214,7 @@ async function sendMedia(file,kind) {
     } else {
       dataUrl=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file);});
     }
-    if(dataUrl.length>700000) throw new Error('فایل برای ذخیره موقت بزرگ است؛ تصویر کوچک‌تر یا ویس کوتاه‌تر بفرست.');
+    if(dataUrl.length>500000) throw new Error('حجم فایل برای ارسال زیاد است؛ تصویر کوچک‌تر یا ویس کوتاه‌تر بفرست.');
     await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{kind,mediaData:dataUrl,mediaMime:kind==='image'?'image/jpeg':file.type,mediaName:file.name|| (kind==='audio'?'voice.webm':'image.jpg')});
     await loadMessages();render();scrollChat();
   } catch(e){notify(e.message);}
