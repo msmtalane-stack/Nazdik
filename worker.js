@@ -104,7 +104,7 @@ async function route(request, env, url) {
     const x = await readBody(request);
     const email = String(x.email || '').trim().toLowerCase();
     const purpose = String(x.purpose || '');
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || !['register','login'].includes(purpose)) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || !['register','login'].includes(purpose)) {
       return json({ ok: false, error: 'ایمیل یا درخواست معتبر نیست.' }, 400, H);
     }
     const existing = await env.DB.prepare('SELECT id FROM users WHERE identifier=? AND identifier_type=\'email\'').bind(email).first();
@@ -144,7 +144,7 @@ async function route(request, env, url) {
     const email = String(x.email || '').trim().toLowerCase();
     const code = String(x.code || '').trim();
     const purpose = String(x.purpose || '');
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || !/^\\d{6}$/.test(code) || !['register','login'].includes(purpose)) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(code) || !['register','login'].includes(purpose)) {
       return json({ ok: false, error: 'ایمیل یا کد شش‌رقمی معتبر نیست.' }, 400, H);
     }
     let registration = null;
@@ -351,8 +351,8 @@ async function route(request, env, url) {
       if (kind === 'text' && (!text || text.length > 4000)) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
       if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
       if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 720000 ||
-          (kind === 'image' && !/^data:image\\/(jpeg|png|webp);base64,/.test(mediaData)) ||
-          (kind === 'audio' && !/^data:audio\\/(webm|ogg|mp4|mpeg);base64,/.test(mediaData)))) {
+          (kind === 'image' && !/^data:image\/(jpeg|png|webp);base64,/.test(mediaData)) ||
+          (kind === 'audio' && !/^data:audio\/(webm|ogg|mp4|mpeg);base64,/.test(mediaData)))) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
       }
       const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
@@ -382,7 +382,7 @@ async function route(request, env, url) {
     const {results}=await env.DB.prepare("SELECT c.id,c.conversation_id,c.caller_id,c.kind,c.status,c.created_at,u.display_name AS caller_name FROM call_sessions c JOIN users u ON u.id=c.caller_id WHERE c.callee_id=? AND c.status='ringing' AND c.created_at>? ORDER BY c.created_at DESC LIMIT 5").bind(user.id,new Date(Date.now()-60000).toISOString()).all();
     return json({ok:true,calls:results},200,H);
   }
-  const callRoute=url.pathname.match(/^\\/api\\/calls\\/([^/]+)(?:\\/(signals|accept|reject|end))?$/);
+  const callRoute=url.pathname.match(/^\/api\/calls\/([^/]+)(?:\/(signals|accept|reject|end))?$/);
   if(callRoute) {
     const callId=decodeURIComponent(callRoute[1]), action=callRoute[2]||'';
     const call=await env.DB.prepare('SELECT * FROM call_sessions WHERE id=? AND (caller_id=? OR callee_id=?)').bind(callId,user.id,user.id).first();
