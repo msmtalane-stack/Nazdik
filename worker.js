@@ -70,7 +70,7 @@ function responseHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin'
   };
@@ -286,7 +286,9 @@ async function route(request, env, url) {
       (SELECT body FROM messages m WHERE m.conversation_id=c.id AND ((m.sender_id=mine.user_id AND m.hidden_for_sender=0) OR (m.sender_id<>mine.user_id AND m.hidden_for_recipient=0)) ORDER BY m.created_at DESC LIMIT 1) AS last_message
       FROM conversation_members mine JOIN conversations c ON c.id=mine.conversation_id
       JOIN conversation_members other ON other.conversation_id=c.id AND other.user_id<>mine.user_id
-      JOIN users u ON u.id=other.user_id WHERE mine.user_id=? ORDER BY c.updated_at DESC LIMIT 100`).bind(user.id).all();
+      JOIN users u ON u.id=other.user_id WHERE mine.user_id=?
+      AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id=mine.user_id AND b.target_user_id=other.user_id) OR (b.user_id=other.user_id AND b.target_user_id=mine.user_id))
+      ORDER BY c.updated_at DESC LIMIT 100`).bind(user.id).all();
     return json({ ok: true, chats: results, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
@@ -385,7 +387,9 @@ async function route(request, env, url) {
     return json({ok:true,call:{id,kind,status:'ringing',callee_id:peer.user_id}},200,H);
   }
   if (url.pathname === '/api/calls/incoming' && request.method === 'GET') {
-    const {results}=await env.DB.prepare("SELECT c.id,c.conversation_id,c.caller_id,c.kind,c.status,c.created_at,u.display_name AS caller_name FROM call_sessions c JOIN users u ON u.id=c.caller_id WHERE c.callee_id=? AND c.status='ringing' AND c.created_at>? ORDER BY c.created_at DESC LIMIT 5").bind(user.id,new Date(Date.now()-60000).toISOString()).all();
+    const {results}=await env.DB.prepare("SELECT c.id,c.conversation_id,c.caller_id,c.kind,c.status,c.created_at,u.display_name AS caller_name FROM call_sessions c JOIN users u ON u.id=c.caller_id WHERE c.callee_id=? AND c.status='ringing' AND c.created_at>?
+      AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id=c.caller_id AND b.target_user_id=c.callee_id) OR (b.user_id=c.callee_id AND b.target_user_id=c.caller_id))
+      ORDER BY c.created_at DESC LIMIT 5").bind(user.id,new Date(Date.now()-60000).toISOString()).all();
     return json({ok:true,calls:results},200,H);
   }
   const callRoute=url.pathname.match(/^\/api\/calls\/([^/]+)(?:\/(signals|accept|reject|end))?$/);
@@ -393,6 +397,12 @@ async function route(request, env, url) {
     const callId=decodeURIComponent(callRoute[1]), action=callRoute[2]||'';
     const call=await env.DB.prepare('SELECT * FROM call_sessions WHERE id=? AND (caller_id=? OR callee_id=?)').bind(callId,user.id,user.id).first();
     if(!call) return json({ok:false,error:'تماس پیدا نشد.'},404,H);
+    const callPeer = call.caller_id === user.id ? call.callee_id : call.caller_id;
+    const callBlocked = await env.DB.prepare('SELECT 1 FROM blocks WHERE (user_id=? AND target_user_id=?) OR (user_id=? AND target_user_id=?)').bind(user.id,callPeer,callPeer,user.id).first();
+    if(callBlocked) {
+      if(['ringing','accepted'].includes(call.status)) await env.DB.prepare("UPDATE call_sessions SET status='ended',updated_at=?,ended_at=? WHERE id=?").bind(now(),now(),callId).run();
+      return json({ok:false,error:'به دلیل مسدودسازی، تماس و ارتباط با این کاربر امکان‌پذیر نیست.'},403,H);
+    }
     if(request.method==='GET' && action==='signals') {
       const after=Math.max(0,Number(url.searchParams.get('after'))||0);
       const {results}=await env.DB.prepare('SELECT rowid AS seq,sender_id,signal_type,payload,created_at FROM call_signals WHERE call_id=? AND rowid>? AND sender_id<>? ORDER BY rowid ASC LIMIT 100').bind(callId,after,user.id).all();
