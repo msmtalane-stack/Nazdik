@@ -356,7 +356,7 @@ async function pollCall(){
     if(!callRuntime){
       const incoming=await api('/api/calls/incoming');
       const next=(incoming.calls||[])[0];
-      if(next && (!S.incomingCall||S.incomingCall.id!==next.id)){S.incomingCall=next;if(S.page==='chat' && S.selected===next.conversation_id)render();else notify('تماس ورودی از '+(next.caller_name||'کاربر نزدیک')+'؛ برای پاسخ وارد گفت‌وگوها شو.');}
+      if(next && (!S.incomingCall||S.incomingCall.id!==next.id)){S.incomingCall=next;if((S.page==='chat' && S.selected===next.conversation_id) || S.page==='chats')render();else notify('تماس ورودی از '+(next.caller_name||'کاربر نزدیک')+'؛ برای پاسخ وارد گفت‌وگوها شو.');}
       return;
     }
     const d=await api('/api/calls/'+encodeURIComponent(callRuntime.callId)+'/signals?after='+callRuntime.lastSeq);
