@@ -511,3 +511,15 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
 /* Balanced welcome image: preserve full composition at a medium size */
 .home-hero .welcome-image{display:block;width:min(100%,560px)!important;height:auto!important;max-height:220px!important;object-fit:contain!important;object-position:center!important;margin:7px auto!important;border-radius:17px}
 @media(max-width:420px){.home-hero .welcome-image{width:100%!important;max-height:190px!important;height:auto!important;object-fit:contain!important}}
+
+
+/* MSM brand signature and animated promotional ticker */
+.brand{gap:9px}
+.brand-msm{display:inline-flex;align-items:center;justify-content:center;margin-inline-start:2px;padding:5px 8px;border-radius:9px;background:linear-gradient(125deg,#eee9fb,#f9e5ed);border:1px solid #e8dce9;color:#7655a5;font-size:10px;font-weight:900;letter-spacing:1px;line-height:1}
+.promo-ticker{height:34px;display:flex;align-items:center;overflow:hidden;background:linear-gradient(90deg,#f8e9f0,#f0edfb 52%,#e7f5f0);border-bottom:1px solid #eee5ef;color:#76516d}
+.promo-track{display:flex;align-items:center;gap:48px;width:max-content;white-space:nowrap;animation:promo-marquee 25s linear infinite;padding-inline-start:100%}
+.promo-track span{font-size:10px;font-weight:700;letter-spacing:.1px}
+@keyframes promo-marquee{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.promo-ticker:hover .promo-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.promo-track{animation:none;transform:none;padding-inline:12px}.promo-track span[aria-hidden="true"]{display:none}}
+@media(max-width:390px){.brand-msm{padding:4px 6px;font-size:9px}.promo-ticker{height:32px}.promo-track span{font-size:9px}}
