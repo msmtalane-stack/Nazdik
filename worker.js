@@ -153,7 +153,7 @@ async function route(request, env, url) {
       const age = Number(x.age);
       const gender = asGender(String(x.gender || ''));
       const city = String(x.city || '').trim().slice(0, 60);
-      if (!name || !Number.isInteger(age) || age < 18 || age > 99 || !['زن','مرد','other'].includes(gender) || !city) {
+      if (x.adultAccepted !== true || !name || !Number.isInteger(age) || age < 18 || age > 99 || !['زن','مرد','other'].includes(gender) || !city) {
         return json({ ok: false, error: 'اطلاعات ثبت‌نام معتبر نیست؛ فقط افراد ۱۸ سال به بالا مجازند.' }, 400, H);
       }
       const exists = await env.DB.prepare('SELECT id FROM users WHERE identifier=?').bind(email).first();
@@ -189,27 +189,7 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/auth/register' && request.method === 'POST') {
-    const x = await readBody(request);
-    const identifier = String(x.identifier || '').trim().toLowerCase();
-    const identifierType = x.identifier_type === 'phone' || !identifier.includes('@') ? 'phone' : 'email';
-    const name = String(x.name || '').trim().slice(0, 40);
-    const password = String(x.password || '');
-    const age = Number(x.age);
-    const gender = asGender(String(x.gender || ''));
-    const city = String(x.city || '').trim().slice(0, 60);
-    const validIdentifier = identifierType === 'email' ? /^\S+@\S+\.\S+$/.test(identifier) : /^\+?[0-9۰-۹٠-٩\- ]{8,20}$/.test(identifier);
-    if (!validIdentifier || !name || password.length < 10 || !Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender)) {
-      return json({ ok: false, error: 'اطلاعات ثبت‌نام معتبر نیست؛ ایمیل یا شماره و رمز حداقل ۱۰ نویسه‌ای لازم است.' }, 400, H);
-    }
-    const exists = await env.DB.prepare('SELECT id FROM users WHERE identifier = ?').bind(identifier).first();
-    if (exists) return json({ ok: false, error: 'این ایمیل یا شماره قبلاً ثبت شده است.' }, 409, H);
-    const id = uid(), created = now(), passwordHash = await makePasswordHash(password);
-    await env.DB.prepare(`INSERT INTO users(id,identifier,identifier_type,password_hash,display_name,gender,city,age,bio,role,status,created_at,updated_at)
-      VALUES(?,?,?,?,?,?,?,?,?,'user','active',?,?)`).bind(id, identifier, identifierType, passwordHash, name, gender, city, age, '', created, created).run();
-    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,bio,visibility,updated_at) VALUES(?,?,?,?,?,'public',?)`)
-      .bind(id, age, gender === 'other' ? 'دیگر' : gender, city, '', created).run();
-    const user = await env.DB.prepare('SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio FROM users WHERE id=?').bind(id).first();
-    return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 201, H);
+    return json({ ok:false, error:'این روش ثبت‌نام غیرفعال است؛ فقط ثبت‌نام با کد یک‌بارمصرف و تأیید شرط ۱۸ سال مجاز است.' },410,H);
   }
 
   if (url.pathname === '/api/auth/login' && request.method === 'POST') {
@@ -227,6 +207,13 @@ async function route(request, env, url) {
 
   const user = await currentUser(request, env);
   if (!user) return json({ ok: false, error: 'نشست معتبر نیست؛ دوباره وارد حساب شو.' }, 401, H);
+
+  if (url.pathname === '/api/account' && request.method === 'DELETE') {
+    const confirmation = String(request.headers.get('X-Account-Delete-Confirm') || '');
+    if (confirmation !== 'DELETE-MY-NAZDIK-ACCOUNT') return json({ok:false,error:'تأیید حذف حساب معتبر نیست.'},400,H);
+    await env.DB.prepare('DELETE FROM users WHERE id=?').bind(user.id).run();
+    return json({ok:true,deleted:true},200,H);
+  }
 
   if (url.pathname === '/api/me' && request.method === 'GET') {
     const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio FROM profiles WHERE user_id=?').bind(user.id).first();
