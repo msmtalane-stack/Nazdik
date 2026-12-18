@@ -122,7 +122,7 @@ async function route(request, env, url) {
     const challengeId = uid(), stamp = now();
     await env.DB.prepare('DELETE FROM email_otp_challenges WHERE identifier=? AND purpose=? AND used_at IS NULL').bind(email, purpose).run();
     await env.DB.prepare('INSERT INTO email_otp_challenges(id,identifier,code_hash,expires_at,attempts,created_at,purpose) VALUES(?,?,?,?,0,?,?)')
-      .bind(challengeId, email, await sha256(email + '|' + purpose + '|' + code), new Date(Date.now() + 10 * 60 * 1000).toISOString(), stamp, purpose).run();
+      .bind(challengeId, email, await hmac(env.SESSION_SECRET, email + '|' + purpose + '|' + code), new Date(Date.now() + 10 * 60 * 1000).toISOString(), stamp, purpose).run();
     const subject = purpose === 'register' ? 'کد تأیید ثبت‌نام نزدیک' : 'کد ورود به نزدیک';
     const html = '<div dir="rtl" style="font-family:Arial,sans-serif;line-height:2"><h2>نزدیک</h2><p>کد یک‌بارمصرف شما:</p><div style="font-size:30px;font-weight:bold;letter-spacing:8px">' + code + '</div><p>این کد تا ۱۰ دقیقه معتبر است. آن را در اختیار دیگران قرار ندهید.</p></div>';
     try {
@@ -164,7 +164,7 @@ async function route(request, env, url) {
     if (!challenge || challenge.expires_at <= now() || Number(challenge.attempts) >= 5) {
       return json({ ok: false, error: 'کد معتبر نیست یا منقضی شده؛ کد تازه بگیر.' }, 401, H);
     }
-    const digest = await sha256(email + '|' + purpose + '|' + code);
+    const digest = await hmac(env.SESSION_SECRET, email + '|' + purpose + '|' + code);
     if (digest !== challenge.code_hash) {
       await env.DB.prepare('UPDATE email_otp_challenges SET attempts=attempts+1 WHERE id=?').bind(challenge.id).run();
       return json({ ok: false, error: 'کد واردشده اشتباه است.' }, 401, H);
