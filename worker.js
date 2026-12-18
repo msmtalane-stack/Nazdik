@@ -251,15 +251,34 @@ async function route(request, env, url) {
     return json({ ok: true }, 200, H);
   }
 
+  if (url.pathname === '/api/location' && request.method === 'POST') {
+    const x = await readBody(request);
+    if (x.enabled === false) {
+      await env.DB.prepare('UPDATE profiles SET latitude=NULL,longitude=NULL,updated_at=? WHERE user_id=?').bind(now(),user.id).run();
+      return json({ok:true,enabled:false},200,H);
+    }
+    const lat=Number(x.latitude), lon=Number(x.longitude);
+    if (!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180) return json({ok:false,error:'موقعیت معتبر نیست.'},400,H);
+    const stamp=now();
+    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,bio,visibility,latitude,longitude,updated_at)
+      VALUES(?,?,?,?,?,'public',?,?,?) ON CONFLICT(user_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,updated_at=excluded.updated_at`)
+      .bind(user.id,user.age,user.gender==='other'?'دیگر':user.gender,user.city,user.bio||'',Math.round(lat*100)/100,Math.round(lon*100)/100,stamp).run();
+    return json({ok:true,enabled:true},200,H);
+  }
+
   if (url.pathname === '/api/discover' && request.method === 'GET') {
     const city = String(url.searchParams.get('city') || 'همه شهرها');
     const gender = String(url.searchParams.get('gender') || 'همه جنسیت‌ها');
     const minAge = Math.max(18, Number(url.searchParams.get('minAge')) || 18);
     const maxAge = Math.min(99, Number(url.searchParams.get('maxAge')) || 99);
     const minHeight = Math.max(0, Number(url.searchParams.get('minHeight')) || 0);
+    const near = url.searchParams.get('near') === '1';
+    const radiusKm = Math.min(100, Math.max(1, Number(url.searchParams.get('radiusKm')) || 25));
+    const ownLocation = near ? await env.DB.prepare('SELECT latitude,longitude FROM profiles WHERE user_id=?').bind(user.id).first() : null;
+    if (near && (!Number.isFinite(ownLocation?.latitude) || !Number.isFinite(ownLocation?.longitude))) return json({ok:false,error:'برای جست‌وجوی نزدیک، ابتدا موقعیت خودت را با اجازه مرورگر فعال کن.'},400,H);
     const maxHeight = Math.max(0, Number(url.searchParams.get('maxHeight')) || 0);
     if (minAge > maxAge || (minHeight && maxHeight && minHeight > maxHeight)) return json({ ok: false, error: 'بازه سن یا قد معتبر نیست.' }, 400, H);
-    let sql = `SELECT u.id,u.display_name AS name,u.age,u.city,u.bio,COALESCE(p.height_cm,u.height_cm) AS height_cm FROM users u
+    let sql = `SELECT u.id,u.display_name AS name,u.age,u.city,u.bio,COALESCE(p.height_cm,u.height_cm) AS height_cm,p.latitude,p.longitude FROM users u
       LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.status='active' AND u.age BETWEEN ? AND ?
       AND (p.visibility IS NULL OR p.visibility='public')
       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id=? AND b.target_user_id=u.id) OR (b.user_id=u.id AND b.target_user_id=?))`;
@@ -270,7 +289,8 @@ async function route(request, env, url) {
     if (maxHeight) { sql += ' AND COALESCE(p.height_cm,u.height_cm)<=?'; args.push(maxHeight); }
     sql += ' ORDER BY u.created_at DESC LIMIT 50';
     const { results } = await env.DB.prepare(sql).bind(...args).all();
-    return json({ ok: true, people: results }, 200, H);
+    const people = results.map(p => { const out={...p}; if(near && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) { const r=n=>n*Math.PI/180, dLat=r(p.latitude-ownLocation.latitude), dLon=r(p.longitude-ownLocation.longitude), a=Math.sin(dLat/2)**2+Math.cos(r(ownLocation.latitude))*Math.cos(r(p.latitude))*Math.sin(dLon/2)**2; out.distance_km=Math.round(6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*10)/10; } delete out.latitude; delete out.longitude; return out; }).filter(p=>!near || (Number.isFinite(p.distance_km) && p.distance_km<=radiusKm)).sort((a,b)=>near?(a.distance_km??9999)-(b.distance_km??9999):0);
+    return json({ ok: true, people }, 200, H);
   }
 
   if (url.pathname === '/api/chats' && request.method === 'GET') {
@@ -318,17 +338,74 @@ async function route(request, env, url) {
     }
     if (request.method === 'GET') {
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 200').bind(conversationId).all();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 200').bind(conversationId).all();
       return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
-      const x = await readBody(request), text = String(x.text || '').trim();
-      if (!text || text.length > 4000) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
-      const stamp = now();
-      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)').bind(uid(), conversationId, user.id, text, stamp).run();
+      const x = await readBody(request);
+      const kind = String(x.kind || 'text');
+      const text = String(x.text || '').trim();
+      const mediaData = String(x.mediaData || '');
+      const mediaMime = String(x.mediaMime || '');
+      const mediaName = String(x.mediaName || '').slice(0,120);
+      if (kind === 'text' && (!text || text.length > 4000)) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
+      if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
+      if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 720000 ||
+          (kind === 'image' && !/^data:image\\/(jpeg|png|webp);base64,/.test(mediaData)) ||
+          (kind === 'audio' && !/^data:audio\\/(webm|ogg|mp4|mpeg);base64,/.test(mediaData)))) {
+        return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
+      }
+      const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
+      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp).run();
       await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(stamp, conversationId).run();
-      return json({ ok: true }, 200, H);
+      return json({ ok: true, id }, 200, H);
     }
+  }
+
+  if (url.pathname === '/api/calls' && request.method === 'POST') {
+    const x=await readBody(request), conversationId=String(x.conversationId||''), kind=String(x.kind||'audio');
+    if(!conversationId||!['audio','video'].includes(kind)) return json({ok:false,error:'درخواست تماس معتبر نیست.'},400,H);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const peer=await env.DB.prepare('SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1').bind(conversationId,user.id).first();
+    if(!peer) return json({ok:false,error:'طرف تماس پیدا نشد.'},404,H);
+    const blocked=await env.DB.prepare('SELECT 1 FROM blocks WHERE (user_id=? AND target_user_id=?) OR (user_id=? AND target_user_id=?)').bind(user.id,peer.user_id,peer.user_id,user.id).first();
+    if(blocked) return json({ok:false,error:'تماس با این کاربر مجاز نیست.'},403,H);
+    const active=await env.DB.prepare("SELECT id FROM call_sessions WHERE conversation_id=? AND status IN ('ringing','accepted')").bind(conversationId).first();
+    if(active) return json({ok:false,error:'یک تماس در این گفت‌وگو در حال اجراست.'},409,H);
+    const id=uid(),stamp=now();
+    await env.DB.prepare("INSERT INTO call_sessions(id,conversation_id,caller_id,callee_id,kind,status,created_at,updated_at) VALUES(?,?,?,?,?,'ringing',?,?)").bind(id,conversationId,user.id,peer.user_id,kind,stamp,stamp).run();
+    return json({ok:true,call:{id,kind,status:'ringing',callee_id:peer.user_id}},200,H);
+  }
+  if (url.pathname === '/api/calls/incoming' && request.method === 'GET') {
+    const {results}=await env.DB.prepare("SELECT c.id,c.conversation_id,c.caller_id,c.kind,c.status,c.created_at,u.display_name AS caller_name FROM call_sessions c JOIN users u ON u.id=c.caller_id WHERE c.callee_id=? AND c.status='ringing' AND c.created_at>? ORDER BY c.created_at DESC LIMIT 5").bind(user.id,new Date(Date.now()-60000).toISOString()).all();
+    return json({ok:true,calls:results},200,H);
+  }
+  const callRoute=url.pathname.match(/^\\/api\\/calls\\/([^/]+)(?:\\/(signals|accept|reject|end))?$/);
+  if(callRoute) {
+    const callId=decodeURIComponent(callRoute[1]), action=callRoute[2]||'';
+    const call=await env.DB.prepare('SELECT * FROM call_sessions WHERE id=? AND (caller_id=? OR callee_id=?)').bind(callId,user.id,user.id).first();
+    if(!call) return json({ok:false,error:'تماس پیدا نشد.'},404,H);
+    if(request.method==='GET' && action==='signals') {
+      const after=Math.max(0,Number(url.searchParams.get('after'))||0);
+      const {results}=await env.DB.prepare('SELECT rowid AS seq,sender_id,signal_type,payload,created_at FROM call_signals WHERE call_id=? AND rowid>? AND sender_id<>? ORDER BY rowid ASC LIMIT 100').bind(callId,after,user.id).all();
+      return json({ok:true,signals:results,call:{id:call.id,kind:call.kind,status:call.status}},200,H);
+    }
+    if(request.method==='POST' && action==='signals') {
+      if(!['ringing','accepted'].includes(call.status)) return json({ok:false,error:'تماس پایان یافته است.'},409,H);
+      const x=await readBody(request), type=String(x.type||''), payload=JSON.stringify(x.payload??{});
+      if(!['offer','answer','candidate','ready'].includes(type)||payload.length>30000) return json({ok:false,error:'داده سیگنال معتبر نیست.'},400,H);
+      const result=await env.DB.prepare('INSERT INTO call_signals(id,call_id,sender_id,signal_type,payload,created_at) VALUES(?,?,?,?,?,?)').bind(uid(),callId,user.id,type,payload,now()).run();
+      return json({ok:true,seq:result.meta?.last_row_id||0},200,H);
+    }
+    if(request.method==='POST' && ['accept','reject','end'].includes(action)) {
+      if(action==='accept' && call.callee_id!==user.id) return json({ok:false,error:'فقط دریافت‌کننده تماس می‌تواند پاسخ دهد.'},403,H);
+      const next=action==='accept'?'accepted':action==='reject'?'rejected':'ended';
+      await env.DB.prepare('UPDATE call_sessions SET status=?,updated_at=?,ended_at=? WHERE id=?').bind(next,now(),next==='ended'||next==='rejected'?now():null,callId).run();
+      return json({ok:true,status:next},200,H);
+    }
+    if(request.method==='GET' && !action) return json({ok:true,call:{id:call.id,kind:call.kind,status:call.status,caller_id:call.caller_id,callee_id:call.callee_id}},200,H);
   }
 
   if (url.pathname === '/api/favorites' && request.method === 'POST') {
