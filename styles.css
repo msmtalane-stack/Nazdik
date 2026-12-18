@@ -480,3 +480,23 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
 
 /* Homepage privacy label emphasis and cleaner lower area */
 .feature-card:nth-child(3) b{font-size:16px;font-weight:800;letter-spacing:-.2px}
+
+/* Compact homepage conditions; retain all four principles and remove dead space */
+#app:has(.home-hero){padding-bottom:14px}
+.main:has(.home-hero){padding-bottom:14px}
+.home-hero{gap:7px!important;padding:16px!important;margin-bottom:8px!important}
+.home-hero .welcome-image{height:clamp(132px,39vw,185px)!important;max-height:185px!important;object-fit:cover!important;margin:3px 0!important}
+.home-hero h1{margin:2px 0 0!important;line-height:1.45!important}
+.home-hero p{line-height:1.75!important}
+.home-hero .actions{margin-top:5px!important;gap:8px!important}
+.home-hero .actions button{min-height:44px!important}
+.home-hero .hero-footnote{margin-top:0!important;font-size:10px}
+.feature-grid{margin:8px 0 0!important;gap:7px!important}
+.feature-card{display:flex;align-items:center;gap:8px;min-height:0!important;padding:9px 10px!important;margin:0!important;border-radius:15px!important}
+.feature-card .feature-icon{width:30px;height:30px;flex:0 0 30px;margin:0!important;font-size:16px;border-radius:10px}
+.feature-card>div{min-width:0}
+.feature-card b{display:block;font-size:11px!important;line-height:1.5}
+.feature-card p{font-size:9px!important;line-height:1.55!important;margin:2px 0 0!important}
+.feature-card.privacy-feature b{font-size:16px!important;font-weight:900!important;color:#a84670}
+.home-terms{margin:8px 2px 0;padding:8px 10px;border-radius:12px;background:#f8f2f7;color:#756477;text-align:center;font-size:10px;line-height:1.7}
+@media(max-width:420px){.main:has(.home-hero){padding:10px 10px 12px!important}.home-hero{padding:13px!important}.feature-card{padding:8px!important}.feature-card p{font-size:9px!important}}
