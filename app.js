@@ -296,7 +296,7 @@ async function toggleVoiceRecord(){
   }catch(e){notify(e.message);}
 }
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
-async async function loadAdmin() {
+async function loadAdmin() {
   if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.');
   const [summary,reports,settings,payments]=await Promise.all([api('/api/admin/summary'),api('/api/admin/reports'),api('/api/admin/settings'),api('/api/admin/payments')]);
   S.admin=summary; S.adminReports=reports.reports||[]; S.adminSettings=settings.settings||{}; S.adminPayments=payments.payments||[];
