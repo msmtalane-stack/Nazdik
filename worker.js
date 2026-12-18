@@ -352,7 +352,7 @@ async function route(request, env, url) {
       if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
       if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 720000 ||
           (kind === 'image' && !/^data:image\/(jpeg|png|webp);base64,/.test(mediaData)) ||
-          (kind === 'audio' && !/^data:audio\/(webm|ogg|mp4|mpeg);base64,/.test(mediaData)))) {
+          (kind === 'audio' && !/^data:audio\/(webm|ogg|mp4|mpeg)(?:;codecs=opus)?;base64,/.test(mediaData)))) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
       }
       const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
