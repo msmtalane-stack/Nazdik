@@ -167,14 +167,18 @@ async function route(request, env, url) {
     const gender = String(url.searchParams.get('gender') || 'همه جنسیت‌ها');
     const minAge = Math.max(18, Number(url.searchParams.get('minAge')) || 18);
     const maxAge = Math.min(99, Number(url.searchParams.get('maxAge')) || 99);
-    if (minAge > maxAge) return json({ ok: false, error: 'بازه سنی معتبر نیست.' }, 400, H);
-    let sql = `SELECT u.id,u.display_name AS name,u.age,u.city,u.bio FROM users u
+    const minHeight = Math.max(0, Number(url.searchParams.get('minHeight')) || 0);
+    const maxHeight = Math.max(0, Number(url.searchParams.get('maxHeight')) || 0);
+    if (minAge > maxAge || (minHeight && maxHeight && minHeight > maxHeight)) return json({ ok: false, error: 'بازه سن یا قد معتبر نیست.' }, 400, H);
+    let sql = `SELECT u.id,u.display_name AS name,u.age,u.city,u.bio,COALESCE(p.height_cm,u.height_cm) AS height_cm FROM users u
       LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.status='active' AND u.age BETWEEN ? AND ?
       AND (p.visibility IS NULL OR p.visibility='public')
       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id=? AND b.target_user_id=u.id) OR (b.user_id=u.id AND b.target_user_id=?))`;
     const args = [user.id, minAge, maxAge, user.id, user.id];
     if (city !== 'همه شهرها') { sql += ' AND u.city=?'; args.push(city); }
     if (gender !== 'همه جنسیت‌ها' && gender !== '') { sql += ' AND u.gender=?'; args.push(asGender(gender)); }
+    if (minHeight) { sql += ' AND COALESCE(p.height_cm,u.height_cm)>=?'; args.push(minHeight); }
+    if (maxHeight) { sql += ' AND COALESCE(p.height_cm,u.height_cm)<=?'; args.push(maxHeight); }
     sql += ' ORDER BY u.created_at DESC LIMIT 50';
     const { results } = await env.DB.prepare(sql).bind(...args).all();
     return json({ ok: true, people: results }, 200, H);
@@ -275,11 +279,24 @@ async function route(request, env, url) {
     return json({ ok: false, error: 'درگاه زرین‌پال هنوز با Merchant ID و نشانی بازگشت امن پیکربندی نشده است.' }, 503, H);
   }
 
+  const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
+    String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
+  if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
-    if (user.role !== 'owner' || user.identifier_type !== 'email' || String(user.identifier || '').trim().toLowerCase() !== String(env.OWNER_EMAIL || '').trim().toLowerCase()) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
     const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
     const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
     return json({ ok: true, users: users.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
+  }
+  if (url.pathname === '/api/admin/reports' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
+    return json({ ok: true, reports: results }, 200, H);
+  }
+  if (url.pathname === '/api/admin/reports/action' && request.method === 'POST') {
+    const x = await readBody(request), id = String(x.reportId || ''), next = String(x.status || '');
+    if (!id || !['reviewed','dismissed','actioned'].includes(next)) return json({ ok: false, error: 'وضعیت گزارش معتبر نیست.' }, 400, H);
+    const result = await env.DB.prepare('UPDATE reports SET status=? WHERE id=?').bind(next,id).run();
+    if (!result.meta?.changes) return json({ ok: false, error: 'گزارش پیدا نشد.' }, 404, H);
+    return json({ ok: true }, 200, H);
   }
   return json({ ok: false, error: 'مسیر پیدا نشد.' }, 404, H);
 }
