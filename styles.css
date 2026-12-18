@@ -523,3 +523,25 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
 .promo-ticker:hover .promo-track{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.promo-track{animation:none;transform:none;padding-inline:12px}.promo-track span[aria-hidden="true"]{display:none}}
 @media(max-width:390px){.brand-msm{padding:4px 6px;font-size:9px}.promo-ticker{height:32px}.promo-track span{font-size:9px}}
+
+
+/* Welcome artwork: use the available hero width instead of shrinking to its height cap */
+.home-hero .welcome-image{
+ display:block!important;
+ width:100%!important;
+ max-width:100%!important;
+ height:auto!important;
+ max-height:none!important;
+ object-fit:contain!important;
+ object-position:center!important;
+ margin:10px auto 12px!important;
+ border-radius:18px!important;
+}
+@media(max-width:420px){
+ .home-hero .welcome-image{
+  width:100%!important;
+  max-height:none!important;
+  height:auto!important;
+  margin:8px auto 10px!important;
+ }
+}
