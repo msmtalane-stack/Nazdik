@@ -37,12 +37,13 @@ const select = (label, id, values, value='') => `<div class="field"><label for="
 function notify(message) { if (typeof window.showToast === 'function') window.showToast(message); else window.alert(message); }
 function setStatus(message) { if (status) status.textContent = message; }
 function persist() { try { localStorage.setItem(STORE, JSON.stringify({token:S.token,user:S.user,demo:S.demo===true})); } catch (_) {} }
-async function api(path, body, method) {
+async function api(path, body, method, extraHeaders = {}) {
   if (!API) throw new Error('آدرس سرور در config.js تنظیم نشده است.');
   const verb = method || (body === undefined ? 'GET' : 'POST');
   const headers = { 'Accept':'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (S.token) headers.Authorization = 'Bearer ' + S.token;
+  Object.assign(headers, extraHeaders || {});
   let response;
   try { response = await fetch(API + path, { method:verb, headers, body:body === undefined ? undefined : JSON.stringify(body) }); }
   catch (_) { throw new Error('ارتباط با سرور برقرار نشد. اتصال اینترنت و آدرس API را بررسی کن.'); }
