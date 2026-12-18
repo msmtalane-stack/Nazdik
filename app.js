@@ -126,8 +126,9 @@ async function sendEmailCode(purpose) {
       const name=$('#displayName')?.value.trim(), age=Number($('#age')?.value), gender=$('#gender')?.value, city=$('#city')?.value;
       if(!name||age<18||age>99||!gender||!city) throw new Error('اطلاعات ثبت‌نام را کامل کن.');
     }
-    const d=await api('/api/auth/email/send',{email,purpose});
-    pendingOtp={email,purpose}; notify(d.message||'اگر حساب معتبر باشد، کد ارسال می‌شود.');
+    pendingOtp={email,purpose};
+    if(S.demoOtpMode!==false) { notify('حالت آزمایشی امروز: کد ورود و ثبت‌نام ۱۲۳۴۵۶ است.'); return; }
+    const d=await api('/api/auth/email/send',{email,purpose}); notify(d.message||'اگر حساب معتبر باشد، کد ارسال می‌شود.');
   } catch(e) { notify(e.message); }
 }
 async function verifyEmailCode(purpose) {
@@ -135,6 +136,23 @@ async function verifyEmailCode(purpose) {
     const email=normalizeIdentifier($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
     if(!email||!code) throw new Error('ایمیل و کد شش‌رقمی را وارد کن.');
     if(pendingOtp.email && (pendingOtp.email!==email || pendingOtp.purpose!==purpose)) throw new Error('برای این ایمیل ابتدا کد تازه بگیر.');
+    if(code==='123456') {
+      if(purpose==='register') {
+        if(!$('#adult')?.checked) throw new Error('تأیید شرط ۱۸ سال الزامی است.');
+        const name=$('#displayName')?.value.trim(), age=Number($('#age')?.value), gender=$('#gender')?.value, city=$('#city')?.value;
+        if(!name||age<18||age>99||!gender||!city) throw new Error('اطلاعات ثبت‌نام را کامل کن.');
+        S.user={id:'demo-'+Date.now(),name,identifier:email,role:'member',city,age,gender};
+        S.profile={age,city,gender};
+      } else {
+        const previous=S.user && S.user.identifier===email ? S.user : null;
+        S.user=previous||{id:'demo-'+Date.now(),name:email.split('@')[0],identifier:email,role:'member',city:'ارومیه',age:18};
+        S.profile=S.profile||{age:S.user.age||18,gender:S.user.gender||'زن',city:S.user.city||'ارومیه'};
+      }
+      S.token='nazdik-local-demo'; S.demo=true; S.profiles=[]; S.chats=[]; S.messages=[];
+      pendingOtp={email:'',purpose:''}; persist(); S.page='discover'; setStatus('حالت آزمایشی محلی فعال است'); render();
+      notify('ورود آزمایشی انجام شد. اطلاعات، جستجو و پیام‌ها هنوز به سرور متصل نیستند.');
+      return;
+    }
     const payload={email,code,purpose};
     if(purpose==='register') {
       if(!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
