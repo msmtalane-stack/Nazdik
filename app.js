@@ -26,7 +26,7 @@ try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
 let S = {
   page: 'home', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
   profile: null, profiles: [], chats: [], messages: [], plans: [],
-  subscription: null, freeChats: null, adminReports: [], city: 'همه شهرها', gender: 'همه جنسیت‌ها',
+  subscription: null, freeChats: null, adminReports: [], adminSettings: null, city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null, registerStep:1, demoPhone:'', searchInterests:localStorage.getItem('nazdik-search-interests')||'', minAge:18, maxAge:99
 };
 const normalizeIdentifier = value => String(value || '').trim().toLowerCase().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
@@ -106,8 +106,18 @@ function render() {
       ${isOwner?`<div class="settings-group owner-settings"><h3>ابزارهای مالک</h3><button class="settings-item" data-action="admin"><span class="settings-icon">⚙</span><span class="grow"><b>پنل مدیریت نزدیک</b><small>آمار کاربران، پرداخت‌ها و کنترل‌های مدیریتی</small></span><span>‹</span></button></div>`:''}
       <div class="settings-group"><button class="settings-item logout-item" data-action="logout"><span class="settings-icon">⇥</span><span class="grow"><b>خروج از حساب</b><small>خروج امن از این دستگاه</small></span><span>‹</span></button></div>`;
   } else if (S.page === 'admin') {
-    const a = S.admin || {};
-    app.innerHTML = `<h2>پنل مدیریت نزدیک</h2><div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div><h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button></div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}<div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
+    const a = S.admin || {}, cfg = S.adminSettings || {};
+    app.innerHTML = `<section class="settings-head"><span class="eyebrow">NAZDIK · OWNER CONTROL</span><h2>پنل اختصاصی مالک</h2><p class="muted">این بخش فقط برای حساب مالک فعال است؛ تغییرات قیمت و سهمیه روی سرور ذخیره می‌شوند.</p></section>
+      <div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد ثبت‌شده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div>
+      <section class="card stack owner-pricing-panel"><div><span class="eyebrow">SUBSCRIPTION CONTROL</span><h3>قیمت و محدودیت‌ها</h3><p class="tiny muted">واحد قیمت تومان است؛ قیمت متناظر ریالی پلن پرداخت هم خودکار به‌روزرسانی می‌شود.</p></div>
+        ${field('قیمت اشتراک (تومان)','adminPrice','مثلاً ۱۰۰۰۰۰','number',String(cfg.subscription_price ?? 100000))}
+        ${field('مدت اشتراک (روز)','adminDuration','مثلاً ۳۰','number',String(cfg.subscription_duration_days ?? 30))}
+        <div class="field"><label for="adminFreeChats">تعداد گفت‌وگوی رایگان</label><input id="adminFreeChats" type="number" min="-1" max="1000" step="1" value="${Number(cfg.free_chat_limit ?? 3)}"><small>۰ یعنی هیچ گفت‌وگوی رایگانی نباشد؛ ۱- یعنی نامحدود.</small></div>
+        <label class="checkline"><input id="adminFemaleUnlimited" type="checkbox" ${cfg.female_unlimited !== false ? 'checked' : ''}><span>گفت‌وگوی نامحدود برای حساب‌های زن فعال باشد</span></label>
+        <div class="actions">${btn('ذخیره تنظیمات اشتراک','saveAdminSettings')}</div>
+      </section>
+      <h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button></div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}
+      <div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
     const p = S.profile || {};
     app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card profile-photo-card"><div class="avatar profile-avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>عکس پروفایل</b><p class="tiny">انتخاب عکس از گوشی؛ فعلاً روی همین دستگاه ذخیره می‌شود.</p><input id="profilePhoto" type="file" accept="image/*"></div></div><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ۳</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}<div class="grid2">${field('قد (سانتی‌متر)','profileHeight','مثلاً ۱۷۵','number',p.height_cm||'')}${field('وزن (کیلوگرم)','profileWeight','مثلاً ۷۰','number',p.weight_kg||localStorage.getItem('nazdik-weight')||'')}</div><div class="field"><label for="profileInterests">علاقه‌های من</label><input id="profileInterests" maxlength="180" placeholder="موسیقی، ورزش، سفر..." value="${esc(p.interests||localStorage.getItem('nazdik-profile-interests')||'')}"></div><div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
@@ -283,8 +293,22 @@ async function toggleVoiceRecord(){
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
 async function loadAdmin() {
   if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.');
-  const [summary,reports]=await Promise.all([api('/api/admin/summary'),api('/api/admin/reports')]);
-  S.admin=summary; S.adminReports=reports.reports||[];
+  const [summary,reports,settings]=await Promise.all([api('/api/admin/summary'),api('/api/admin/reports'),api('/api/admin/settings')]);
+  S.admin=summary; S.adminReports=reports.reports||[]; S.adminSettings=settings.settings||{};
+}
+async function saveAdminSettings() {
+  try {
+    if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.');
+    const subscription_price=Number($('#adminPrice')?.value);
+    const subscription_duration_days=Number($('#adminDuration')?.value);
+    const free_chat_limit=Number($('#adminFreeChats')?.value);
+    const female_unlimited=$('#adminFemaleUnlimited')?.checked===true;
+    if(!Number.isSafeInteger(subscription_price)||subscription_price<0||subscription_price>100000000) throw new Error('قیمت اشتراک معتبر نیست.');
+    if(!Number.isInteger(subscription_duration_days)||subscription_duration_days<1||subscription_duration_days>3650) throw new Error('مدت اشتراک باید بین ۱ تا ۳۶۵۰ روز باشد.');
+    if(!Number.isInteger(free_chat_limit)||free_chat_limit< -1||free_chat_limit>1000) throw new Error('تعداد چت رایگان باید بین ۱- تا ۱۰۰۰ باشد.');
+    await api('/api/admin/settings',{subscription_price,subscription_duration_days,free_chat_limit,female_unlimited},'PUT');
+    await loadAdmin(); render(); notify('تنظیمات اشتراک با موفقیت ذخیره شد.');
+  } catch(e) { notify(e.message); }
 }
 async function reviewReport(reportId,nextStatus) {
   try { await api('/api/admin/reports/action',{reportId,status:nextStatus}); await loadAdmin(); render(); notify('وضعیت گزارش به‌روزرسانی شد.'); }
@@ -327,6 +351,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='loginSubmit') return loginSubmit();
   if(action==='searchProfiles') return searchProfiles();
   if(action==='toggleSearchSettings'){const d=$('#searchSettings');if(d)d.open=!d.open;return;}
+  if(action==='saveAdminSettings') return saveAdminSettings();
   if(action==='reportStatus') return reviewReport(target.dataset.id,target.dataset.status);
   if(action==='startChat') return startChat(target.dataset.id);
   if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
