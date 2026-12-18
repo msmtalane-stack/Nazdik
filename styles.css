@@ -237,3 +237,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .home-hero{padding:30px}
  .home-hero .welcome-image{max-width:100%;margin-inline:auto}
 }
+
+
+/* Refined OTP actions: clear hierarchy, quiet resend link */
+.otp-actions{display:grid;gap:11px;margin-top:18px}
+.otp-send-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center}
+.otp-actions .otp-send{min-height:51px;padding:13px 15px;font-size:13px;letter-spacing:0;white-space:nowrap}
+.otp-actions .otp-resend{
+ min-height:42px;padding:9px 11px;background:transparent!important;color:#9a6680!important;
+ border:1px solid #f1dce5;box-shadow:none!important;font-size:11px;font-weight:600;
+ white-space:nowrap;border-radius:12px
+}
+.otp-actions .otp-resend:before{content:"↻";font-size:15px;margin-left:5px;vertical-align:-1px}
+.otp-actions .otp-verify{
+ min-height:52px;background:linear-gradient(115deg,#229f96,#54c6b7)!important;
+ color:#fff;border:0;box-shadow:0 8px 18px rgba(36,169,158,.18)!important;font-size:14px
+}
+.otp-actions .otp-back{
+ min-height:40px;padding:9px 12px;background:#f5f7fb!important;color:#657188!important;
+ border:1px solid #e8ebf2;box-shadow:none!important;font-size:11px;font-weight:600
+}
+.otp-footer{display:flex;justify-content:center;gap:9px}
+.otp-footer .otp-back{flex:1}
+.otp-actions button{transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.otp-actions button:active{transform:scale(.985)}
+.auth-panel #authCode{font-size:19px;letter-spacing:5px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.auth-panel #authCode::placeholder{font-size:12px;letter-spacing:0;font-weight:400}
+@media(max-width:390px){
+ .otp-send-row{grid-template-columns:1fr;gap:5px}
+ .otp-actions .otp-resend{justify-self:center;min-height:36px;border:0;padding:5px 12px}
+ .otp-footer{gap:7px}
+}
