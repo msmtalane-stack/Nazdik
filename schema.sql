@@ -61,7 +61,11 @@ CREATE TABLE messages (
  sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  body TEXT NOT NULL,
  created_at TEXT NOT NULL,
- read_at TEXT
+ read_at TEXT,
+ kind TEXT NOT NULL DEFAULT 'text',
+ media_data TEXT,
+ media_mime TEXT,
+ media_name TEXT
 );
 
 CREATE TABLE payment_intents (
@@ -155,3 +159,38 @@ CREATE TABLE users (
  created_at TEXT NOT NULL,
  updated_at TEXT NOT NULL
 );
+
+
+CREATE TABLE call_sessions (
+ id TEXT PRIMARY KEY,
+ conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+ caller_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ callee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ kind TEXT NOT NULL CHECK(kind IN ('audio','video')),
+ status TEXT NOT NULL DEFAULT 'ringing' CHECK(status IN ('ringing','accepted','rejected','ended','missed')),
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ ended_at TEXT
+);
+CREATE TABLE call_signals (
+ id TEXT PRIMARY KEY,
+ call_id TEXT NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
+ sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ signal_type TEXT NOT NULL,
+ payload TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+CREATE INDEX idx_call_signals_call_created ON call_signals(call_id,created_at);
+CREATE INDEX idx_call_sessions_callee_status ON call_sessions(callee_id,status,created_at);
+
+CREATE TABLE email_otp_challenges (
+ id TEXT PRIMARY KEY,
+ identifier TEXT NOT NULL,
+ code_hash TEXT NOT NULL,
+ expires_at TEXT NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL,
+ purpose TEXT NOT NULL CHECK(purpose IN ('register','login')),
+ used_at TEXT
+);
+CREATE INDEX idx_email_otp_identifier_purpose ON email_otp_challenges(identifier,purpose,created_at);
