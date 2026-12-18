@@ -335,3 +335,73 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
  .card,.feature-card,.settings-item{transition:transform .18s ease,box-shadow .18s ease}
  .card:active,.feature-card:active{transform:translateY(-1px)}
 }
+
+
+/* In-app experience: editorial dating product, not a plain form dashboard */
+.main{padding-top:24px;padding-bottom:112px}
+.discover-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 19px;margin:0 0 16px;border-radius:25px;overflow:hidden;background:linear-gradient(125deg,#f8e2eb,#eee9fb 55%,#e1f4ef);border:1px solid #fff;box-shadow:0 15px 38px rgba(66,48,82,.08)}
+.discover-head:after{content:"♡";position:absolute;left:15px;bottom:-27px;font-size:104px;line-height:1;color:rgba(255,255,255,.42);pointer-events:none}
+.discover-head h2{font-size:23px;margin:9px 0 2px;color:#332940}
+.discover-head .muted{margin:0;font-size:12px}
+.discover-head>button{position:relative;z-index:1;flex:none;padding:11px 13px;font-size:11px}
+.discover-filters{border:1px solid #e9e1ed;background:linear-gradient(145deg,#fff,#fbf8fc);box-shadow:0 12px 30px rgba(49,39,65,.06)}
+.discover-filters summary{padding:5px 2px;color:#68516a;font-weight:700;cursor:pointer}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 3px 12px;font-size:16px}
+.section-title .tiny{padding:5px 10px;border-radius:20px;background:#f0edfa;color:#7663b9}
+.profile-card{position:relative;display:flex;align-items:center;gap:13px;margin:11px 0;padding:14px;border:1px solid #ece5ee;border-radius:22px;background:linear-gradient(115deg,#fff 0%,#fffafd 65%,#f6fbfa 100%);box-shadow:0 9px 25px rgba(54,42,69,.055);overflow:hidden}
+.profile-card:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#d65c89,#8c78d0,#53b9aa);opacity:.8}
+.profile-card .avatar{width:72px;height:72px;border-radius:23px;border:3px solid #fff;box-shadow:0 5px 15px rgba(73,53,82,.1);font-size:30px}
+.profile-card .grow b{font-size:15px;color:#342b43}
+.profile-card .tiny{line-height:1.9}
+.profile-actions{gap:7px;margin-top:9px}
+.profile-actions button{border-radius:12px;min-height:37px}
+.profile-actions button:first-child{background:linear-gradient(115deg,#c94f7e,#e17b9e)!important;color:#fff!important;box-shadow:0 5px 14px rgba(201,79,126,.15)!important}
+.profile-actions button:nth-child(2){background:#efebfb!important;color:#6b59b4!important}
+.profile-actions button:nth-child(3){background:#fff0f1!important;color:#b45466!important}
+.distance-chip{font-weight:600;letter-spacing:0}
+.chat-row{width:100%;position:relative;display:flex;align-items:center;text-align:right;padding:15px;margin:10px 0;border-radius:21px;background:linear-gradient(110deg,#fff,#fcf8fc)!important;border:1px solid #ebe4ee;box-shadow:0 8px 24px rgba(54,42,69,.055)!important}
+.chat-row:after{content:"";position:absolute;right:0;top:15px;bottom:15px;width:3px;border-radius:5px;background:linear-gradient(#d65c89,#8c78d0,#53b9aa)}
+.chat-row .avatar{width:56px;height:56px;border-radius:19px}
+.chat-row .grow b{font-size:14px;color:#342b43}
+.chat-row>span:last-child{font-size:24px;color:#9b8ba4}
+.chat-topbar{top:8px;margin-bottom:12px;padding:11px 13px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 8px 25px rgba(54,42,69,.07)}
+.chat-topbar .avatar{border:2px solid #fff;box-shadow:0 4px 12px rgba(54,42,69,.1)}
+.chatbox{padding:16px 13px;border-radius:22px;border:1px solid #e9e3ed;background:radial-gradient(ellipse at 100% 0%,#f6edf5,transparent 45%),linear-gradient(180deg,#f8f7fb,#f0f8f5)}
+.message{border-radius:18px 18px 18px 6px;padding:12px 14px 23px;box-shadow:0 5px 14px rgba(54,42,69,.055)}
+.message.mine{border-radius:18px 18px 6px 18px;background:linear-gradient(135deg,#f8e4ed,#eee9fb);border-color:#ead9e8}
+.composer{bottom:76px;border-radius:20px;padding:8px 9px;border:1px solid #e8e1eb;box-shadow:0 10px 28px rgba(54,42,69,.1)}
+.composer input{font-size:13px;padding-inline:8px}
+.send-button{border-radius:14px;background:linear-gradient(115deg,#c94f7e,#e17b9e)!important}
+.chat-tools{padding:7px;border-radius:17px;background:#fff;border:1px solid #eee8f0}
+.chat-tools button{border-radius:12px;min-height:48px}
+.hero:not(.home-hero){padding:23px 20px;border-radius:24px}
+.hero:not(.home-hero) h2{font-size:23px;margin:10px 0}
+#app>.card:has([data-action="pay"]),#app>.card:has(button[data-action="pay"]){position:relative;overflow:hidden;padding:20px;border-radius:23px;background:linear-gradient(130deg,#fff 0%,#fbf7fc 58%,#f0faf7 100%)}
+#app>.card:has(button[data-action="pay"]) h2{font-size:25px;color:#a94e77;margin:12px 0}
+#app>.card:has(button[data-action="pay"]) button{width:100%;margin-top:8px}
+.settings-head{padding:19px;border-radius:24px;background:linear-gradient(125deg,#f8e4ed,#efebfb 55%,#e5f5f0);border:1px solid #fff}
+.settings-head h2{color:#352b43}
+.settings-account{border-radius:22px;background:linear-gradient(110deg,#fff,#fbf7fc)}
+.settings-group h3{color:#8e5471;font-size:12px;letter-spacing:.2px}
+.settings-item{border-radius:17px}
+.empty{padding:34px 18px;background:linear-gradient(145deg,#fff,#faf7fb);border:1px dashed #e2d9e7;color:#81788d;line-height:2}
+.notice{box-shadow:0 5px 16px rgba(90,70,50,.035)}
+.adult-notice{border-radius:18px}
+.bottom-nav{padding:9px 8px calc(9px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+.bottom-nav button{border-radius:14px;min-height:55px;gap:3px}
+.bottom-nav button.active{box-shadow:inset 0 0 0 1px currentColor!important}
+@media(max-width:520px){
+ .main{padding:15px 12px 112px}
+ .discover-head{padding:19px 15px;border-radius:22px;align-items:flex-start}
+ .discover-head h2{font-size:21px}
+ .discover-head>button{max-width:118px;white-space:normal;line-height:1.5}
+ .profile-card{padding:12px;gap:10px;flex-wrap:wrap}
+ .profile-card .avatar{width:62px;height:62px;border-radius:20px}
+ .profile-card .grow{flex:1 1 calc(100% - 78px)}
+ .profile-actions{width:100%;display:flex}
+ .profile-actions button{flex:1}
+ .chat-topbar{top:5px}
+ .chatbox{min-height:42dvh;padding:12px 10px}
+ .composer{bottom:74px}
+ .settings-head{padding:17px}
+}
