@@ -27,7 +27,7 @@ let S = {
   page: 'home', token: saved.token || '', user: saved.user || null,
   profile: null, profiles: [], chats: [], messages: [], plans: [],
   subscription: null, freeChats: null, adminReports: [], city: 'همه شهرها', gender: 'همه جنسیت‌ها',
-  selected: null, selectedOtherId: null, selectedName: '', preview: false
+  selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null
 };
 const normalizeIdentifier = value => String(value || '').trim().toLowerCase().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,11 +77,11 @@ function render() {
   } else if (S.page === 'login') {
     app.innerHTML = `<section class="auth-panel"><span class="eyebrow">خوش برگشتی</span><h2>ورود به نزدیک</h2><p class="muted">کد ورود شش‌رقمی به ایمیل ثبت‌شده ارسال می‌شود.</p><div class="field"><label for="identifier">ایمیل ثبت‌نامی</label><input id="identifier" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div><div class="field"><label for="authCode">کد شش‌رقمی</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد دریافتی"></div><div class="actions">${btn('ارسال کد ورود','sendLoginCode')}${btn('ارسال مجدد کد','resendLoginCode','secondary')}${btn('تأیید کد و ورود','verifyLoginCode')}${btn('ساخت حساب','register','secondary')}</div></section>`;
   } else if (S.page === 'discover') {
-    app.innerHTML = `<section class="hero"><span class="eyebrow">کشف افراد واقعی</span><h2>آشنایی‌های نزدیک</h2><p>پروفایل‌های فعال ثبت‌شده در نزدیک.</p></section><div class="card stack">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="grid2">${field('حداقل قد (سانتی‌متر)','minHeight','مثلاً ۱۵۵','number','')}${field('حداکثر قد (سانتی‌متر)','maxHeight','مثلاً ۱۹۰','number','')}</div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><div class="notice distance-note">فاصله‌ها فعلاً بر اساس مرکز شهرها و به‌صورت تقریبی محاسبه می‌شوند؛ موقعیت دقیق هیچ‌کس نمایش داده نمی‌شود.</div><h3 class="section-title">نتایج جست‌وجو</h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">♡</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div><div class="distance-chip">⌖ ${esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">هنوز پروفایل عمومی دیگری برای نمایش وجود ندارد. فیلتر شهر و سن را روی همه حالت‌ها بگذار و بعداً دوباره جست‌وجو کن.</div>`}`;
+    app.innerHTML = `<section class="hero"><span class="eyebrow">NAZDIK · DISCOVER</span><h2>افراد نزدیک تو</h2><p>با فیلترهای دقیق یا با اجازه خودت بر اساس فاصله واقعی جست‌وجو کن.</p></section><div class="card stack discover-filters">${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number','18')}${field('حداکثر سن','maxAge','۹۹','number','99')}</div><div class="grid2">${field('حداقل قد (سانتی‌متر)','minHeight','مثلاً ۱۵۵','number','')}${field('حداکثر قد (سانتی‌متر)','maxHeight','مثلاً ۱۹۰','number','')}</div><div class="nearby-panel"><div><b>جست‌وجوی واقعی اطراف من</b><small>موقعیت فقط با اجازه تو ذخیره می‌شود؛ مختصات دقیق دیگران نمایش داده نمی‌شود.</small></div><label class="switch"><input id="nearbyEnabled" type="checkbox"><span></span></label></div><div class="field"><label for="radiusKm">شعاع جست‌وجو</label><select id="radiusKm"><option value="5">۵ کیلومتر</option><option value="10">۱۰ کیلومتر</option><option value="25" selected>۲۵ کیلومتر</option><option value="50">۵۰ کیلومتر</option><option value="100">۱۰۰ کیلومتر</option></select></div><div class="actions">${btn('جست‌وجو','searchProfiles')}</div></div><div class="notice distance-note">اگر جست‌وجوی نزدیک را فعال نکنی، نتایج بر اساس شهر و فیلترهای انتخابی هستند.</div><h3 class="section-title">نتایج جست‌وجو <span class="tiny">${S.profiles.length.toLocaleString('fa-IR')} نفر</span></h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="">`:'♡'}</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)}</b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}</div><div class="distance-chip">⌖ ${Number.isFinite(p.distance_km)?`حدود ${p.distance_km.toLocaleString('fa-IR')} کیلومتر`:esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">نتیجه‌ای پیدا نشد. شعاع یا فیلترها را تغییر بده.</div>`}`;
   } else if (S.page === 'chats') {
     app.innerHTML = `<h2>گفت‌وگوها</h2>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">برای مشاهده پیام‌ها وارد گفت‌وگو شو</div></div>‹</button>`).join('') : `<div class="empty">هنوز گفت‌وگویی نداری. وقتی با یک کاربر واقعی گفت‌وگو را شروع کنی، پیام‌ها اینجا نمایش داده می‌شوند.</div>`}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
   } else if (S.page === 'chat') {
-    app.innerHTML = `<div class="actions">${btn('← گفت‌وگوها','goChats','ghost')}</div><h2>${esc(S.selectedName||'گفت‌وگو')}</h2>${S.preview?'<div class="notice">این فقط پیش‌نمایش ظاهری است؛ پیام‌ها ارسال نمی‌شوند.</div>':''}<div class="chatbox">${S.messages.map(m=>`<div class="message ${m.sender_id===S.user?.id?'mine':''}">${esc(m.body)}</div>`).join('') || '<div class="empty">شروع گفت‌وگو</div>'}</div>${S.preview?'<div class="chat-preview-tools"><span>＋ عکس</span><span>🎙 ویس</span><span>◉ محو شونده</span></div>':`<div class="row"><input id="messageText" maxlength="4000" placeholder="پیام خود را بنویس..."><button type="button" data-action="sendMessage">ارسال</button></div><div class="actions">${btn('مسدودسازی کاربر','blockUser','danger')}</div>`}`;
+    app.innerHTML = `<div class="chat-topbar"><button class="ghost back-chat" data-action="goChats">‹</button><div class="avatar small-avatar">♡</div><div class="grow"><b>${esc(S.selectedName||'گفت‌وگو')}</b><small>گفت‌وگوی خصوصی و امن</small></div><button class="icon-action" data-action="startAudioCall" title="تماس صوتی">☎</button><button class="icon-action" data-action="startVideoCall" title="تماس تصویری">▣</button></div>${S.preview?'<div class="notice">این فقط پیش‌نمایش ظاهری است؛ پیام‌ها ارسال نمی‌شوند.</div>':''}${S.incomingCall && S.incomingCall.conversation_id===S.selected?`<div class="incoming-call"><div><b>تماس ${S.incomingCall.kind==='video'?'تصویری':'صوتی'} ورودی</b><small>${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</small></div><button data-action="answerCall">پاسخ</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<div class="chatbox" id="chatMessages">${S.messages.map(m=>`<div class="message ${m.sender_id===S.user?.id?'mine':''}">${m.kind==='image'&&m.media_data?`<img class="chat-image" src="${esc(m.media_data)}" alt="تصویر ارسال‌شده" loading="lazy">`:m.kind==='audio'&&m.media_data?`<div class="voice-message"><span>🎙 پیام صوتی</span><audio controls preload="none" src="${esc(m.media_data)}"></audio></div>`:esc(m.body)}<small class="message-time">${new Date(m.created_at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join('') || '<div class="empty">هنوز پیامی وجود ندارد. گفت‌وگو را شروع کن.</div>'}</div>${S.preview?'<div class="chat-preview-tools"><span>＋ عکس</span><span>🎙 ویس</span><span>تماس</span></div>':`<div class="composer"><button class="attach-button" data-action="chooseImage" title="ارسال عکس">＋</button><input id="messageText" maxlength="4000" placeholder="پیام خود را بنویس..."><button class="send-button" data-action="sendMessage">ارسال</button></div><input id="chatImageFile" type="file" accept="image/*" hidden><div class="chat-tools"><button data-action="recordVoice" id="recordVoice">🎙 <span>ضبط ویس</span></button><button data-action="startAudioCall">☎ <span>تماس صوتی</span></button><button data-action="startVideoCall">▣ <span>تماس تصویری</span></button><button data-action="blockUser" class="danger">مسدودسازی</button></div>`}${S.callActive?`<div class="call-panel"><div class="call-videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><p id="callStatus">در حال برقراری تماس…</p><button class="danger" data-action="hangup">پایان تماس</button></div>`:''}`;
   } else if (S.page === 'plans') {
     app.innerHTML = `<section class="hero"><span class="eyebrow">عضویت ویژه</span><h2>اشتراک نزدیک</h2><p>برای ادامه گفت‌وگوهای جدید پس از پایان سهمیه، اشتراک تهیه کن.</p></section>${S.plans.map(p=>`<div class="card"><b>${esc(p.title)}</b><h2>${Number(p.price_irr||0).toLocaleString('fa-IR')} ریال</h2><p class="tiny">${esc(p.duration_days)} روز</p><button type="button" data-action="pay" data-plan="${esc(p.id)}">درخواست پرداخت</button></div>`).join('') || '<div class="empty">در حال حاضر پلن فعالی دریافت نشد.</div>'}<div class="notice">درگاه پرداخت فقط پس از تنظیم کلید پذیرنده در سرور فعال می‌شود.</div>`;
   } else if (S.page === 'settings') {
@@ -169,7 +169,13 @@ async function searchProfiles() {
     if(minAge<18||maxAge>99||minAge>maxAge) throw new Error('بازه سنی معتبر نیست.');
     const minHeight=Number($('#minHeight').value)||'', maxHeight=Number($('#maxHeight').value)||'';
     if((minHeight && (minHeight<100||minHeight>230))||(maxHeight && (maxHeight<100||maxHeight>230))||(minHeight&&maxHeight&&minHeight>maxHeight)) throw new Error('بازه قد باید بین ۱۰۰ تا ۲۳۰ سانتی‌متر و معتبر باشد.');
-    const qs=query({city:city==='همه شهرها'?'':city,gender:gender==='همه جنسیت‌ها'?'':gender,minAge,maxAge,minHeight,maxHeight});
+    const near=$('#nearbyEnabled')?.checked===true, radiusKm=Number($('#radiusKm')?.value)||25;
+    if(near) {
+      if(!navigator.geolocation) throw new Error('این مرورگر موقعیت مکانی را پشتیبانی نمی‌کند.');
+      const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:300000}));
+      await api('/api/location',{latitude:pos.coords.latitude,longitude:pos.coords.longitude});
+    }
+    const qs=query({city:city==='همه شهرها'?'':city,gender:gender==='همه جنسیت‌ها'?'':gender,minAge,maxAge,minHeight,maxHeight,near:near?'1':'',radiusKm:near?radiusKm:''});
     const d=await api('/api/discover?'+qs); S.profiles=d.people||[]; S.city=city; S.gender=gender; render();
   } catch(e) { notify(e.message); }
 }
@@ -189,8 +195,43 @@ async function openChat(id, otherId, name) {
 }
 async function loadMessages() { const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages'); S.messages=d.messages||[]; }
 async function sendMessage() {
-  try { const text=$('#messageText').value.trim(); if(!text)return; await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{text}); await loadMessages(); render(); }
+  try { const text=$('#messageText').value.trim(); if(!text)return; await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{text}); await loadMessages(); render(); scrollChat(); }
   catch(e) { notify(e.message); }
+}
+function scrollChat(){const box=$('#chatMessages');if(box)box.scrollTop=box.scrollHeight;}
+async function sendMedia(file,kind) {
+  try {
+    if(!file) return;
+    if(kind==='image' && !file.type.startsWith('image/')) throw new Error('فقط تصویر انتخاب کن.');
+    if(kind==='audio' && !file.type.startsWith('audio/')) throw new Error('فایل صوتی معتبر نیست.');
+    if(file.size>5*1024*1024) throw new Error('حجم فایل اولیه نباید بیشتر از ۵ مگابایت باشد.');
+    let dataUrl;
+    if(kind==='image') {
+      const image=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);resolve(im)};im.onerror=reject;im.src=u;});
+      const canvas=document.createElement('canvas'),scale=Math.min(1,1000/Math.max(image.width,image.height));canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
+      const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);dataUrl=canvas.toDataURL('image/jpeg',.68);
+      if(dataUrl.length>690000) dataUrl=canvas.toDataURL('image/jpeg',.48);
+    } else {
+      dataUrl=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file);});
+    }
+    if(dataUrl.length>700000) throw new Error('فایل برای ذخیره موقت بزرگ است؛ تصویر کوچک‌تر یا ویس کوتاه‌تر بفرست.');
+    await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{kind,mediaData:dataUrl,mediaMime:kind==='image'?'image/jpeg':file.type,mediaName:file.name|| (kind==='audio'?'voice.webm':'image.jpg')});
+    await loadMessages();render();scrollChat();
+  } catch(e){notify(e.message);}
+}
+let mediaRecorder=null,voiceChunks=[];
+async function toggleVoiceRecord(){
+  if(mediaRecorder && mediaRecorder.state==='recording'){mediaRecorder.stop();return;}
+  try{
+    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('ضبط ویس در این مرورگر در دسترس نیست.');
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);voiceChunks=[];
+    mediaRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data);};
+    mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(voiceChunks,{type:mediaRecorder.mimeType||'audio/webm'});if(blob.size)await sendMedia(new File([blob],'voice.webm',{type:blob.type}),'audio');const b=$('#recordVoice');if(b){b.classList.remove('recording');b.innerHTML='🎙 <span>ضبط ویس</span>';}};
+    mediaRecorder.start();const b=$('#recordVoice');if(b){b.classList.add('recording');b.innerHTML='■ <span>پایان ضبط</span>';}
+    setTimeout(()=>{if(mediaRecorder?.state==='recording')mediaRecorder.stop();},15000);
+  }catch(e){notify(e.message);}
 }
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
 async function loadAdmin() {
@@ -241,6 +282,14 @@ if(app) app.addEventListener('click', async event => {
   if(action==='startChat') return startChat(target.dataset.id);
   if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
   if(action==='sendMessage') return sendMessage();
+  if(action==='chooseImage') { $('#chatImageFile')?.click(); return; }
+  if(action==='recordVoice') return toggleVoiceRecord();
+  if(action==='startAudioCall') return startCall('audio');
+  if(action==='startVideoCall') return startCall('video');
+  if(action==='answerCall') return answerCall();
+  if(action==='rejectCall') return rejectIncomingCall();
+  if(action==='hangup') return hangupCall();
+
   if(action==='pay') return pay(target.dataset.plan);
   if(action==='favorite') return favorite(target.dataset.id);
   if(action==='report') return report(target.dataset.id);
@@ -255,9 +304,74 @@ if(app) app.addEventListener('click', async event => {
   if(action==='securityInfo') { notify('ورود نزدیک با کد یک‌بارمصرف ایمیل انجام می‌شود؛ کد را در اختیار هیچ‌کس نگذار.'); return; }
   if(action==='togglePassword') { const p=$('#password'); if(p) p.type=p.type==='password'?'text':'password'; return; }
 });
-if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); if(event.target.id==='notifSetting') localStorage.setItem('nazdik-notifications',event.target.checked?'on':'off'); if(event.target.id==='previewSetting') localStorage.setItem('nazdik-message-preview',event.target.checked?'on':'off'); });
+if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); if(event.target.id==='chatImageFile') sendMedia(event.target.files?.[0],'image'); if(event.target.id==='notifSetting') localStorage.setItem('nazdik-notifications',event.target.checked?'on':'off'); if(event.target.id==='previewSetting') localStorage.setItem('nazdik-message-preview',event.target.checked?'on':'off'); });
 async function saveAvatar(file) { if(!file) return; if(!file.type.startsWith('image/')) { notify('فقط فایل تصویر انتخاب کن.'); return; } if(file.size>8*1024*1024) { notify('حجم عکس باید کمتر از ۸ مگابایت باشد.'); return; } const reader=new FileReader(); reader.onload=()=>{ const img=new Image(); img.onload=()=>{ const canvas=document.createElement('canvas'), max=480, scale=Math.min(1,max/Math.max(img.width,img.height)); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale); canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); avatarData=canvas.toDataURL('image/jpeg',.78); try { localStorage.setItem('nazdik-avatar-v1',avatarData); } catch(_) { notify('فضای ذخیره‌سازی گوشی کافی نیست.'); return; } render(); notify('عکس پروفایل روی این دستگاه ذخیره شد.'); }; img.onerror=()=>notify('خواندن تصویر ناموفق بود.'); img.src=reader.result; }; reader.readAsDataURL(file); }
 if(nav) nav.addEventListener('click', event => { const target=event.target.closest('[data-page]'); if(target) goPage(target.dataset.page); });
+let callRuntime=null;
+function callStatus(t){const el=$('#callStatus');if(el)el.textContent=t;}
+async function callSignal(type,payload){if(!callRuntime)return;await api('/api/calls/'+encodeURIComponent(callRuntime.callId)+'/signals',{type,payload});}
+function setupPeer(stream){
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  callRuntime.pc=pc;stream.getTracks().forEach(track=>pc.addTrack(track,stream));
+  const local=$('#localVideo');if(local){local.srcObject=stream;local.classList.toggle('audio-only',stream.getVideoTracks().length===0);}
+  pc.ontrack=e=>{const remote=$('#remoteVideo');if(remote){remote.srcObject=e.streams[0];remote.classList.toggle('audio-only',callRuntime.kind==='audio');}};
+  pc.onicecandidate=e=>{if(e.candidate)callSignal('candidate',e.candidate.toJSON()).catch(()=>{});};
+  pc.onconnectionstatechange=()=>callStatus(pc.connectionState==='connected'?'تماس برقرار است':pc.connectionState==='failed'?'اتصال برقرار نشد؛ شبکه ممکن است به TURN نیاز داشته باشد.':'در حال اتصال…');
+  return pc;
+}
+async function startCall(kind){
+  try{
+    if(!S.selected||S.preview)throw new Error('ابتدا وارد گفت‌وگوی واقعی شو.');
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('تماس فقط در مرورگر امن HTTPS و با دسترسی میکروفون/دوربین کار می‌کند.');
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
+    const d=await api('/api/calls',{conversationId:S.selected,kind});
+    S.callActive=true;render();
+    callRuntime={callId:d.call.id,kind,stream,pc:null,lastSeq:0,queued:[]};
+    const pc=setupPeer(stream),offer=await pc.createOffer();await pc.setLocalDescription(offer);await callSignal('offer',pc.localDescription.toJSON());callStatus('در انتظار پاسخ طرف مقابل…');
+  }catch(e){if(callRuntime)await cleanupCall();notify(e.message);}
+}
+async function answerCall(){
+  try{
+    const call=S.incomingCall;if(!call)throw new Error('تماس ورودی موجود نیست.');
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.kind==='video'});
+    await api('/api/calls/'+encodeURIComponent(call.id)+'/accept',{});
+    S.callActive=true;render();
+    callRuntime={callId:call.id,kind:call.kind,stream,pc:null,lastSeq:0,queued:[]};
+    const pc=setupPeer(stream),d=await api('/api/calls/'+encodeURIComponent(call.id)+'/signals?after=0');
+    const offer=d.signals.find(x=>x.signal_type==='offer');
+    if(!offer)throw new Error('درخواست تماس منقضی شده است.');
+    await pc.setRemoteDescription(JSON.parse(offer.payload));
+    for(const c of d.signals.filter(x=>x.signal_type==='candidate'))try{await pc.addIceCandidate(JSON.parse(c.payload));}catch(_){}
+    callRuntime.lastSeq=Math.max(0,...d.signals.map(x=>Number(x.seq)||0));
+    const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await callSignal('answer',pc.localDescription.toJSON());S.incomingCall=null;callStatus('در حال اتصال…');
+  }catch(e){notify(e.message);await cleanupCall();}
+}
+async function rejectIncomingCall(){if(!S.incomingCall)return;try{await api('/api/calls/'+encodeURIComponent(S.incomingCall.id)+'/reject',{});}catch(_){}S.incomingCall=null;render();}
+async function hangupCall(){if(callRuntime)try{await api('/api/calls/'+encodeURIComponent(callRuntime.callId)+'/end',{});}catch(_){}await cleanupCall();}
+async function cleanupCall(){if(callRuntime){try{callRuntime.pc?.close();}catch(_){}callRuntime.stream?.getTracks().forEach(t=>t.stop());}callRuntime=null;S.callActive=false;render();}
+async function pollCall(){
+  if(!S.token)return;
+  try{
+    if(!callRuntime){
+      const incoming=await api('/api/calls/incoming');
+      const next=(incoming.calls||[]).find(c=>c.conversation_id===S.selected);
+      if(next && (!S.incomingCall||S.incomingCall.id!==next.id)){S.incomingCall=next;if(S.page==='chat')render();else notify('تماس ورودی از '+(next.caller_name||'کاربر نزدیک'));}
+      return;
+    }
+    const d=await api('/api/calls/'+encodeURIComponent(callRuntime.callId)+'/signals?after='+callRuntime.lastSeq);
+    for(const sig of d.signals||[]){
+      callRuntime.lastSeq=Math.max(callRuntime.lastSeq,Number(sig.seq)||0);
+      const payload=JSON.parse(sig.payload);
+      if(sig.signal_type==='answer' && callRuntime.pc.signalingState==='have-local-offer')await callRuntime.pc.setRemoteDescription(payload);
+      if(sig.signal_type==='candidate'){try{await callRuntime.pc.addIceCandidate(payload);}catch(_){}}
+    }
+    const status=await api('/api/calls/'+encodeURIComponent(callRuntime.callId));
+    if(['ended','rejected','missed'].includes(status.call.status)){notify('تماس پایان یافت.');await cleanupCall();}
+  }catch(_){}
+}
+setInterval(()=>pollCall(),1800);
+setInterval(async()=>{if(S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(m=>`<div class="message ${m.sender_id===S.user?.id?'mine':''}">${m.kind==='image'&&m.media_data?`<img class="chat-image" src="${esc(m.media_data)}" alt="تصویر ارسال‌شده" loading="lazy">`:m.kind==='audio'&&m.media_data?`<div class="voice-message"><span>🎙 پیام صوتی</span><audio controls preload="none" src="${esc(m.media_data)}"></audio></div>`:esc(m.body)}<small class="message-time">${new Date(m.created_at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join('');if(box.innerHTML!==html)box.innerHTML=html;box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
+
 (async function boot() {
   // A query-string flag is not proof of payment. Only a verified server callback may activate a subscription.
   if(S.token) {
