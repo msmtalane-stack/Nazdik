@@ -104,6 +104,7 @@ function render() {
       <div class="settings-group"><h3>حریم خصوصی و اعلان‌ها</h3><div class="settings-item"><label for="presenceMode"><b>وضعیت حضور</b><small>در حالت آفلاین نشان آنلاین برای دیگران نمایش داده نمی‌شود.</small></label><select id="presenceMode"><option value="online" ${S.presenceMode==='online'?'selected':''}>آنلاین</option><option value="offline" ${S.presenceMode==='offline'?'selected':''}>آفلاین</option></select></div><div class="settings-toggle"><span><b>اعلان‌های برنامه</b><small>ترجیحات اعلان روی همین دستگاه</small></span><input id="notifSetting" type="checkbox" ${localStorage.getItem('nazdik-notifications')!=='off'?'checked':''}></div><div class="settings-toggle"><span><b>پیش‌نمایش پیام‌ها</b><small>نمایش متن پیام در اعلان‌ها (تنظیم محلی)</small></span><input id="previewSetting" type="checkbox" ${localStorage.getItem('nazdik-message-preview')!=='off'?'checked':''}></div><div class="settings-item static"><span class="settings-icon">⛨</span><span class="grow"><b>ایمنی و حریم خصوصی</b><small>هر زمان می‌توانی کاربران را مسدود یا گزارش کنی.</small></span></div></div>
       <div class="settings-group"><h3>پشتیبانی و درباره</h3><div class="settings-item static"><span class="settings-icon">؟</span><span class="grow"><b>راهنمای نزدیک</b><small>برای افراد بالای ۱۸ سال؛ احترام و رضایت متقابل الزامی است.</small></span></div><div class="settings-item static"><span class="settings-icon">✦</span><span class="grow"><b>نسخه برنامه</b><small>NAZDIK · نسخه آزمایشی در حال توسعه</small></span></div></div>
       ${isOwner?`<div class="settings-group owner-settings"><h3>ابزارهای مالک</h3><button class="settings-item" data-action="admin"><span class="settings-icon">⚙</span><span class="grow"><b>پنل مدیریت نزدیک</b><small>آمار کاربران، پرداخت‌ها و کنترل‌های مدیریتی</small></span><span>‹</span></button></div>`:''}
+      <div class="settings-group danger-zone"><button class="settings-item" data-action="deleteAccount"><span class="settings-icon">⌫</span><span class="grow"><b>حذف کامل حساب و اطلاعات</b><small>حذف دائمی حساب؛ این کار قابل بازگشت نیست.</small></span><span>‹</span></button></div>
       <div class="settings-group"><button class="settings-item logout-item" data-action="logout"><span class="settings-icon">⇥</span><span class="grow"><b>خروج از حساب</b><small>خروج امن از این دستگاه</small></span><span>‹</span></button></div>`;
   } else if (S.page === 'admin') {
     const a = S.admin || {}, cfg = S.adminSettings || {};
@@ -166,7 +167,7 @@ async function verifyEmailCode(purpose) {
       notify('ورود آزمایشی انجام شد. اطلاعات، جستجو و پیام‌ها هنوز به سرور متصل نیستند.');
       return;
     }
-    const payload={email,code,purpose};
+    const payload={email,code,purpose,adultAccepted:purpose==='register' && $('#adult')?.checked===true};
     if(purpose==='register') {
       if(!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
       payload.name=$('#displayName').value.trim(); payload.age=Number($('#age').value);
@@ -328,6 +329,12 @@ async function blockUser() {
   try { await api('/api/blocks',{userId:S.selectedOtherId}); S.page='chats'; await loadChats(); render(); notify('کاربر مسدود شد.'); }
   catch(e) { notify(e.message); }
 }
+async function deleteAccount(){
+  if(S.demo){notify('حساب آزمایشی فقط روی این دستگاه است؛ داده‌های سایت را از تنظیمات مرورگر پاک کن.');return;}
+  if(!window.confirm('حذف کامل حساب نزدیک و اطلاعات وابسته؟ این عملیات دائمی و غیرقابل بازگشت است.'))return;
+  if(window.prompt('برای تأیید، عبارت DELETE را دقیق وارد کن:')!=='DELETE'){notify('حذف حساب لغو شد.');return;}
+  try{await api('/api/account',{},'DELETE',{'X-Account-Delete-Confirm':'DELETE-MY-NAZDIK-ACCOUNT'});S.token='';S.user=null;S.profile=null;S.chats=[];S.profiles=[];S.messages=[];S.demo=false;S.page='home';persist();render();notify('درخواست حذف حساب انجام شد.');}catch(e){notify(e.message||'حذف حساب انجام نشد.');}
+}
 async function logout() {
   try { await api('/api/auth/logout',{}); } catch(_) {}
   S.token=''; S.user=null; S.demo=false; S.profile=null; S.freeChats=null; S.chats=[]; S.profiles=[]; S.messages=[]; S.page='home'; persist(); render(); setStatus('از حساب خارج شدی');
@@ -380,6 +387,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='saveProfile') return saveProfile();
   if(action==='previewChat') { S.preview=true; S.selectedName='پیش‌نمایش محیط چت'; S.messages=[{sender_id:'demo-other',body:'سلام! خوش اومدی به نزدیک 👋'},{sender_id:S.user?.id,body:'سلام، ممنون. این محیط گفت‌وگوست؟'},{sender_id:'demo-other',body:'بله؛ اینجا پیام‌ها به‌صورت حباب‌های جدا نمایش داده می‌شن.'}]; S.page='chat'; render(); return; }
   if(action==='logout') return logout();
+  if(action==='deleteAccount') return deleteAccount();
   if(action==='goChats') { S.preview=false; return goPage('chats'); }
   if(action==='admin') return goPage('admin');
   if(action==='profile') return goPage('profile');
