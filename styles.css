@@ -268,3 +268,70 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .otp-actions .otp-resend{justify-self:center;min-height:36px;border:0;padding:5px 12px}
  .otp-footer{gap:7px}
 }
+
+
+/* NAZDIK signature palette — mature, expressive and consistent */
+:root{
+ --ink:#29243b;--muted:#77758a;--line:#e9e4ee;--bg:#fbf8fc;--card:#fff;
+ --pink:#d95786;--pink2:#fff0f5;--teal:#279f96;--teal2:#e8f7f4;
+ --violet:#7866c7;--violet2:#f0edff;--gold:#c58b3d;
+ --shadow:0 14px 36px rgba(48,35,67,.075)
+}
+body{background:radial-gradient(ellipse at 92% 0%,rgba(231,174,197,.25),transparent 34%),radial-gradient(ellipse at 0% 48%,rgba(139,203,192,.19),transparent 35%),linear-gradient(145deg,#fcf8fb,#f7f8fd 58%,#f8f6fc);color:var(--ink)}
+.shell{background:rgba(255,255,255,.82);border-color:rgba(255,255,255,.95)}
+.topbar{background:rgba(255,255,255,.94);border-color:#eee7ef}
+.brandmark{background:linear-gradient(145deg,#c94e7c,#e58aaa 58%,#7d70c8);box-shadow:0 8px 22px rgba(201,78,124,.2)}
+.status{background:#e8f6f1;color:#247d70}
+.home-hero,.hero{background:linear-gradient(125deg,#f9e3eb 0%,#eeebfa 52%,#e1f4ef 100%);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 44px rgba(74,54,91,.09)}
+.home-hero .eyebrow,.eyebrow{background:rgba(255,255,255,.78);color:#9e476c}
+.home-hero h1,.hero h1{color:#30263f}
+.home-hero p,.hero p{color:#6e687d}
+button{border-radius:14px;font-weight:700}
+button:not(.secondary):not(.ghost):not(.danger):not(.otp-resend):not(.otp-back):not(.settings-item):not(.chat-row):not(.bottom-nav button){
+ background:linear-gradient(115deg,#c94f7e,#e17b9e);box-shadow:0 8px 20px rgba(201,79,126,.19)
+}
+button.secondary{background:linear-gradient(120deg,#e4f5f1,#d7efea)!important;color:#247f76!important;border:1px solid #d3ebe5;box-shadow:none!important}
+button.ghost{background:#fff!important;color:#5e5870!important;border:1px solid #e8e2ed;box-shadow:none!important}
+button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px solid #f5dadd;box-shadow:none!important}
+.card,.auth-panel,.settings-item,.settings-toggle,.feature-card{border:1px solid #ebe5ee;box-shadow:0 11px 28px rgba(49,39,65,.055)}
+.card{background:rgba(255,255,255,.96)}
+.section-title{color:#3a3048}
+.pill{background:#f8e8ef;color:#a84970}
+.field label{color:#665d73}
+.field input,.field select,.field textarea,.row input,input,select,textarea{border-color:#e8e2ec;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus,.row input:focus{border-color:#ce6a91;box-shadow:0 0 0 4px rgba(206,106,145,.12)}
+.avatar{background:linear-gradient(140deg,#f8e0e9,#e4e0fa 58%,#dff3ee);color:#a64e78}
+.profile-actions button:nth-child(3n+1){background:#f0edff!important;color:#6656b3!important;box-shadow:none!important}
+.profile-actions button:nth-child(3n+2){background:#e7f6f2!important;color:#237f74!important;box-shadow:none!important}
+.profile-actions button:nth-child(3n){background:#fff0f5!important;color:#ad4b73!important;box-shadow:none!important}
+.bottom-nav{background:rgba(255,255,255,.97);border-color:#e9e3ed}
+.bottom-nav button{background:#f7f4f8!important;color:#716b7d!important}
+.bottom-nav button[data-page="discover"]{background:#e5f4ef!important;color:#267e70}
+.bottom-nav button[data-page="chats"]{background:#efebfb!important;color:#6b59b4}
+.bottom-nav button[data-page="plans"]{background:#fbf1df!important;color:#946b2d}
+.bottom-nav button[data-page="profile"],.bottom-nav button[data-page="settings"]{background:#f9eaf0!important;color:#a94e74}
+.bottom-nav button small{color:inherit!important}
+.bottom-nav button.active{outline:2px solid currentColor;filter:saturate(1.12)}
+.chatbox,.chat{background:linear-gradient(160deg,#f8f6fb,#f0f8f6);border-color:#e9e4ee}
+.message:not(.mine),.bubble{background:#fff;border-color:#ebe6ef}
+.message.mine,.bubble.mine{background:linear-gradient(130deg,#f9e5ed,#f1eafd);border-color:#eed7e4}
+.chat-topbar{border-color:#e9e4ee}
+.icon-action{background:#e5f4ef!important;color:#267e70!important}
+.attach-button{background:#efebfb!important;color:#6b59b4!important}
+.chat-tools button{background:#f1eef9!important;color:#665a91!important}
+.chat-tools button:nth-child(2n){background:#e9f5f1!important;color:#277d73!important}
+.notice{background:#fff7e9;color:#86632f;border-color:#f2e4c9}
+.adult-notice{background:linear-gradient(110deg,#fbf0e2,#f8e8ef);border-color:#efdfdf;color:#795b61}
+.settings-icon{background:#efebfb;color:#6d5ab7}
+.settings-chip{background:#e6f5f0;color:#287e72}
+.owner-settings{background:linear-gradient(130deg,#f1edfc,#fff);border-color:#e5def6}
+.owner-settings h3{color:#6c59b4}
+.otp-actions .otp-verify{background:linear-gradient(115deg,#258f86,#45b7a7)!important}
+.otp-actions .otp-send{background:linear-gradient(115deg,#c94f7e,#e17b9e)!important}
+.otp-actions .otp-resend{color:#8e5270!important;border-color:#efdae4}
+.distance-chip{background:#e8f6f1;color:#247d70}
+.empty{background:rgba(255,255,255,.78);border-color:#e6dfeb}
+@media(prefers-reduced-motion:no-preference){
+ .card,.feature-card,.settings-item{transition:transform .18s ease,box-shadow .18s ease}
+ .card:active,.feature-card:active{transform:translateY(-1px)}
+}
