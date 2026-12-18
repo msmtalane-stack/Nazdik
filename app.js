@@ -197,8 +197,8 @@ async function loadMessages() { const d=await api('/api/chats/'+encodeURICompone
 function renderMessage(m){
   const own=m.sender_id===S.user?.id, gone=Number(m.deleted_for_everyone)===1;
   const content=gone?'<span class="deleted-message">این پیام برای همه حذف شد</span>':m.kind==='image'&&m.media_data?`<img class="chat-image" src="${esc(m.media_data)}" alt="تصویر ارسال‌شده" loading="lazy">`:m.kind==='audio'&&m.media_data?`<div class="voice-message"><span>🎙 پیام صوتی</span><audio controls preload="none" src="${esc(m.media_data)}"></audio></div>`:esc(m.body);
-  const actions=gone?'':`<div class="message-actions"><button type="button" data-action="deleteForMe" data-id="${esc(m.id)}">حذف برای من</button>${own? `<button type="button" class="delete-everyone" data-action="deleteForEveryone" data-id="${esc(m.id)}">حذف برای همه</button>`:''}</div>`;
-  return `<div class="message ${own?'mine':''} ${gone?'deleted':''}">${content}<small class="message-time">${new Date(m.created_at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}</small>${actions}</div>`;
+  const actions=gone||S.preview?'':`<div class="message-actions"><button type="button" data-action="deleteForMe" data-id="${esc(m.id)}">حذف برای من</button>${own? `<button type="button" class="delete-everyone" data-action="deleteForEveryone" data-id="${esc(m.id)}">حذف برای همه</button>`:''}</div>`;
+  return `<div class="message ${own?'mine':''} ${gone?'deleted':''}">${content}<small class="message-time">${m.created_at?new Date(m.created_at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):''}</small>${actions}</div>`;
 }
 async function deleteChatMessage(id,mode){
   const promptText=mode==='everyone'?'این پیام از صفحه گفت‌وگوی هر دو طرف حذف می‌شود. ادامه می‌دهی؟':'این پیام فقط از صفحه تو حذف می‌شود. ادامه می‌دهی؟';
