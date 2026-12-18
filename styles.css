@@ -405,3 +405,64 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
  .composer{bottom:74px}
  .settings-head{padding:17px}
 }
+
+
+/* Visual polish inspired by the strongest dating-app conventions:
+   photo-first profiles, editorial prompts, clear actions and lively match surfaces. */
+#app{isolation:isolate}
+#app:before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:
+ radial-gradient(circle at 8% 18%,rgba(226,123,160,.12) 0 2px,transparent 3px),
+ radial-gradient(circle at 91% 34%,rgba(126,107,198,.12) 0 3px,transparent 4px),
+ radial-gradient(circle at 17% 83%,rgba(61,170,154,.10) 0 2px,transparent 3px);
+ background-size:42px 42px,57px 57px,68px 68px}
+.eyebrow{letter-spacing:.35px}
+.discover-head{min-height:145px;background:
+ radial-gradient(circle at 87% 28%,rgba(255,255,255,.72) 0 35px,transparent 36px),
+ radial-gradient(circle at 93% 72%,rgba(255,255,255,.42) 0 64px,transparent 65px),
+ linear-gradient(125deg,#f8dce8 0%,#eee8fb 53%,#dcf2eb 100%)}
+.discover-head:before{content:"✦";position:absolute;right:43%;top:16px;font-size:23px;color:rgba(255,255,255,.8);text-shadow:0 2px 12px rgba(181,104,145,.2)}
+.profile-card{min-height:132px;padding:15px 14px 13px 17px;background:
+ radial-gradient(ellipse at 100% 0%,rgba(234,218,246,.35),transparent 42%),
+ linear-gradient(135deg,#fff 0%,#fffafd 58%,#f2faf7 100%)}
+.profile-card .avatar{width:84px;height:96px;border-radius:25px;background:
+ radial-gradient(circle at 50% 30%,rgba(255,255,255,.95),transparent 34%),
+ linear-gradient(145deg,#f5cbdc,#dcd4f5 58%,#c9e9df);font-size:36px}
+.profile-card .avatar img{width:100%;height:100%;object-fit:cover;border-radius:21px}
+.profile-card .grow b{display:inline-flex;align-items:center;gap:6px}
+.profile-card .grow b:after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#52b69f;box-shadow:0 0 0 3px #e4f5ef}
+.profile-card .distance-chip{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:5px 9px;border-radius:30px;background:linear-gradient(90deg,#e7f6f1,#f1edfb);font-size:10px}
+.profile-actions button{min-width:42px;transition:transform .18s ease,filter .18s ease}
+.profile-actions button:active{transform:scale(.96)}
+.profile-actions button:first-child{min-width:92px}
+.feature-card{position:relative;overflow:hidden;background:linear-gradient(145deg,#fff,#fbf6fa)}
+.feature-card:after{content:"";position:absolute;width:75px;height:75px;border-radius:50%;left:-24px;bottom:-35px;background:linear-gradient(135deg,rgba(218,91,137,.12),rgba(121,103,198,.10))}
+.feature-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:15px;background:linear-gradient(135deg,#f8e3ec,#efebfb);color:#b6537b;font-size:21px;box-shadow:inset 0 1px 0 #fff}
+.auth-panel{position:relative;overflow:hidden}
+.auth-panel:before{content:"♡";position:absolute;left:-9px;top:-35px;font-size:112px;line-height:1;color:rgba(215,92,139,.055);pointer-events:none}
+.otp-actions,.auth-panel .field,.auth-panel .grid2{position:relative}
+.chat-topbar{background:linear-gradient(110deg,rgba(255,255,255,.98),rgba(250,243,249,.98))}
+.chatbox{background:
+ radial-gradient(circle at 12% 9%,rgba(216,166,193,.12),transparent 24%),
+ radial-gradient(circle at 90% 80%,rgba(135,124,199,.10),transparent 28%),
+ linear-gradient(180deg,#faf7fb,#f0f8f5)}
+.message{max-width:min(84%,420px);border:1px solid rgba(235,225,237,.9)}
+.message.mine{background:linear-gradient(135deg,#f8e1eb,#eee9fb)}
+.message:not(.mine){background:rgba(255,255,255,.96)}
+.message-time{opacity:.7}
+.composer{background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}
+.send-button{min-width:66px}
+.bottom-nav{box-shadow:0 -8px 28px rgba(54,42,69,.08);backdrop-filter:blur(16px)}
+.bottom-nav button{font-weight:700;transition:transform .18s ease}
+.bottom-nav button.active{transform:translateY(-2px)}
+.settings-item{background:linear-gradient(110deg,#fff,#fcf8fc)}
+#app>.hero{position:relative;overflow:hidden}
+#app>.hero:after{content:"✧  ♡  ✦";position:absolute;right:18px;bottom:12px;color:rgba(183,94,137,.22);font-size:27px;letter-spacing:9px;pointer-events:none}
+@media(min-width:700px){
+ .profile-card{padding:18px;min-height:150px}
+ .profile-card .avatar{width:100px;height:112px}
+ .discover-head{padding:28px 25px;min-height:170px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .profile-card,.chat-row,.feature-card{animation:nazdik-rise .38s ease both}
+ @keyframes nazdik-rise{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
