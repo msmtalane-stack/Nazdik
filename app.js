@@ -172,7 +172,7 @@ async function searchProfiles() {
     const near=$('#nearbyEnabled')?.checked===true, radiusKm=Number($('#radiusKm')?.value)||25;
     if(near) {
       if(!navigator.geolocation) throw new Error('این مرورگر موقعیت مکانی را پشتیبانی نمی‌کند.');
-      const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:300000}));
+      const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,()=>reject(new Error('اجازه موقعیت مکانی داده نشد یا دریافت موقعیت ممکن نبود.')), {enableHighAccuracy:false,timeout:12000,maximumAge:300000}));
       await api('/api/location',{latitude:pos.coords.latitude,longitude:pos.coords.longitude});
     }
     const qs=query({city:city==='همه شهرها'?'':city,gender:gender==='همه جنسیت‌ها'?'':gender,minAge,maxAge,minHeight,maxHeight,near:near?'1':'',radiusKm:near?radiusKm:''});
@@ -305,7 +305,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='securityInfo') { notify('ورود نزدیک با کد یک‌بارمصرف ایمیل انجام می‌شود؛ کد را در اختیار هیچ‌کس نگذار.'); return; }
   if(action==='togglePassword') { const p=$('#password'); if(p) p.type=p.type==='password'?'text':'password'; return; }
 });
-if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); if(event.target.id==='chatImageFile') sendMedia(event.target.files?.[0],'image'); if(event.target.id==='notifSetting') localStorage.setItem('nazdik-notifications',event.target.checked?'on':'off'); if(event.target.id==='previewSetting') localStorage.setItem('nazdik-message-preview',event.target.checked?'on':'off'); });
+if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); if(event.target.id==='chatImageFile') sendMedia(event.target.files?.[0],'image'); if(event.target.id==='nearbyEnabled' && !event.target.checked) api('/api/location',{enabled:false}).then(()=>notify('موقعیت ذخیره‌شده پاک شد.')).catch(e=>notify(e.message)); if(event.target.id==='notifSetting') localStorage.setItem('nazdik-notifications',event.target.checked?'on':'off'); if(event.target.id==='previewSetting') localStorage.setItem('nazdik-message-preview',event.target.checked?'on':'off'); });
 async function saveAvatar(file) { if(!file) return; if(!file.type.startsWith('image/')) { notify('فقط فایل تصویر انتخاب کن.'); return; } if(file.size>8*1024*1024) { notify('حجم عکس باید کمتر از ۸ مگابایت باشد.'); return; } const reader=new FileReader(); reader.onload=()=>{ const img=new Image(); img.onload=()=>{ const canvas=document.createElement('canvas'), max=480, scale=Math.min(1,max/Math.max(img.width,img.height)); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale); canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); avatarData=canvas.toDataURL('image/jpeg',.78); try { localStorage.setItem('nazdik-avatar-v1',avatarData); } catch(_) { notify('فضای ذخیره‌سازی گوشی کافی نیست.'); return; } render(); notify('عکس پروفایل روی این دستگاه ذخیره شد.'); }; img.onerror=()=>notify('خواندن تصویر ناموفق بود.'); img.src=reader.result; }; reader.readAsDataURL(file); }
 if(nav) nav.addEventListener('click', event => { const target=event.target.closest('[data-page]'); if(target) goPage(target.dataset.page); });
 let callRuntime=null;
