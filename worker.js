@@ -338,7 +338,7 @@ async function route(request, env, url) {
     }
     if (request.method === 'GET') {
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 200').bind(conversationId).all();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 50').bind(conversationId).all();
       return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
@@ -350,7 +350,7 @@ async function route(request, env, url) {
       const mediaName = String(x.mediaName || '').slice(0,120);
       if (kind === 'text' && (!text || text.length > 4000)) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
       if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
-      if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 720000 ||
+      if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 520000 ||
           (kind === 'image' && !/^data:image\/(jpeg|png|webp);base64,/.test(mediaData)) ||
           (kind === 'audio' && !/^data:audio\/(webm|ogg|mp4|mpeg)(?:;codecs=opus)?;base64,/.test(mediaData)))) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
