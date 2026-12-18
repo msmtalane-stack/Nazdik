@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingWebPermission;
+    private android.webkit.GeolocationPermissions.Callback pendingGeoCallback;
+    private String pendingGeoOrigin;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +47,7 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
+        settings.setGeolocationEnabled(true);
 
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
@@ -63,6 +66,21 @@ public class MainActivity extends Activity {
                     fileCallback = null;
                     Toast.makeText(MainActivity.this, "امکان انتخاب فایل وجود ندارد.", Toast.LENGTH_SHORT).show();
                     return false;
+                }
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback callback) {
+                if (!isTrustedOrigin(origin)) { callback.invoke(origin, false, false); return; }
+                boolean fine = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION);
+                boolean coarse = hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION);
+                if (fine || coarse) callback.invoke(origin, true, false);
+                else {
+                    pendingGeoOrigin = origin;
+                    pendingGeoCallback = callback;
+                    if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                        new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 4103);
+                    else callback.invoke(origin, false, false);
                 }
             }
 
@@ -115,6 +133,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 4103 && pendingGeoCallback != null) {
+            boolean granted = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) || hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION);
+            pendingGeoCallback.invoke(pendingGeoOrigin, granted, false);
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+        }
         if (requestCode == MEDIA_PERMISSION_REQUEST && pendingWebPermission != null) {
             boolean granted = true;
             for (int result : grantResults) granted &= result == PackageManager.PERMISSION_GRANTED;
@@ -153,6 +177,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         if (pendingWebPermission != null) pendingWebPermission.deny();
+        if (pendingGeoCallback != null) pendingGeoCallback.invoke(pendingGeoOrigin, false, false);
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
