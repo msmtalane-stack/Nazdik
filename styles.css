@@ -466,3 +466,14 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
  .profile-card,.chat-row,.feature-card{animation:nazdik-rise .38s ease both}
  @keyframes nazdik-rise{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* Presence privacy + view-once media */
+.profile-card .grow b:after{content:none!important}
+.presence-dot{display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#52b69f;box-shadow:0 0 0 3px #e4f5ef;vertical-align:middle}
+.presence-dot.offline{background:#a7a3b2;box-shadow:0 0 0 3px #f0eef3}
+.viewonce-option{display:flex;align-items:center;gap:8px;margin:8px 0 92px;padding:10px 12px;border:1px solid #eadfea;border-radius:14px;background:#fff8fb;color:#79536a;font-size:12px}
+.viewonce-option input{width:18px;height:18px;accent-color:#c94f7e}
+.viewonce-wrap{display:grid;gap:6px;max-width:min(84%,360px);padding:8px;border:1px solid #efdce7;border-radius:15px;background:#fff}
+.viewonce-wrap img{max-width:100%;max-height:300px;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.viewonce-wrap small{font-size:11px;color:#a64e78}
+.viewonce-sent{display:inline-block;padding:8px 11px;border-radius:12px;background:#f8eaf1;color:#99516f;font-size:12px}
