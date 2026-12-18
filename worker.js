@@ -326,6 +326,24 @@ async function route(request, env, url) {
     return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
+  const deleteMessageRoute = url.pathname.match(/^\\/api\\/chats\\/([^/]+)\\/messages\\/([^/]+)\\/delete$/);
+  if (deleteMessageRoute && request.method === 'POST') {
+    const conversationId=decodeURIComponent(deleteMessageRoute[1]), messageId=decodeURIComponent(deleteMessageRoute[2]);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const message=await env.DB.prepare('SELECT id,sender_id FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
+    if(!message) return json({ok:false,error:'پیام پیدا نشد.'},404,H);
+    const x=await readBody(request), mode=String(x.mode||'me');
+    if(mode==='everyone') {
+      if(message.sender_id!==user.id) return json({ok:false,error:'فقط فرستنده پیام می‌تواند آن را برای همه حذف کند.'},403,H);
+      await env.DB.prepare("UPDATE messages SET deleted_for_everyone=1,body='این پیام برای همه حذف شد',media_data=NULL,media_mime=NULL,media_name=NULL WHERE id=? AND conversation_id=?").bind(messageId,conversationId).run();
+    } else if(mode==='me') {
+      const column=message.sender_id===user.id?'hidden_for_sender':'hidden_for_recipient';
+      await env.DB.prepare('UPDATE messages SET '+column+'=1 WHERE id=? AND conversation_id=?').bind(messageId,conversationId).run();
+    } else return json({ok:false,error:'نوع حذف معتبر نیست.'},400,H);
+    return json({ok:true,mode},200,H);
+  }
+
   const messageRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages$/);
   if (messageRoute) {
     const conversationId = decodeURIComponent(messageRoute[1]);
@@ -338,7 +356,7 @@ async function route(request, env, url) {
     }
     if (request.method === 'GET') {
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId).all();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId,user.id,user.id).all();
       return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
