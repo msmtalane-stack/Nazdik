@@ -157,3 +157,11 @@ button:not(.secondary):not(.ghost):not(.danger){background:linear-gradient(115de
 .discover-filters{padding:17px}
 @keyframes pulse{50%{opacity:.55}}
 @media(max-width:420px){.chat-topbar{top:60px}.chat-tools button{font-size:14px}.chat-tools button span{display:block}.chatbox{max-height:54dvh}.call-videos{height:62dvh}#localVideo{width:85px;height:120px}}
+
+
+/* Message deletion controls */
+.message-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin:7px 0 -3px;padding-top:5px;border-top:1px solid rgba(120,130,150,.13)}
+.message-actions button{background:transparent!important;color:#788397!important;box-shadow:none!important;border:0!important;padding:3px 5px!important;font-size:10px!important;min-height:24px}
+.message-actions button.delete-everyone{color:#c15d69!important}
+.deleted-message{font-size:12px;color:#929aaa;font-style:italic}
+.message.deleted{background:#f4f5f8!important;color:#858d9c!important;border:1px dashed #d9deea}
