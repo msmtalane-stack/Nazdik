@@ -338,7 +338,7 @@ async function route(request, env, url) {
     }
     if (request.method === 'GET') {
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 50').bind(conversationId).all();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId).all();
       return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
