@@ -500,3 +500,9 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
 .feature-card.privacy-feature b{font-size:16px!important;font-weight:900!important;color:#a84670}
 .home-terms{margin:8px 2px 0;padding:8px 10px;border-radius:12px;background:#f8f2f7;color:#756477;text-align:center;font-size:10px;line-height:1.7}
 @media(max-width:420px){.main:has(.home-hero){padding:10px 10px 12px!important}.home-hero{padding:13px!important}.feature-card{padding:8px!important}.feature-card p{font-size:9px!important}}
+
+
+/* Homepage image crop: preserve the head and trim only the lower edge */
+.home-hero .welcome-image{object-position:center top!important}
+/* Privacy heading: blue text with a clear underline */
+.feature-card.privacy-feature b{color:#2378d5!important;text-decoration:underline;text-decoration-color:#2378d5;text-decoration-thickness:2px;text-underline-offset:5px}
