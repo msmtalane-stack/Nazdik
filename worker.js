@@ -99,6 +99,95 @@ async function route(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'اتصال پایگاه داده تنظیم نشده است.' }, 503, H);
   if (!env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32) return json({ ok: false, error: 'کلید امن نشست در Worker تنظیم نشده است.' }, 503, H);
 
+  // Email OTP endpoints used by the current NAZDIK frontend.
+  if (url.pathname === '/api/auth/email/send' && request.method === 'POST') {
+    const x = await readBody(request);
+    const email = String(x.email || '').trim().toLowerCase();
+    const purpose = String(x.purpose || '');
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || !['register','login'].includes(purpose)) {
+      return json({ ok: false, error: 'ایمیل یا درخواست معتبر نیست.' }, 400, H);
+    }
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE identifier=? AND identifier_type=\'email\'').bind(email).first();
+    // Keep responses generic to avoid revealing whether an email has an account.
+    if ((purpose === 'register' && existing) || (purpose === 'login' && !existing)) {
+      return json({ ok: true, message: 'اگر ایمیل و درخواست معتبر باشد، کد ارسال می‌شود.' }, 200, H);
+    }
+    const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const sent = await env.DB.prepare('SELECT COUNT(*) AS n FROM email_otp_challenges WHERE identifier=? AND created_at>?').bind(email, cutoff).first();
+    if (Number(sent?.n || 0) >= 5) return json({ ok: false, error: 'تعداد درخواست‌ها زیاد است؛ ۱۵ دقیقه دیگر دوباره تلاش کن.' }, 429, H);
+    if (!env.RESEND_API_KEY || !env.RESEND_FROM) {
+      return json({ ok: false, error: 'سرویس ارسال ایمیل در Worker کامل پیکربندی نشده است.' }, 503, H);
+    }
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+    const challengeId = uid(), stamp = now();
+    await env.DB.prepare('DELETE FROM email_otp_challenges WHERE identifier=? AND purpose=? AND used_at IS NULL').bind(email, purpose).run();
+    await env.DB.prepare('INSERT INTO email_otp_challenges(id,identifier,code_hash,expires_at,attempts,created_at,purpose) VALUES(?,?,?,?,0,?,?)')
+      .bind(challengeId, email, await sha256(email + '|' + purpose + '|' + code), new Date(Date.now() + 10 * 60 * 1000).toISOString(), stamp, purpose).run();
+    const subject = purpose === 'register' ? 'کد تأیید ثبت‌نام نزدیک' : 'کد ورود به نزدیک';
+    const html = '<div dir="rtl" style="font-family:Arial,sans-serif;line-height:2"><h2>نزدیک</h2><p>کد یک‌بارمصرف شما:</p><div style="font-size:30px;font-weight:bold;letter-spacing:8px">' + code + '</div><p>این کد تا ۱۰ دقیقه معتبر است. آن را در اختیار دیگران قرار ندهید.</p></div>';
+    try {
+      const mail = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: env.RESEND_FROM, to: [email], subject, html })
+      });
+      if (!mail.ok) throw new Error('Email provider rejected the request');
+    } catch (_) {
+      await env.DB.prepare('DELETE FROM email_otp_challenges WHERE id=?').bind(challengeId).run();
+      return json({ ok: false, error: 'ارسال ایمیل انجام نشد؛ تنظیمات سرویس ایمیل را بررسی کن.' }, 503, H);
+    }
+    return json({ ok: true, message: 'اگر ایمیل و درخواست معتبر باشد، کد ارسال می‌شود.' }, 200, H);
+  }
+
+  if (url.pathname === '/api/auth/email/verify' && request.method === 'POST') {
+    const x = await readBody(request);
+    const email = String(x.email || '').trim().toLowerCase();
+    const code = String(x.code || '').trim();
+    const purpose = String(x.purpose || '');
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || !/^\\d{6}$/.test(code) || !['register','login'].includes(purpose)) {
+      return json({ ok: false, error: 'ایمیل یا کد شش‌رقمی معتبر نیست.' }, 400, H);
+    }
+    let registration = null;
+    if (purpose === 'register') {
+      const name = String(x.name || '').trim().slice(0, 40);
+      const age = Number(x.age);
+      const gender = asGender(String(x.gender || ''));
+      const city = String(x.city || '').trim().slice(0, 60);
+      if (!name || !Number.isInteger(age) || age < 18 || age > 99 || !['زن','مرد','other'].includes(gender) || !city) {
+        return json({ ok: false, error: 'اطلاعات ثبت‌نام معتبر نیست؛ فقط افراد ۱۸ سال به بالا مجازند.' }, 400, H);
+      }
+      const exists = await env.DB.prepare('SELECT id FROM users WHERE identifier=?').bind(email).first();
+      if (exists) return json({ ok: false, error: 'این ایمیل قبلاً ثبت شده است؛ از بخش ورود استفاده کن.' }, 409, H);
+      registration = { name, age, gender, city };
+    }
+    const challenge = await env.DB.prepare('SELECT id,code_hash,expires_at,attempts FROM email_otp_challenges WHERE identifier=? AND purpose=? AND used_at IS NULL ORDER BY created_at DESC LIMIT 1').bind(email, purpose).first();
+    if (!challenge || challenge.expires_at <= now() || Number(challenge.attempts) >= 5) {
+      return json({ ok: false, error: 'کد معتبر نیست یا منقضی شده؛ کد تازه بگیر.' }, 401, H);
+    }
+    const digest = await sha256(email + '|' + purpose + '|' + code);
+    if (digest !== challenge.code_hash) {
+      await env.DB.prepare('UPDATE email_otp_challenges SET attempts=attempts+1 WHERE id=?').bind(challenge.id).run();
+      return json({ ok: false, error: 'کد واردشده اشتباه است.' }, 401, H);
+    }
+    await env.DB.prepare('UPDATE email_otp_challenges SET used_at=? WHERE id=? AND used_at IS NULL').bind(now(), challenge.id).run();
+    let user;
+    if (purpose === 'register') {
+      const id = uid(), stamp = now();
+      const randomPassword = b64u(crypto.getRandomValues(new Uint8Array(32)));
+      const passwordHash = await makePasswordHash(randomPassword);
+      await env.DB.prepare(`INSERT INTO users(id,identifier,identifier_type,password_hash,display_name,gender,city,age,bio,role,status,created_at,updated_at)
+        VALUES(?,?,'email',?,?,?,?,?,'','user','active',?,?)`)
+        .bind(id, email, passwordHash, registration.name, registration.gender, registration.city, registration.age, stamp, stamp).run();
+      await env.DB.prepare("INSERT INTO profiles(user_id,age,gender,city,bio,visibility,updated_at) VALUES(?,?,?,?,?,'public',?)")
+        .bind(id, registration.age, registration.gender === 'other' ? 'دیگر' : registration.gender, registration.city, '', stamp).run();
+      user = await env.DB.prepare('SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio FROM users WHERE id=?').bind(id).first();
+    } else {
+      user = await env.DB.prepare("SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio FROM users WHERE identifier=? AND identifier_type='email' AND status='active'").bind(email).first();
+      if (!user) return json({ ok: false, error: 'حساب فعالی با این ایمیل پیدا نشد.' }, 404, H);
+    }
+    return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 200, H);
+  }
+
   if (url.pathname === '/api/auth/register' && request.method === 'POST') {
     const x = await readBody(request);
     const identifier = String(x.identifier || '').trim().toLowerCase();
