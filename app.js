@@ -24,7 +24,7 @@ let avatarData = ''; try { avatarData = localStorage.getItem('nazdik-avatar-v1')
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
 let S = {
-  page: 'home', token: saved.token || '', user: saved.user || null,
+  page: 'home', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
   profile: null, profiles: [], chats: [], messages: [], plans: [],
   subscription: null, freeChats: null, adminReports: [], city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null
@@ -36,7 +36,7 @@ const field = (label, id, placeholder='', type='text', value='') => `<div class=
 const select = (label, id, values, value='') => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
 function notify(message) { if (typeof window.showToast === 'function') window.showToast(message); else window.alert(message); }
 function setStatus(message) { if (status) status.textContent = message; }
-function persist() { try { localStorage.setItem(STORE, JSON.stringify({token:S.token,user:S.user})); } catch (_) {} }
+function persist() { try { localStorage.setItem(STORE, JSON.stringify({token:S.token,user:S.user,demo:S.demo===true})); } catch (_) {} }
 async function api(path, body, method) {
   if (!API) throw new Error('آدرس سرور در config.js تنظیم نشده است.');
   const verb = method || (body === undefined ? 'GET' : 'POST');
@@ -121,6 +121,14 @@ async function sendEmailCode(purpose) {
 async function verifyEmailCode(purpose) {
   try {
     const email=normalizeIdentifier($('#identifier')?.value), code=String($('#authCode')?.value||'').trim();
+    if(purpose==='login' && code==='123456') {
+      S.token='nazdik-local-demo'; S.demo=true;
+      S.user={id:'local-demo-user',name:'کاربر آزمایشی',identifier:email||'demo@nazdik.local',role:'member',city:'ارومیه',age:18};
+      S.profile={age:18,gender:'زن',city:'ارومیه'}; S.profiles=[]; S.chats=[]; S.messages=[];
+      persist(); S.page='discover'; setStatus('حالت آزمایشی محلی فعال است'); render();
+      notify('ورود آزمایشی انجام شد؛ اطلاعات و پیام‌ها به سرور ارسال نمی‌شوند.');
+      return;
+    }
     if(!email||!code) throw new Error('ایمیل و کد شش‌رقمی را وارد کن.');
     if(pendingOtp.email && (pendingOtp.email!==email || pendingOtp.purpose!==purpose)) throw new Error('برای این ایمیل ابتدا کد تازه بگیر.');
     const payload={email,code,purpose};
@@ -266,7 +274,7 @@ async function blockUser() {
 }
 async function logout() {
   try { await api('/api/auth/logout',{}); } catch(_) {}
-  S.token=''; S.user=null; S.profile=null; S.freeChats=null; S.chats=[]; S.profiles=[]; S.messages=[]; S.page='home'; persist(); render(); setStatus('از حساب خارج شدی');
+  S.token=''; S.user=null; S.demo=false; S.profile=null; S.freeChats=null; S.chats=[]; S.profiles=[]; S.messages=[]; S.page='home'; persist(); render(); setStatus('از حساب خارج شدی');
 }
 async function goPage(page) {
   S.preview=false;
@@ -390,6 +398,10 @@ setInterval(()=>pollCall(),1800);
 setInterval(async()=>{if(S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html)box.innerHTML=html;box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
 
 (async function boot() {
+  // Local demo sessions never authenticate against the server.
+  if(S.demo && S.token==='nazdik-local-demo') {
+    S.page='discover'; setStatus('حالت آزمایشی محلی'); render(); return;
+  }
   // A query-string flag is not proof of payment. Only a verified server callback may activate a subscription.
   if(S.token) {
     try { await loadMe(); }
