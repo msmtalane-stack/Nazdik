@@ -321,31 +321,33 @@ function setupPeer(stream){
   return pc;
 }
 async function startCall(kind){
+  let localStream=null;
   try{
     if(!S.selected||S.preview)throw new Error('ابتدا وارد گفت‌وگوی واقعی شو.');
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('تماس فقط در مرورگر امن HTTPS و با دسترسی میکروفون/دوربین کار می‌کند.');
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
+    localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
     const d=await api('/api/calls',{conversationId:S.selected,kind});
     S.callActive=true;render();
-    callRuntime={callId:d.call.id,kind,stream,pc:null,lastSeq:0,queued:[]};
-    const pc=setupPeer(stream),offer=await pc.createOffer();await pc.setLocalDescription(offer);await callSignal('offer',pc.localDescription.toJSON());callStatus('در انتظار پاسخ طرف مقابل…');
-  }catch(e){if(callRuntime)await cleanupCall();notify(e.message);}
+    callRuntime={callId:d.call.id,kind,stream:localStream,pc:null,lastSeq:0,queued:[]};
+    const pc=setupPeer(localStream),offer=await pc.createOffer();await pc.setLocalDescription(offer);await callSignal('offer',pc.localDescription.toJSON());callStatus('در انتظار پاسخ طرف مقابل…');
+  }catch(e){if(callRuntime)await cleanupCall();else localStream?.getTracks().forEach(t=>t.stop());notify(e.message);}
 }
 async function answerCall(){
+  let localStream=null;
   try{
     const call=S.incomingCall;if(!call)throw new Error('تماس ورودی موجود نیست.');
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.kind==='video'});
+    localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.kind==='video'});
     await api('/api/calls/'+encodeURIComponent(call.id)+'/accept',{});
     S.callActive=true;render();
-    callRuntime={callId:call.id,kind:call.kind,stream,pc:null,lastSeq:0,queued:[]};
-    const pc=setupPeer(stream),d=await api('/api/calls/'+encodeURIComponent(call.id)+'/signals?after=0');
+    callRuntime={callId:call.id,kind:call.kind,stream:localStream,pc:null,lastSeq:0,queued:[]};
+    const pc=setupPeer(localStream),d=await api('/api/calls/'+encodeURIComponent(call.id)+'/signals?after=0');
     const offer=d.signals.find(x=>x.signal_type==='offer');
     if(!offer)throw new Error('درخواست تماس منقضی شده است.');
     await pc.setRemoteDescription(JSON.parse(offer.payload));
     for(const c of d.signals.filter(x=>x.signal_type==='candidate'))try{await pc.addIceCandidate(JSON.parse(c.payload));}catch(_){}
     callRuntime.lastSeq=Math.max(0,...d.signals.map(x=>Number(x.seq)||0));
     const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await callSignal('answer',pc.localDescription.toJSON());S.incomingCall=null;callStatus('در حال اتصال…');
-  }catch(e){notify(e.message);await cleanupCall();}
+  }catch(e){notify(e.message);if(callRuntime)await cleanupCall();else localStream?.getTracks().forEach(t=>t.stop());}
 }
 async function rejectIncomingCall(){if(!S.incomingCall)return;try{await api('/api/calls/'+encodeURIComponent(S.incomingCall.id)+'/reject',{});}catch(_){}S.incomingCall=null;render();}
 async function hangupCall(){if(callRuntime)try{await api('/api/calls/'+encodeURIComponent(callRuntime.callId)+'/end',{});}catch(_){}await cleanupCall();}
