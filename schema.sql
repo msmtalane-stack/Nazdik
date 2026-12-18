@@ -65,7 +65,10 @@ CREATE TABLE messages (
  kind TEXT NOT NULL DEFAULT 'text',
  media_data TEXT,
  media_mime TEXT,
- media_name TEXT
+ media_name TEXT,
+ hidden_for_sender INTEGER NOT NULL DEFAULT 0,
+ hidden_for_recipient INTEGER NOT NULL DEFAULT 0,
+ deleted_for_everyone INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE payment_intents (
