@@ -326,7 +326,7 @@ async function route(request, env, url) {
     return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
-  const deleteMessageRoute = url.pathname.match(/^\\/api\\/chats\\/([^/]+)\\/messages\\/([^/]+)\\/delete$/);
+  const deleteMessageRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/delete$/);
   if (deleteMessageRoute && request.method === 'POST') {
     const conversationId=decodeURIComponent(deleteMessageRoute[1]), messageId=decodeURIComponent(deleteMessageRoute[2]);
     const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
