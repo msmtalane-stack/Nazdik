@@ -80,14 +80,25 @@ function userDto(u) {
     display_name: u.display_name, age: u.age, gender: u.gender, city: u.city, role: u.role, bio: u.bio || '' };
 }
 
+async function readAppSettings(env) {
+  const { results = [] } = await env.DB.prepare('SELECT key,value FROM app_settings').all();
+  const values = Object.fromEntries(results.map(x => [x.key, x.value]));
+  return {
+    subscription_price: Math.max(0, Number(values.subscription_price ?? 100000) || 0),
+    subscription_duration_days: Math.min(3650, Math.max(1, Number(values.subscription_duration_days ?? 30) || 30)),
+    free_chat_limit: Math.min(1000, Math.max(-1, Number(values.free_chat_limit ?? 3))),
+    female_unlimited: values.female_unlimited !== 'false'
+  };
+}
 async function chatQuota(env, user) {
-  if (user.gender === 'زن') return { unlimited: true, remaining: 0, used: 0 };
+  const settings = await readAppSettings(env);
+  if (settings.female_unlimited && user.gender === 'زن') return { unlimited: true, remaining: 0, used: 0 };
   const active = await env.DB.prepare(`SELECT id FROM subscriptions
     WHERE user_id=? AND status='active' AND (ends_at IS NULL OR ends_at > ?) LIMIT 1`).bind(user.id, now()).first();
   if (active) return { unlimited: true, remaining: 0, used: 0 };
   const row = await env.DB.prepare('SELECT COUNT(*) AS used FROM conversation_starts WHERE user_id=?').bind(user.id).first();
-  const used = Number(row?.used || 0);
-  return { unlimited: false, remaining: Math.max(0, 3 - used), used };
+  const used = Number(row?.used || 0), limit = settings.free_chat_limit;
+  return { unlimited: limit === -1, remaining: limit === -1 ? 0 : Math.max(0, limit - used), used, limit };
 }
 
 async function route(request, env, url) {
@@ -464,6 +475,36 @@ async function route(request, env, url) {
   const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
     String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
   if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
+  if (url.pathname === '/api/admin/settings' && request.method === 'GET') {
+    return json({ ok: true, settings: await readAppSettings(env) }, 200, H);
+  }
+  if (url.pathname === '/api/admin/settings' && request.method === 'PUT') {
+    const x = await readBody(request);
+    const price = Number(x.subscription_price), duration = Number(x.subscription_duration_days), freeChats = Number(x.free_chat_limit);
+    if (!Number.isSafeInteger(price) || price < 0 || price > 100000000 ||
+        !Number.isInteger(duration) || duration < 1 || duration > 3650 ||
+        !Number.isInteger(freeChats) || freeChats < -1 || freeChats > 1000 ||
+        typeof x.female_unlimited !== 'boolean') {
+      return json({ ok: false, error: 'مقادیر تنظیمات اشتراک معتبر نیستند.' }, 400, H);
+    }
+    const stamp = now(), settings = {
+      subscription_price: String(price),
+      subscription_duration_days: String(duration),
+      free_chat_limit: String(freeChats),
+      female_unlimited: String(x.female_unlimited)
+    };
+    for (const [key, value] of Object.entries(settings)) {
+      await env.DB.prepare(`INSERT INTO app_settings(key,value,updated_by,updated_at) VALUES(?,?,?,?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_by=excluded.updated_by,updated_at=excluded.updated_at`)
+        .bind(key, value, user.id, stamp).run();
+    }
+    const planPriceRial = price * 10;
+    await env.DB.prepare(`INSERT INTO plans(id,title,price_irr,duration_days,active,updated_at) VALUES('premium-30','اشتراک نزدیک',?,?,1,?)
+      ON CONFLICT(id) DO UPDATE SET title=excluded.title,price_irr=excluded.price_irr,duration_days=excluded.duration_days,active=1,updated_at=excluded.updated_at`)
+      .bind(planPriceRial, duration, stamp).run();
+    await env.DB.prepare(`UPDATE plans SET active=0,updated_at=? WHERE id<>'premium-30'`).bind(stamp).run();
+    return json({ ok: true, settings: await readAppSettings(env) }, 200, H);
+  }
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
     const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
     const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
