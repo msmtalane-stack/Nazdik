@@ -316,7 +316,7 @@ async function route(request, env, url) {
     if (!conversation) {
       const quota = await chatQuota(env, user);
       if (!quota.unlimited && quota.remaining <= 0) {
-        return json({ ok: false, error: 'سهمیه سه گفت‌وگوی رایگان تمام شده است. برای ادامه، اشتراک تهیه کن.' }, 402, H);
+        return json({ ok: false, error: 'سهمیه ' + (quota.limit === -1 ? 'نامحدود' : Number(quota.limit).toLocaleString('fa-IR')) + ' گفت‌وگوی رایگان تمام شده است. برای ادامه، اشتراک تهیه کن.' }, 402, H);
       }
       const cid = uid(), stamp = now();
       await env.DB.prepare('INSERT INTO conversations(id,created_at,updated_at) VALUES(?,?,?)').bind(cid, stamp, stamp).run();
