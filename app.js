@@ -25,6 +25,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
 let S = {
   page: 'home', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
+  demoOtpMode: true,
   profile: null, profiles: [], chats: [], messages: [], plans: [],
   subscription: null, freeChats: null, adminReports: [], adminSettings: null, adminPayments: [], presenceMode:'online', city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null, registerStep:1, demoPhone:'', searchInterests:localStorage.getItem('nazdik-search-interests')||'', minAge:18, maxAge:99
@@ -84,11 +85,11 @@ function render() {
       <div class="otp-actions"><div class="otp-send-row">${btn('ارسال کد تأیید','sendRegisterCode','otp-send')}${btn('ارسال مجدد کد','resendRegisterCode','otp-resend')}</div>${btn('تأیید کد و ساخت حساب','verifyRegisterCode','otp-verify')}${btn('بازگشت به صفحه اصلی','home','otp-back')}</div>
       <p class="auth-legal">کد را در اختیار هیچ‌کس قرار نده. ثبت‌نام فقط برای افراد ۱۸ سال به بالا مجاز است.</p></section>`;
   } else if (S.page === 'login') {
-    app.innerHTML = `<section class="auth-panel"><span class="eyebrow">خوش برگشتی</span><h2>ورود به نزدیک</h2><p class="muted">ایمیل ثبت‌نامی‌ات را وارد کن و کد شش‌رقمی یک‌بارمصرف را دریافت کن.</p>
-      <div class="field"><label for="identifier">ایمیل ثبت‌نامی</label><input id="identifier" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div>
-      <div class="field"><label for="authCode">کد ورود شش‌رقمی</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9۰-۹٠-٩]{6}" placeholder="کد دریافتی"></div>
-      <div class="otp-actions"><div class="otp-send-row">${btn('ارسال کد ورود','sendLoginCode','otp-send')}${btn('ارسال مجدد کد','resendLoginCode','otp-resend')}</div>${btn('تأیید کد و ورود','verifyLoginCode','otp-verify')}<div class="otp-footer">${btn('ساخت حساب جدید','register','otp-back')}${btn('بازگشت','home','otp-back')}</div></div>
-      <p class="auth-legal">کد یک‌بارمصرف تا ۱۰ دقیقه معتبر است و پس از استفاده دوباره قابل استفاده نیست.</p></section>`;
+    app.innerHTML = `<section class="auth-panel"><span class="eyebrow">ورود آزمایشی نزدیک</span><h2>ورود به نزدیک</h2><p class="muted">فعلاً بدون سیم‌کارت و پیامک وارد شو. این ورود فقط روی همین دستگاه و برای آزمایش است.</p>
+      <div class="field"><label for="identifier">شناسه اختیاری</label><input id="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="خالی بگذار؛ شناسه پیش‌فرض ساخته می‌شود"></div>
+      <div class="field"><label for="authCode">رمز ورود آزمایشی</label><input id="authCode" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" value="۱۲۳۴۵۶" placeholder="۱۲۳۴۵۶"></div>
+      <div class="otp-actions">${btn('ورود آزمایشی','verifyLoginCode','otp-verify')}<div class="otp-footer">${btn('ساخت حساب جدید','register','otp-back')}${btn('بازگشت','home','otp-back')}</div></div>
+      <p class="auth-legal">رمز آزمایشی: ۱۲۳۴۵۶ · این رمز، ورود واقعی یا دسترسی مدیریتی سرور ایجاد نمی‌کند.</p></section>`;
   } else if (S.page === 'discover') {
     app.innerHTML = `<section class="discover-head"><div><span class="eyebrow">NAZDIK · DISCOVER</span><h2>افراد نزدیک تو</h2><p class="muted">پیشنهادها بر اساس علایق تو</p></div>${btn('⚙ تنظیمات جست‌وجو','toggleSearchSettings','secondary')}</section><details class="card stack discover-filters" id="searchSettings"><summary>فیلترها و تنظیمات</summary>${select('شهر','cityFilter',['همه شهرها',...cities],S.city)}${select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)}<div class="grid2">${field('حداقل سن','minAge','۱۸','number',String(S.minAge))}${field('حداکثر سن','maxAge','۹۹','number',String(S.maxAge))}</div><div class="grid2">${field('حداقل قد (سانتی‌متر)','minHeight','مثلاً ۱۵۵','number','')}${field('حداکثر قد (سانتی‌متر)','maxHeight','مثلاً ۱۹۰','number','')}</div><div class="field"><label for="searchInterests">علاقه‌های موردنظر</label><input id="searchInterests" placeholder="موسیقی، سفر، ورزش" value="${esc(S.searchInterests)}"><small>برای پیشنهاد افراد با علایق مشترک.</small></div><div class="nearby-panel"><div><b>جست‌وجوی اطراف</b><small>با اجازه موقعیت مکانی</small></div><label class="switch"><input id="nearbyEnabled" type="checkbox"><span></span></label></div><div class="field"><label for="radiusKm">شعاع جست‌وجو</label><select id="radiusKm"><option value="5">۵ کیلومتر</option><option value="10">۱۰ کیلومتر</option><option value="25" selected>۲۵ کیلومتر</option><option value="50">۵۰ کیلومتر</option><option value="100">۱۰۰ کیلومتر</option></select></div><div class="actions">${btn('اعمال و جست‌وجو','searchProfiles')}</div></details><h3 class="section-title">پیشنهادها <span class="tiny">${S.profiles.length.toLocaleString('fa-IR')} نفر</span></h3>${S.profiles.length ? S.profiles.map(p=>`<div class="card profile-card"><div class="avatar">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="">`:'♡'}</div><div class="grow"><b>${esc(p.name)}, ${esc(p.age)} <span class="presence-dot ${p.presence_mode==='offline'?'offline':''}"></span></b><div class="tiny">${esc(p.city||'')} · ${esc(p.bio||'')}${p.interests?`<div class="tiny">علاقه‌ها: ${esc(p.interests)}</div>`:''}</div><div class="distance-chip">⌖ ${Number.isFinite(p.distance_km)?`حدود ${p.distance_km.toLocaleString('fa-IR')} کیلومتر`:esc(approximateDistance(p))}</div></div><div class="profile-actions"><button type="button" data-action="startChat" data-id="${esc(p.id)}">گفت‌وگو</button><button type="button" class="secondary" data-action="favorite" data-id="${esc(p.id)}">♡</button><button type="button" class="danger" data-action="report" data-id="${esc(p.id)}">گزارش</button></div></div>`).join('') : `<div class="empty">نتیجه‌ای پیدا نشد. شعاع یا فیلترها را تغییر بده.</div>`}`;
   } else if (S.page === 'chats') {
@@ -148,7 +149,18 @@ async function sendEmailCode(purpose) {
 }
 async function verifyEmailCode(purpose) {
   try {
-    const email=normalizeIdentifier($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
+    let email=normalizeIdentifier($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
+    if(purpose==='login' && S.demoOtpMode===true) {
+      if(code!=='123456') throw new Error('رمز ورود آزمایشی درست نیست. رمز: ۱۲۳۴۵۶');
+      email=email||'demo@nazdik.local';
+      const previous=S.user && S.user.identifier===email ? S.user : null;
+      S.user=previous||{id:'nazdik-local-user',name:'کاربر آزمایشی',identifier:email,role:'member',city:'ارومیه',age:18};
+      S.profile=S.profile||{age:S.user.age||18,gender:S.user.gender||'زن',city:S.user.city||'ارومیه'};
+      S.token='nazdik-local-demo'; S.demo=true; S.profiles=[]; S.chats=[]; S.messages=[];
+      pendingOtp={email:'',purpose:''}; persist(); S.page='discover'; setStatus('حالت آزمایشی محلی'); render();
+      notify('ورود آزمایشی انجام شد. داده‌ها فقط روی همین دستگاه هستند و به سرور وصل نیستند.');
+      return;
+    }
     if(!email||!code) throw new Error('ایمیل و کد شش‌رقمی را وارد کن.');
     if(pendingOtp.email && (pendingOtp.email!==email || pendingOtp.purpose!==purpose)) throw new Error('برای این ایمیل ابتدا کد تازه بگیر.');
     if(S.demoOtpMode===true && code==='123456') {
