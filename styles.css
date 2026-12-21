@@ -553,3 +553,39 @@ button.danger{background:#fff0f1!important;color:#b64e60!important;border:1px so
 
 /* Owner-provided NAZDIK logo */
 img.brandmark{display:block;width:44px;height:44px;object-fit:contain;padding:2px;background:#fff;border:1px solid #f1e4ec;border-radius:15px;box-shadow:0 7px 18px rgba(190,93,136,.16)}
+
+/* NAZDIK stable layout and premium visual system */
+:root{--ink:#25283b;--muted:#7c8095;--line:#e8e4ef;--bg:#f4f0f8;--card:#fff;--pink:#c95f91;--teal:#4eaaa0;--violet:#8170b8;--shadow:0 12px 32px rgba(48,38,72,.075)}
+html{min-height:100%;overflow-x:hidden;overscroll-behavior-x:none}
+body{min-height:100svh;overflow-x:hidden;background-color:#f4f0f8;background-image:radial-gradient(ellipse at 8% 8%,rgba(226,192,218,.36),transparent 34%),radial-gradient(ellipse at 92% 18%,rgba(185,207,231,.35),transparent 32%),radial-gradient(ellipse at 50% 100%,rgba(201,222,215,.38),transparent 40%),linear-gradient(145deg,#f8f4fa,#edf2f7 58%,#f6f0f5);background-attachment:fixed}
+.shell{width:100%;max-width:760px;min-height:100svh;margin:0 auto;background:linear-gradient(155deg,rgba(255,255,255,.91),rgba(250,248,253,.88));border-inline:1px solid rgba(255,255,255,.9);box-shadow:0 0 70px rgba(61,49,82,.08);overflow-x:clip}
+.topbar{background:rgba(255,255,255,.88);border-bottom-color:rgba(225,219,235,.8)}
+.main{min-width:0;padding:14px 14px 88px;overflow-x:clip}
+#app{min-width:0;width:100%;padding-bottom:0}
+#app>*:last-child{margin-bottom:0}
+.promo-ticker{background:linear-gradient(90deg,#f5e8f0,#ecebf8 52%,#e7f2ef);overflow:hidden}
+.promo-track{animation:none!important;transform:none!important;width:100%;padding:0 12px;justify-content:center;gap:0}
+.promo-track span{font-size:9px;white-space:normal;text-align:center;line-height:1.55}
+.promo-track span[aria-hidden="true"]{display:none}
+.profile-card,.chat-row,.feature-card{animation:none!important;transform:none!important}
+.card{margin:8px 0}
+.main:has(.chat-topbar){padding:10px 10px calc(78px + env(safe-area-inset-bottom));}
+.chat-topbar{position:relative;min-height:54px;margin-bottom:8px}
+.chatbox{min-height:190px;height:min(46dvh,440px);max-height:46dvh;margin:8px 0 10px;overscroll-behavior:contain}
+.chat-compose-area{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:8;padding:7px;border:1px solid rgba(226,220,237,.9);border-radius:18px;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);box-shadow:0 9px 28px rgba(50,42,70,.10)}
+.chat-quick-actions{display:flex;align-items:center;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:1px 0 7px}
+.chat-quick-actions::-webkit-scrollbar{display:none}
+.chat-quick-actions>button,.viewonce-toggle{flex:0 0 auto;min-height:34px;padding:7px 9px!important;border-radius:11px!important;background:#f2eff8!important;color:#625b7b!important;box-shadow:none!important;font-size:10px!important;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.chat-quick-actions>button[data-action="chooseImage"]{background:#fcebf2!important;color:#a64e78!important}
+.chat-quick-actions>button[data-action="startVideoCall"]{background:#e8f5f2!important;color:#287f75!important}
+.chat-quick-actions>button.danger{background:#fff0f0!important;color:#b85b64!important}
+.viewonce-toggle{border:1px solid #e8d7e5;background:linear-gradient(120deg,#f9eaf2,#f0ecfa)!important;color:#934d78!important;cursor:pointer}
+.viewonce-toggle input{width:15px;height:15px;margin:0;accent-color:#c45d8d}
+.chat-compose-area .composer{position:relative;bottom:auto;display:flex;gap:8px;padding:0;border:0;border-radius:12px;box-shadow:none;background:transparent}
+.chat-compose-area .composer input{min-height:43px;padding:10px 12px;border-radius:12px!important;background:#f7f6fa!important}
+.chat-compose-area .send-button{min-width:62px;min-height:42px}
+.viewonce-option{display:none!important}
+.chat-tools{display:none!important}
+.bottom-nav{left:auto;transform:none;width:100%;position:sticky;bottom:0;margin-top:auto;box-shadow:0 -8px 28px rgba(54,42,69,.09)}
+@media(max-width:420px){.main{padding-inline:10px}.main:has(.chat-topbar){padding-inline:8px}.chatbox{height:42dvh;max-height:42dvh;min-height:170px}.chat-quick-actions{gap:4px}.chat-quick-actions>button,.viewonce-toggle{padding:7px 8px!important;font-size:9px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
