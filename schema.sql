@@ -214,3 +214,12 @@ CREATE TABLE matching_preferences (
 );
 CREATE INDEX idx_matching_preferences_gender_age ON matching_preferences(seeking_gender,min_age,max_age);
 CREATE INDEX idx_matching_preferences_intent ON matching_preferences(intent,personality);
+
+
+CREATE TABLE IF NOT EXISTS game_scores (
+ user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ game_key TEXT NOT NULL DEFAULT 'dino',
+ high_score INTEGER NOT NULL DEFAULT 0 CHECK(high_score >= 0),
+ updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_game_scores_leaderboard ON game_scores(game_key,high_score DESC,updated_at);
