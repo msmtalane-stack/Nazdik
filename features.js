@@ -139,11 +139,11 @@ const tarotCards=[
  ["ارابه‌بان","تمرکز و جهت","به جای حدس‌زدن، درباره خواسته‌ها و برنامه‌ها شفاف باش."],
  ["داوری","بازنگری و آگاهی","از تجربه‌های قبلی درس بگیر، بدون اینکه آینده را قطعی فرض کنی."]
 ];
-let currentTarot=null,gameFrame=0,gameRunning=false,gameScore=0,gameBest=Number(localStorage.getItem('nazdik-dino-best')||0),gameLast=0,gamePlayerY=0,gameVelocity=0,gameObstacles=[],gameCanvas=null,gameCtx=null;
+let currentTarot=null,gameFrame=0,gameRunning=false,gameScore=0,gameBest=Number(localStorage.getItem('nazdik-dino-best')||0),gameLast=0,gamePlayerY=0,gameVelocity=0,gameObstacles=[],gameCanvas=null,gameCtx=null,gameCoins=[],gameShield=0,gameDistance=0,gameSpeed=5.2,gameDoubleJump=false,gameParticles=[],gameClouds=[{x:80,y:55,s:1},{x:340,y:38,s:.7},{x:560,y:70,s:1.2}],gameLastCoin=0;
 function entertainmentPage(){
  app.innerHTML='<section class="guide-hero entertainment-hero"><span class="eyebrow">NAZDIK · PLAY & DISCOVER</span><h2>باشگاه نزدیک</h2><p>برای لحظه‌های سرگرم‌کننده بین آشنایی‌ها؛ بازی، فال نمادین و تجربه‌های کوچک.</p></section>'+
  '<section class="guide-section tarot-card"><div class="fun-head"><span>✧</span><div><h3>فال تاروت سرگرمی</h3><small>یک برداشت نمادین برای فکرکردن و گفت‌وگو؛ نه پیش‌بینی آینده.</small></div></div><div class="tarot-stage" id="tarotStage"><div class="tarot-back">✦<small>NAZDIK</small></div><div class="tarot-back">☾<small>NAZDIK</small></div><div class="tarot-back">♡<small>NAZDIK</small></div></div><div class="actions"><button type="button" data-feature="tarotDraw">گرفتن فال سه‌کارتی</button><button type="button" class="secondary" data-feature="tarotDownload" id="tarotDownload" disabled>گزارش و چاپ PDF</button></div><p class="tiny" id="tarotDisclaimer">فال صرفاً محتوای سرگرمی است و مبنای تصمیم عاطفی، مالی یا پزشکی نیست.</p></section>'+
- '<section class="guide-section game-card"><div class="fun-head"><span>🏃</span><div><h3>بازی فرار نزدیک</h3><small>از موانع بپر، رکورد بزن و رکوردت را نگه دار.</small></div></div><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>رکورد <b id="dinoBest">'+gameBest.toLocaleString("fa-IR")+'</b></span></div><canvas id="dinoCanvas" width="640" height="220" aria-label="بازی پرش از موانع"></canvas><div class="actions"><button type="button" data-feature="gameStart" id="dinoStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameJump">پرش</button></div><small class="tiny">برای پرش روی بازی بزن یا Space را فشار بده؛ روی موبایل هم لمس کار می‌کند.</small><p class="game-message" id="dinoMessage">آماده‌ای؟ رکورد شخصی‌ات را ثبت کن.</p></section>'+
+ '<section class="guide-section game-card"><div class="fun-head"><span>🏃</span><div><h3>فرار نزدیک · نسخه آرکید</h3><small>از موانع عبور کن، ستاره جمع کن، سپر بگیر و رکورد بساز.</small></div></div><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>✦ ستاره <b id="dinoCoins">۰</b></span><span>رکورد <b id="dinoBest">'+gameBest.toLocaleString("fa-IR")+'</b></span></div><div class="game-level-row"><span id="dinoLevel">مرحله ۱</span><span id="dinoShield">سپر: خاموش</span><span id="dinoSpeed">سرعت: عادی</span></div><canvas id="dinoCanvas" width="720" height="300" aria-label="بازی آرکید فرار نزدیک؛ پرش و جمع‌آوری ستاره"></canvas><div class="game-controls"><button type="button" data-feature="gameStart" id="dinoStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameJump">پرش / پرش دوم</button></div><div class="game-help"><span>● لمس صفحه یا دکمه پرش</span><span>✦ ستاره = امتیاز اضافه</span><span>◇ سپر = یک برخورد امن</span></div><p class="game-message" id="dinoMessage">برای شروع آماده‌ای؟ ستاره‌ها را جمع کن و از موانع دوری کن.</p></section>'+
  '<section class="guide-section leaderboard-card"><h3>🏆 رکوردهای برتر نزدیک</h3><div id="dinoLeaderboard" class="leaderboard-list"><small>برای دیدن رتبه‌بندی، وارد حساب واقعی شو.</small></div></section>'+
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
  initDinoCanvas();loadDinoLeaderboard();
@@ -176,37 +176,68 @@ async function submitDinoScore(score){
 }
 function initDinoCanvas(){
  gameCanvas=document.getElementById('dinoCanvas');if(!gameCanvas)return;gameCtx=gameCanvas.getContext('2d');
- gamePlayerY=0;gameObstacles=[];gameScore=0;gameRunning=false;drawDinoScene();
+ gamePlayerY=0;gameObstacles=[];gameCoins=[];gameParticles=[];gameScore=0;gameDistance=0;gameSpeed=5.2;gameShield=0;gameDoubleJump=false;gameRunning=false;drawDinoScene();
+ const tap=()=>jumpDino();gameCanvas.onpointerdown=tap;
 }
+function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawDinoScene(){
  if(!gameCtx||!gameCanvas)return;
- const w=gameCanvas.width,h=gameCanvas.height;gameCtx.clearRect(0,0,w,h);
- const grad=gameCtx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#eaf6ff');grad.addColorStop(1,'#fff0f5');gameCtx.fillStyle=grad;gameCtx.fillRect(0,0,w,h);
- gameCtx.fillStyle='#b9c9d8';gameCtx.fillRect(0,180,w,3);
- gameCtx.fillStyle='#e8759b';gameCtx.beginPath();gameCtx.roundRect(75,145+gamePlayerY,34,35,9);gameCtx.fill();
- gameCtx.fillStyle='#fff';gameCtx.beginPath();gameCtx.arc(99,155+gamePlayerY,3,0,Math.PI*2);gameCtx.fill();
- for(const o of gameObstacles){gameCtx.fillStyle='#36a99c';gameCtx.fillRect(o.x,180-o.h,o.w,o.h);gameCtx.fillRect(o.x+o.w*.35,180-o.h-7,o.w*.3,9)}
- gameCtx.fillStyle='#8c9bb1';gameCtx.font='14px Tahoma';gameCtx.fillText('NAZDIK RUN',18,25);
+ const ctx=gameCtx,w=gameCanvas.width,h=gameCanvas.height,ground=246;
+ ctx.clearRect(0,0,w,h);
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#172744');sky.addColorStop(.58,'#31496b');sky.addColorStop(1,'#e5a5a9');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ const glow=ctx.createRadialGradient(545,78,8,545,78,150);glow.addColorStop(0,'rgba(255,224,184,.65)');glow.addColorStop(1,'rgba(255,224,184,0)');ctx.fillStyle=glow;ctx.fillRect(390,0,300,220);
+ for(let i=0;i<34;i++){const x=(i*97+22)%w,y=(i*43+17)%155;ctx.fillStyle='rgba(255,255,255,'+(.18+(i%4)*.09)+')';ctx.beginPath();ctx.arc(x,y,i%5===0?2:1,0,Math.PI*2);ctx.fill()}
+ gameClouds.forEach((cl,i)=>{ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.ellipse(cl.x,cl.y,34*cl.s,10*cl.s,0,0,Math.PI*2);ctx.ellipse(cl.x+18*cl.s,cl.y-5*cl.s,21*cl.s,12*cl.s,0,0,Math.PI*2);ctx.fill()});
+ ctx.fillStyle='#283e59';ctx.beginPath();ctx.moveTo(0,205);for(let x=0;x<=w;x+=80)ctx.lineTo(x,180+Math.sin(x*.018)*19);ctx.lineTo(w,ground);ctx.lineTo(0,ground);ctx.fill();
+ ctx.fillStyle='#1b3049';ctx.beginPath();ctx.moveTo(0,225);for(let x=0;x<=w;x+=65)ctx.lineTo(x,204+Math.cos(x*.023)*12);ctx.lineTo(w,ground);ctx.lineTo(0,ground);ctx.fill();
+ ctx.fillStyle='#f0c5ad';ctx.fillRect(0,ground,w,4);ctx.fillStyle='rgba(255,255,255,.14)';for(let x=0;x<w;x+=48)ctx.fillRect((x-gameDistance*.8%48),ground+14,23,2);
+ gameObstacles.forEach(o=>{ctx.shadowColor='rgba(10,20,40,.25)';ctx.shadowBlur=10;const g=ctx.createLinearGradient(o.x,0,o.x+o.w,0);g.addColorStop(0,'#e87983');g.addColorStop(1,'#ffb37d');ctx.fillStyle=g;rounded(ctx,o.x,ground-o.h,o.w,o.h,8);ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(o.x+5,ground-o.h+7,4,Math.max(8,o.h-14))});
+ gameCoins.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.shadowColor='#ffd77d';ctx.shadowBlur=13;ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff4c9';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#8c643e';ctx.font='bold 11px Tahoma';ctx.textAlign='center';ctx.fillText('✦',0,4);ctx.restore()});
+ gameParticles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/24);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1});
+ const px=92,py=ground-43+gamePlayerY;
+ ctx.save();ctx.shadowColor=gameShield?'#8de8e0':'rgba(15,20,40,.3)';ctx.shadowBlur=gameShield?24:12;
+ const body=ctx.createLinearGradient(px,py,px+42,py+42);body.addColorStop(0,'#ffe0a6');body.addColorStop(.55,'#ff8b9b');body.addColorStop(1,'#c56bba');ctx.fillStyle=body;rounded(ctx,px,py,42,42,14);
+ ctx.shadowBlur=0;ctx.fillStyle='#26344f';ctx.beginPath();ctx.arc(px+29,py+14,3.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff2e5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px+9,py+39);ctx.lineTo(px+4,py+47);ctx.moveTo(px+31,py+39);ctx.lineTo(px+37,py+46);ctx.stroke();
+ if(gameShield){ctx.strokeStyle='rgba(142,239,229,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px+21,py+21,31,0,Math.PI*2);ctx.stroke()}ctx.restore();
+ ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='bold 14px Tahoma';ctx.textAlign='left';ctx.fillText('NAZDIK ARCADE',18,27);
+ ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='11px Tahoma';ctx.fillText('RUN • COLLECT • SURVIVE',18,45);
 }
-function jumpDino(){if(!gameCanvas)return;if(!gameRunning){startDinoGame();return}if(gamePlayerY===0){gameVelocity=-12}}
+function burst(x,y,color){for(let i=0;i<9;i++)gameParticles.push({x,y,vx:(Math.random()-.5)*5,vy:(Math.random()-.7)*5,life:24,r:2+Math.random()*2,color})}
+function jumpDino(){
+ if(!gameCanvas)return;if(!gameRunning){startDinoGame();return}
+ if(gamePlayerY===0){gameVelocity=-13.2;gameDoubleJump=true}
+ else if(gameDoubleJump&&gamePlayerY<-5){gameVelocity=-10.5;gameDoubleJump=false;burst(112,gameCanvas.height-70,'#a9f4e8')}
+}
 function startDinoGame(){
  if(!gameCanvas)initDinoCanvas();if(!gameCanvas)return;
- gameRunning=true;gameScore=0;gamePlayerY=0;gameVelocity=0;gameObstacles=[];gameLast=0;
- const msg=document.getElementById('dinoMessage');if(msg)msg.textContent='بازی شروع شد؛ از موانع عبور کن!';
- const b=document.getElementById('dinoStart');if(b)b.textContent='شروع دوباره';
+ gameRunning=true;gameScore=0;gameDistance=0;gameSpeed=5.2;gamePlayerY=0;gameVelocity=0;gameObstacles=[];gameCoins=[];gameParticles=[];gameShield=0;gameDoubleJump=false;gameLast=0;gameLastCoin=0;
+ const msg=document.getElementById('dinoMessage');if(msg)msg.textContent='حرکت شروع شد؛ ستاره‌ها را جمع کن و از موانع بپر!';
+ const b=document.getElementById('dinoStart');if(b)b.textContent='شروع دوباره';const coins=document.getElementById('dinoCoins');if(coins){coins.textContent='۰';coins.dataset.count='0'}
  cancelAnimationFrame(gameFrame);gameFrame=requestAnimationFrame(dinoLoop);
 }
 function dinoLoop(ts){
  if(!gameRunning||!gameCtx)return;
- const dt=Math.min(32,ts-(gameLast||ts));gameLast=ts;
- gameScore+=dt*.018;gameVelocity+=.65*(dt/16);gamePlayerY=Math.min(0,gamePlayerY+gameVelocity*(dt/16));if(gamePlayerY===0)gameVelocity=0;
- if(Math.random()<.018*(dt/16))gameObstacles.push({x:650,w:14+Math.random()*12,h:22+Math.random()*27});
- gameObstacles.forEach(o=>o.x-=5.2*(dt/16));gameObstacles=gameObstacles.filter(o=>o.x>-40);
- const player={x:75,y:145+gamePlayerY,w:34,h:35};
- const hit=gameObstacles.some(o=>player.x+player.w-5>o.x&&player.x+7<o.x+o.w&&player.y+player.h>180-o.h);
- if(hit){gameRunning=false;const score=Math.floor(gameScore);if(score>gameBest){gameBest=score;localStorage.setItem('nazdik-dino-best',String(score))}submitDinoScore(score);
- const m=document.getElementById('dinoMessage');if(m)m.textContent='پایان بازی! امتیاز '+score.toLocaleString('fa-IR')+' · رکورد '+gameBest.toLocaleString('fa-IR');const b=document.getElementById('dinoBest');if(b)b.textContent=gameBest.toLocaleString('fa-IR');const s=document.getElementById('dinoStart');if(s)s.textContent='تلاش دوباره';drawDinoScene();return;}
- drawDinoScene();const s=document.getElementById('dinoScore');if(s)s.textContent=Math.floor(gameScore).toLocaleString('fa-IR');gameFrame=requestAnimationFrame(dinoLoop);
+ const dt=Math.min(32,ts-(gameLast||ts));gameLast=ts;const step=dt/16;
+ gameDistance+=gameSpeed*step;gameScore+=dt*.022;gameSpeed=Math.min(10.5,5.2+gameScore/170);
+ gameVelocity+=.62*step;gamePlayerY=Math.min(0,gamePlayerY+gameVelocity*step);if(gamePlayerY===0){gameVelocity=0;gameDoubleJump=false}
+ gameClouds.forEach((c,i)=>{c.x-=(.25+i*.12)*step;if(c.x<-60)c.x=gameCanvas.width+45});
+ if(Math.random()<(.014+gameSpeed*.0008)*step)gameObstacles.push({x:gameCanvas.width+20,w:20+Math.random()*17,h:28+Math.random()*36});
+ if(Math.random()<.018*step&&ts-gameLastCoin>650){gameCoins.push({x:gameCanvas.width+20,y:145+Math.random()*48});gameLastCoin=ts}
+ gameObstacles.forEach(o=>o.x-=gameSpeed*step);gameObstacles=gameObstacles.filter(o=>o.x>-50);
+ gameCoins.forEach(c=>c.x-=gameSpeed*step);gameCoins=gameCoins.filter(c=>c.x>-25);
+ gameParticles.forEach(p=>{p.x+=p.vx*step;p.y+=p.vy*step;p.life-=step});gameParticles=gameParticles.filter(p=>p.life>0);
+ const player={x:92,y:gameCanvas.height-54+gamePlayerY,w:42,h:42};
+ gameCoins=gameCoins.filter(c=>{const got=Math.hypot(c.x-(player.x+21),c.y-(player.y+20))<31;if(got){gameScore+=18;const coinNode=document.getElementById('dinoCoins');if(coinNode)coinNode.textContent=(Number(coinNode.dataset.count||0)+1).toLocaleString('fa-IR');burst(c.x,c.y,'#ffe08a')}return !got});
+ const hit=gameObstacles.find(o=>player.x+player.w-7>o.x&&player.x+7<o.x+o.w&&player.y+player.h-5>gameCanvas.height-54-o.h);
+ if(hit){if(gameShield){gameShield=0;gameObstacles=gameObstacles.filter(o=>o!==hit);burst(player.x+20,player.y+20,'#9af0e4')}else{gameRunning=false;const score=Math.floor(gameScore);if(score>gameBest){gameBest=score;localStorage.setItem('nazdik-dino-best',String(score))}submitDinoScore(score);
+ const m=document.getElementById('dinoMessage');if(m)m.textContent='بازی تمام شد · امتیاز '+score.toLocaleString('fa-IR')+' · رکورد '+gameBest.toLocaleString('fa-IR');const b=document.getElementById('dinoBest');if(b)b.textContent=gameBest.toLocaleString('fa-IR');const s=document.getElementById('dinoStart');if(s)s.textContent='تلاش دوباره';drawDinoScene();return}}
+ if(gameScore>0&&Math.floor(gameScore)%125===0&&gameScore%125<1)gameShield=1;
+ drawDinoScene();
+ const scoreNode=document.getElementById('dinoScore');if(scoreNode)scoreNode.textContent=Math.floor(gameScore).toLocaleString('fa-IR');
+ const level=document.getElementById('dinoLevel');if(level)level.textContent='مرحله '+(1+Math.floor(gameScore/100)).toLocaleString('fa-IR');
+ const shield=document.getElementById('dinoShield');if(shield)shield.textContent='سپر: '+(gameShield?'فعال':'خاموش');
+ const speed=document.getElementById('dinoSpeed');if(speed)speed.textContent='سرعت: '+(gameSpeed>8?'زیاد':gameSpeed>6?'متوسط':'عادی');
+ gameFrame=requestAnimationFrame(dinoLoop);
 }
 function emojiPicker(){
  const composer=document.querySelector('.composer');if(!composer||document.getElementById('emojiTray'))return;
