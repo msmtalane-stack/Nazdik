@@ -1,0 +1,43 @@
+/* NAZDIK — luminous, colorful social-app theme */
+:root{color-scheme:light!important;--ink:#29334b;--muted:#758198;--line:rgba(120,126,160,.16);--card:rgba(255,255,255,.82);--pink:#d95f91;--pink2:#fff0f6;--teal:#279d91;--shadow:0 14px 36px rgba(83,83,130,.09)}
+html,body{min-height:100%!important;background:#f4f2fb!important;color:#29334b!important}
+html body{background-image:radial-gradient(ellipse 75% 42% at 8% 0%,rgba(255,190,216,.7),transparent 72%),radial-gradient(ellipse 65% 45% at 100% 20%,rgba(195,204,255,.65),transparent 70%),radial-gradient(ellipse 85% 50% at 55% 100%,rgba(183,235,222,.62),transparent 70%),linear-gradient(145deg,#fff8fb 0%,#f2f1ff 48%,#effaf7 100%)!important;background-attachment:fixed!important}
+body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(3px)}
+body:before{width:280px;height:280px;top:15%;right:-170px;background:radial-gradient(circle,rgba(239,126,174,.18),transparent 70%)}
+body:after{width:320px;height:320px;bottom:2%;left:-190px;background:radial-gradient(circle,rgba(90,190,174,.17),transparent 70%)}
+.shell{position:relative;z-index:1;isolation:isolate;max-width:820px!important;min-height:100dvh;background:rgba(255,255,255,.43)!important;border-inline:1px solid rgba(255,255,255,.72)!important;box-shadow:0 18px 70px rgba(87,86,139,.1)!important;backdrop-filter:blur(20px)}
+.topbar{background:rgba(255,255,255,.78)!important;border-bottom:1px solid rgba(130,130,170,.13)!important;backdrop-filter:blur(22px)!important}
+.main,#app{background:transparent!important;color:#29334b!important}
+.promo-ticker{background:linear-gradient(90deg,rgba(255,222,235,.88),rgba(231,226,255,.9),rgba(218,246,238,.9))!important;border:1px solid rgba(255,255,255,.8)!important;color:#665878!important}
+.brand-script{color:#c84f83!important}.brand small,.tiny,.muted,.section-title,.field label,.hero p{color:#748098!important}
+.status,.brand-msm{background:linear-gradient(120deg,#fce7f0,#e9e9ff)!important;color:#76547c!important;border:1px solid rgba(211,174,211,.25)!important}
+.hero,.home-hero,.discover-head,.guide-hero,.entertainment-hero{color:#30334e!important;background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.85),transparent 25%),radial-gradient(circle at 10% 100%,rgba(91,195,174,.18),transparent 34%),linear-gradient(125deg,#f8dce9 0%,#e8e4fb 52%,#d9f1e9 100%)!important;border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 20px 48px rgba(109,91,143,.12)!important}
+.hero h1,.hero h2,.home-hero h1,.discover-head h2,.guide-hero h2{color:#30334e!important}.hero p,.home-hero p,.guide-hero p{color:#626d86!important}
+.eyebrow,.home-hero .eyebrow{background:rgba(255,255,255,.72)!important;color:#a14d79!important;border:1px solid rgba(255,255,255,.85)!important}
+.card,.feature-card,.profile-card,.chat-row,.settings-item,.settings-account,.settings-toggle,.auth-panel,.stat,.rules-card,.match-preferences,.connection-tools,.guide-section,.game-card,.leaderboard-list .leader-row,.leader-row,.guide-card{background:linear-gradient(145deg,rgba(255,255,255,.91),rgba(248,247,255,.86))!important;color:#303950!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 12px 30px rgba(83,83,130,.075)!important}
+.card b,.profile-card b,.settings-item b,.settings-toggle b,.feature-card b,.chat-row b,.auth-panel h2,.guide-section h3,.guide-card b,.match-heading b{color:#303950!important}
+.card p,.card small,.feature-card small,.settings-item small,.settings-toggle small,.match-note,.match-heading small,.connection-tools-head small{color:#748098!important}
+.feature-icon,.settings-icon,.avatar,.match-icon{background:linear-gradient(140deg,#ffe4ef,#ece6ff,#ddf5ed)!important;color:#a64e7b!important}
+input,select,textarea,.field input,.field select,.field textarea,.row input{background:rgba(255,255,255,.88)!important;color:#303950!important;border:1px solid rgba(142,145,180,.24)!important;box-shadow:inset 0 1px 2px rgba(67,74,112,.025)!important}
+input::placeholder,textarea::placeholder{color:#9aa2b4!important}
+input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#d77ca5!important;box-shadow:0 0 0 4px rgba(215,124,165,.13)!important}
+button:not(.secondary):not(.ghost):not(.danger){background:linear-gradient(115deg,#d95f91,#9278d2)!important;color:#fff!important;box-shadow:0 8px 20px rgba(180,103,158,.2)!important}
+button.secondary,.chat-tools button,.attach-button,.connection-actions button,.guide-card button{background:linear-gradient(120deg,#e1f5ef,#e9e8ff)!important;color:#347e78!important;border:1px solid rgba(137,201,187,.25)!important}
+button.ghost{background:rgba(255,255,255,.76)!important;color:#59627a!important;border:1px solid rgba(143,145,180,.2)!important}
+button.danger{background:#fff0f0!important;color:#b74e60!important}
+.bottom-nav{background:rgba(255,255,255,.86)!important;border-color:rgba(130,130,170,.15)!important;backdrop-filter:blur(24px)!important;box-shadow:0 -10px 30px rgba(83,83,130,.1)!important}
+.bottom-nav button,.bottom-nav button small{background:transparent!important;color:#758098!important}.bottom-nav button.active{background:linear-gradient(135deg,#ffe8f1,#eeebff)!important;color:#a64f7e!important;outline:1px solid rgba(211,143,180,.28)!important}
+.chat-topbar,.chat-compose-area,.composer{background:rgba(255,255,255,.9)!important;color:#303950!important;border-color:rgba(143,145,180,.18)!important;box-shadow:0 10px 26px rgba(83,83,130,.08)!important}
+.chatbox{background-color:#f8f7fd!important;background-image:radial-gradient(rgba(139,126,177,.15) .8px,transparent .8px)!important;background-size:18px 18px!important;border-color:rgba(143,145,180,.2)!important}
+.chatbox .message,.message:not(.mine){background:rgba(255,255,255,.96)!important;color:#303950!important;border-color:rgba(143,145,180,.16)!important}
+.chatbox .message.mine,.message.mine{background:linear-gradient(130deg,#fbe2ed,#e9e5fb)!important;color:#493b5c!important;border-color:rgba(212,158,190,.25)!important}
+.message-time{color:#9299aa!important}.message.mine .message-time{color:#98738c!important}
+.chat-more-menu{background:#fff!important;border-color:#e8e2ef!important;box-shadow:0 14px 35px rgba(83,83,130,.16)!important}.chat-more-menu button{color:#4a5269!important}
+.notice,.adult-notice,.home-terms{background:linear-gradient(110deg,#fff8e9,#fff0f5)!important;color:#80613e!important;border-color:rgba(235,204,157,.45)!important}
+.empty{background:rgba(255,255,255,.62)!important;color:#7b8498!important;border-color:rgba(153,154,187,.3)!important}
+.pill,.distance-chip,.settings-chip,.shared-interest-chip,.match-score-chip{background:linear-gradient(110deg,#e0f5ee,#eeeaff)!important;color:#387e76!important}
+.tarot-result,.tarot-back,.game-scorebar,.daily-picks-intro,.birthday-result{background:linear-gradient(145deg,#fff8ed,#f0ebff)!important;color:#554b70!important;border-color:rgba(218,205,225,.7)!important}
+.tarot-result b,.tarot-result strong{color:#725078!important}.tarot-result p,.daily-picks-intro small{color:#737b90!important}
+.date-card{background:linear-gradient(145deg,#fff,#f6f3ff)!important;color:#303950!important;border-color:rgba(255,255,255,.95)!important;box-shadow:0 8px 22px rgba(83,83,130,.07)!important}.date-card small{color:#748098!important}
+#dinoCanvas{background:linear-gradient(135deg,#f4f0ff,#e7f8f2)!important;border-color:#e5e0f1!important}
+@media(prefers-reduced-motion:no-preference){.card,.profile-card,.feature-card,.bottom-nav button{transition:transform .22s ease,background .22s ease,box-shadow .22s ease}.card:active,.profile-card:active{transform:translateY(-2px)}}
