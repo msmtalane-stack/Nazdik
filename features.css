@@ -1,0 +1,34 @@
+/* NAZDIK relationship-quality redesign */
+body{background:radial-gradient(ellipse at 92% 0%,#ffe8f0 0,transparent 34%),radial-gradient(ellipse at 0% 40%,#e6faf7 0,transparent 32%),linear-gradient(145deg,#f8faff,#f5f7ff)!important}
+.shell{background:rgba(255,255,255,.82)!important;backdrop-filter:blur(18px)}
+.bottom-nav{gap:3px!important;flex-wrap:wrap}
+.bottom-nav button[data-feature="guides"]{background:#e8f7f2!important;color:#197f72}
+.bottom-nav button[data-feature="guides"] small{color:#197f72}
+.bottom-nav button[data-feature="guides"].active{outline:2px solid #197f72;outline-offset:-2px}
+.match-preferences,.connection-tools,.guide-section{border:1px solid #e6eaf2;background:linear-gradient(145deg,#fff,#f8fbff);border-radius:22px;box-shadow:0 12px 30px rgba(48,57,85,.06);padding:16px;margin:12px 0}
+.match-heading{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.match-heading>div{display:grid;gap:4px}
+.match-heading small,.connection-tools-head small{font-size:11px;color:#7a879b;line-height:1.8}
+.match-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:linear-gradient(140deg,#e5f7f2,#f4eaff);color:#278b7d;font-size:21px}
+.match-save{width:100%;margin-top:10px;padding:13px 15px;border:0;border-radius:15px;background:linear-gradient(110deg,#df6395,#56b9aa);color:#fff;font-weight:700;box-shadow:0 8px 20px #de7ca52b}
+.match-note{font-size:10px;line-height:1.9;color:#8490a2;margin:10px 0 0}
+.connection-tools{padding:12px 14px}
+.connection-tools-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.connection-actions{display:flex;gap:8px;margin-top:10px}
+.connection-actions button,.birthday-panel button,.guide-card button{flex:1;background:#edf7f4!important;color:#287f73!important;box-shadow:none!important;border:1px solid #dcefe9;padding:10px;border-radius:13px;font-size:11px}
+.birthday-panel{padding-top:10px;font-size:12px;color:#657287}
+.birthday-panel .field{min-width:0}
+.birthday-panel .grid2{gap:6px}
+.birthday-panel input,.birthday-panel select{min-width:0;padding:9px}
+.birthday-result{margin-top:9px;padding:10px;border-radius:13px;background:#f4f1ff;color:#5e568e;font-size:12px}
+.birthday-result small{font-size:10px;line-height:1.8;color:#7c7898}
+.guide-hero{padding:23px 19px;border-radius:24px;background:linear-gradient(125deg,#ffe4ee,#e5f8f4 55%,#efedff);border:1px solid white;box-shadow:0 14px 36px #4c587012}
+.guide-hero h2{font-size:24px;margin:13px 0 5px}
+.guide-hero p{font-size:13px;line-height:2;color:#64718a}
+.guide-section h3{margin:0 0 12px;font-size:16px}
+.date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.date-card{display:flex;flex-direction:column;gap:5px;text-decoration:none;color:#27344b;padding:13px;border:1px solid #e7ebf2;border-radius:17px;background:#fff;min-height:130px}
+.date-card>span{font-size:22px}.date-card b{font-size:13px}.date-card small{font-size:10px;color:#7a879b;line-height:1.8}.date-card em{font-size:10px;color:#248a7d;font-style:normal;margin-top:auto}
+.guide-card{padding:13px;border-radius:16px;background:#fff;border:1px solid #e9edf4;margin:8px 0}
+.guide-card b{font-size:13px}.guide-card p{font-size:12px;line-height:2;color:#68758a;margin:5px 0}
+@media(max-width:420px){.bottom-nav{padding-inline:3px}.bottom-nav button{min-width:0;flex:1;padding:7px 2px}.bottom-nav small{font-size:8px}.date-grid{gap:7px}.date-card{padding:10px}}
