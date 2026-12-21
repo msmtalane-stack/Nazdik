@@ -112,3 +112,32 @@ body{background:radial-gradient(ellipse at 92% 0%,#ffe8f0 0,transparent 34%),rad
 .tarot-result{animation:tarotReveal .55s cubic-bezier(.2,.8,.2,1) both;transform-origin:center bottom}.tarot-result:nth-child(2){animation-delay:.12s}.tarot-result:nth-child(3){animation-delay:.24s}
 @keyframes tarotReveal{from{opacity:0;transform:translateY(18px) rotateY(65deg) scale(.92)}to{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
 @media(max-width:420px){.bottom-nav button{flex-basis:48px;min-width:48px}.chatbox{max-height:55vh}.wallpaper-options{gap:5px}.wallpaper-options button{font-size:10px}}
+
+/* NAZDIK premium atmosphere + arcade game evolution */
+:root{--ink:#253149;--muted:#75839a;--line:#e6e9f1;--pink:#d95f91;--teal:#39a99e;--violet:#8170c9;--gold:#d9a85d;--shadow:0 18px 48px rgba(37,49,73,.09)}
+body{background:radial-gradient(ellipse at 12% 8%,rgba(190,229,224,.65),transparent 30%),radial-gradient(ellipse at 92% 10%,rgba(249,211,225,.78),transparent 32%),radial-gradient(ellipse at 55% 100%,rgba(220,215,247,.48),transparent 38%),linear-gradient(145deg,#f7fafc 0%,#f8f6fb 48%,#f5faf9 100%)!important;background-attachment:fixed!important}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.24;background-image:radial-gradient(rgba(99,112,144,.17) .65px,transparent .65px);background-size:22px 22px}
+.shell{background:rgba(255,255,255,.78)!important;box-shadow:0 24px 80px rgba(43,54,82,.08);border-color:rgba(255,255,255,.85)!important}
+.topbar{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(24px);border-color:rgba(224,229,239,.75)!important}
+.brand-script{background:linear-gradient(110deg,#b34e7c,#7667b7 55%,#318f87);background-clip:text;-webkit-background-clip:text;color:transparent!important}
+.hero,.home-hero,.guide-hero{box-shadow:0 20px 50px rgba(60,70,100,.10)!important}
+.card,.guide-section{box-shadow:0 12px 34px rgba(39,51,78,.065)!important}
+.bottom-nav{background:rgba(255,255,255,.82)!important;backdrop-filter:blur(26px)!important;border-color:rgba(222,227,239,.8)!important}
+.entertainment-hero{position:relative;overflow:hidden;background:linear-gradient(122deg,#27395c 0%,#61517f 48%,#b86e8b 100%)!important;color:#fff!important;border:1px solid rgba(255,255,255,.65)!important;min-height:180px}
+.entertainment-hero:after{content:"✦";position:absolute;left:22px;bottom:-48px;font-size:180px;color:rgba(255,255,255,.10);pointer-events:none}
+.entertainment-hero .eyebrow{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)}
+.entertainment-hero h2,.entertainment-hero p{color:#fff!important;position:relative;z-index:1}
+.game-card{background:linear-gradient(155deg,#fff 0%,#f7f5ff 54%,#f1faf8 100%)!important;border:1px solid rgba(225,226,240,.9)!important}
+.game-scorebar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:linear-gradient(110deg,#eff4fa,#f3effa)!important;border:1px solid #e8eaf2}
+.game-scorebar span{text-align:center;font-size:10px}.game-scorebar b{display:block;font-size:16px!important;color:#374565!important;margin-top:3px}
+.game-level-row{display:flex;justify-content:space-between;gap:6px;margin:9px 1px 5px;color:#7a7896;font-size:10px;font-weight:700}
+#dinoCanvas{width:100%;height:auto;aspect-ratio:12/5;object-fit:cover;border:1px solid rgba(255,255,255,.85)!important;border-radius:20px!important;box-shadow:0 12px 28px rgba(35,47,75,.16);touch-action:manipulation}
+.game-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.game-controls button{margin:0}
+.game-help{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:11px 0;color:#7b8498;font-size:9px}
+.game-help span{padding:6px 8px;border-radius:20px;background:#f1f3f9}
+.game-message{padding:10px;border-radius:13px;background:linear-gradient(110deg,#f4effb,#edf8f5);color:#5d6680!important;line-height:1.8}
+.tarot-card{background:linear-gradient(150deg,#fffaf3,#f7f2ff 58%,#fff4f6)!important;border-color:#eee3e8!important}
+.tarot-back{background:radial-gradient(circle at 30% 25%,#8574b4,#463b69 72%)!important;border:2px solid #e4c995!important;box-shadow:0 12px 24px rgba(67,52,98,.2)!important}
+.tarot-result{background:linear-gradient(155deg,#fffdf6,#f2edff)!important;border-color:#e9dfc8!important}
+.leaderboard-card{background:linear-gradient(145deg,#fff,#f5f8ff)!important}
+@media(max-width:420px){.game-level-row{font-size:9px}.game-help{gap:4px}.game-help span{font-size:8px;padding:5px 6px}.entertainment-hero{min-height:165px}}
