@@ -78,6 +78,10 @@ document.addEventListener('click',async e=>{
  if(action==='toggleDaily'){showAllDaily=!showAllDaily;dailyPicks();return}
  if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
  if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=prompts[Math.floor(Math.random()*prompts.length)];input.focus()}return}
+ if(action==='chatTab'){const root=document.getElementById('chatConnectionTools');if(!root)return;root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('selected',b===t));root.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==t.dataset.tab));return}
+ if(action==='chatTheme'){const box=document.getElementById('chatMessages');if(!box)return;localStorage.setItem('nazdik-chat-wallpaper',t.dataset.theme);applyChatTheme();return}
+ if(action==='duoPrompt'){const q=document.getElementById('duoQuestion');if(q)q.textContent=prompts[Math.floor(Math.random()*prompts.length)];return}
+ if(action==='duoSend'){const q=document.getElementById('duoQuestion'),input=document.getElementById('messageText');if(q&&input){input.value='✦ سؤال برای شناخت بیشتر: '+q.textContent;input.focus()}return}
  if(action==='birthday'){document.getElementById('birthdayPanel')?.classList.toggle('hidden');return}
  if(action==='calcBirthday'){birthdayCalc();return}
  if(action==='newGuidePrompt'){const p=document.getElementById('guidePrompt');if(p)p.textContent='«'+prompts[Math.floor(Math.random()*prompts.length)]+'»';return}
@@ -154,8 +158,11 @@ function drawTarot(){
 }
 function downloadTarot(){
  if(!currentTarot){notice('ابتدا یک فال سه‌کارتی بگیر.');return}
- const body='NAZDIK | فال تاروت سرگرمی\n'+currentTarot.date+'\n\n'+currentTarot.cards.map((x,i)=>['گذشته','اکنون','پیشنهاد برای آینده'][i]+' — '+x[0]+'\n'+x[1]+'\n'+x[2]).join('\n\n')+'\n\nاین محتوا صرفاً سرگرمی و تأمل شخصی است؛ پیش‌بینی قطعی یا مبنای تصمیم مهم نیست.';
- const blob=new Blob(['\ufeff'+body],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nazdik-tarot-'+Date.now()+'.txt';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ const positions=['گذشته','اکنون','پیشنهاد برای آینده'];
+ const cards=currentTarot.cards.map((x,i)=>'<article><small>'+positions[i]+'</small><h2>'+esc(x[0])+'</h2><b>'+esc(x[1])+'</b><p>'+esc(x[2])+'</p></article>').join('');
+ const doc='<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>گزارش تاروت نزدیک</title><style>body{font-family:Tahoma,Arial;max-width:760px;margin:35px auto;padding:20px;color:#29243c;background:#faf8ff;line-height:2}header{text-align:center;padding:25px;border-radius:22px;background:linear-gradient(120deg,#eee4ff,#ffe8ef)}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}article{padding:18px;border:1px solid #e6d9bc;border-radius:18px;background:#fff;break-inside:avoid}small{color:#9675a9}h2{color:#584477}footer{font-size:12px;color:#777;border-top:1px solid #ddd;padding-top:12px}@media(max-width:600px){.cards{grid-template-columns:1fr}}@media print{body{background:#fff;margin:0}.no-print{display:none}}</style><header><h1>NAZDIK · گزارش تاروت</h1><p>'+esc(currentTarot.date)+'</p></header><main class="cards">'+cards+'</main><footer>این گزارش صرفاً سرگرمی و تأمل شخصی است؛ پیش‌بینی قطعی نیست و مبنای تصمیم‌های عاطفی، مالی یا پزشکی قرار نمی‌گیرد.</footer><p class="no-print">برای ذخیره PDF از گزینه چاپ مرورگر استفاده کنید.</p></html>';
+ const w=window.open('','_blank');if(!w){notice('مرورگر بازشدن پنجره گزارش را مسدود کرد. اجازه بازشدن پنجره را فعال کن.');return}
+ w.document.open();w.document.write(doc);w.document.close();setTimeout(()=>w.print(),500);
 }
 async function loadDinoLeaderboard(){
  const box=document.getElementById('dinoLeaderboard');if(!box)return;
@@ -208,12 +215,18 @@ function emojiPicker(){
  composer.insertAdjacentElement('afterend',tray);
  const b=document.createElement('button');b.type='button';b.className='emoji-toggle';b.dataset.feature='toggleEmoji';b.textContent='☺';b.title='انتخاب ایموجی';composer.insertBefore(b,composer.querySelector('#messageText'));
 }
-function chatTools(){
- if(!document.querySelector('.chat-topbar')||document.getElementById('chatConnectionTools'))return;
- const box=document.querySelector('.chatbox');if(!box)return;
- box.insertAdjacentHTML('beforebegin','<section class="connection-tools" id="chatConnectionTools"><div class="connection-tools-head"><b>گفت‌وگوی باکیفیت‌تر</b><small>برای شناخت بهتر، نه عجله در قضاوت</small></div><div class="connection-actions"><button type="button" data-feature="prompt">✦ سؤال پیشنهادی</button><button type="button" data-feature="birthday">🎂 بازی ماه تولد</button></div><div id="birthdayPanel" class="birthday-panel hidden"><p>ماه و روز تولد هر دو نفر را وارد کنید؛ نتیجه فقط یک سرگرمی است.</p><div class="grid2"><div class="field"><label>تولد شما</label><div class="grid2"><select id="bdM1">'+selectOptions(Array.from({length:12},(_,i)=>[String(i+1),['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][i]]),'1')+'</select><input id="bdD1" type="number" min="1" max="31" placeholder="روز"></div></div><div class="field"><label>تولد طرف مقابل</label><div class="grid2"><select id="bdM2">'+selectOptions(Array.from({length:12},(_,i)=>[String(i+1),['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][i]]),'1')+'</select><input id="bdD2" type="number" min="1" max="31" placeholder="روز"></div></div></div><button type="button" data-feature="calcBirthday">دیدن نتیجه سرگرمی</button><div id="birthdayResult" class="birthday-result" aria-live="polite"></div></div></section>');
- emojiPicker();
+function applyChatTheme(){
+ const box=document.getElementById('chatMessages');if(!box)return;
+ box.dataset.wallpaper=localStorage.getItem('nazdik-chat-wallpaper')||'aurora';
 }
+function chatTools(){
+ if(!document.querySelector('.chat-topbar')||document.getElementById('chatConnectionTools')){applyChatTheme();return}
+ const box=document.querySelector('.chatbox');if(!box)return;
+ box.insertAdjacentHTML('beforebegin','<section class="connection-tools" id="chatConnectionTools"><div class="chat-subtabs" role="tablist"><button type="button" class="selected" data-feature="chatTab" data-tab="talk">گفت‌وگو</button><button type="button" data-feature="chatTab" data-tab="discover">شناخت بیشتر</button><button type="button" data-feature="chatTab" data-tab="look">پس‌زمینه</button></div><div class="chat-tab-panel" data-panel="talk"><div class="connection-tools-head"><b>گفت‌وگوی بهتر</b><small>موضوع‌های تازه برای شروع طبیعی</small></div><div class="connection-actions"><button type="button" data-feature="prompt">✦ سؤال پیشنهادی</button><button type="button" data-feature="birthday">🎂 بازی ماه تولد</button></div><div id="birthdayPanel" class="birthday-panel hidden"><p>ماه و روز تولد هر دو نفر را وارد کنید؛ نتیجه فقط سرگرمی است.</p><div class="grid2"><div class="field"><label>تولد شما</label><div class="grid2"><select id="bdM1">'+selectOptions(Array.from({length:12},(_,i)=>[String(i+1),['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][i]]),'1')+'</select><input id="bdD1" type="number" min="1" max="31" placeholder="روز"></div></div><div class="field"><label>تولد طرف مقابل</label><div class="grid2"><select id="bdM2">'+selectOptions(Array.from({length:12},(_,i)=>[String(i+1),['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][i]]),'1')+'</select><input id="bdD2" type="number" min="1" max="31" placeholder="روز"></div></div></div><button type="button" data-feature="calcBirthday">دیدن نتیجه سرگرمی</button><div id="birthdayResult" class="birthday-result" aria-live="polite"></div></div></div><div class="chat-tab-panel hidden" data-panel="discover"><div class="connection-tools-head"><b>چالش شناخت دونفره</b><small>یک سؤال انتخاب کن؛ پاسخ را خودت برای طرف مقابل بفرست.</small></div><div class="duo-question" id="duoQuestion">اگر می‌توانستی یک تجربه تازه را با یک نفر انجام بدهی، چه چیزی انتخاب می‌کردی؟</div><div class="connection-actions"><button type="button" data-feature="duoPrompt">سؤال بعدی</button><button type="button" data-feature="duoSend">قرار دادن در کادر پیام</button></div></div><div class="chat-tab-panel hidden" data-panel="look"><div class="connection-tools-head"><b>ظاهر گفت‌وگو</b><small>پس‌زمینه دلخواهت را انتخاب کن؛ فقط روی همین دستگاه ذخیره می‌شود.</small></div><div class="wallpaper-options"><button type="button" data-feature="chatTheme" data-theme="aurora">شفق</button><button type="button" data-feature="chatTheme" data-theme="paper">کاغذی</button><button type="button" data-feature="chatTheme" data-theme="midnight">شب</button><button type="button" data-feature="chatTheme" data-theme="blossom">شکوفه</button></div></div></section>');
+ applyChatTheme();emojiPicker();
+}
+function enhance(){injectDiscover();chatTools();applyChatTheme()}
+
 function dinoKeyHandler(e){if(e.code==='Space'&&document.getElementById('dinoCanvas')){e.preventDefault();jumpDino()}if(e.key==='Enter'&&!e.shiftKey&&e.target?.id==='messageText'){e.preventDefault();document.querySelector('[data-action="sendMessage"]')?.click()}}
 
 if(nav)nav.addEventListener('click',e=>{if(e.target.closest('[data-page]'))nav.querySelector('[data-feature="guides"]')?.classList.remove('active')});
@@ -224,5 +237,5 @@ if(nav&&!nav.querySelector('[data-feature="entertainment"]')){
  const b=document.createElement('button');b.type='button';b.dataset.feature='entertainment';b.innerHTML='✧<small>سرگرمی</small>';nav.appendChild(b);
 }
 document.addEventListener('keydown',dinoKeyHandler);
-if(app){new MutationObserver(enhance).observe(app,{childList:true,subtree:true});enhance()}
+if(app){new MutationObserver(()=>enhance()).observe(app,{childList:true,subtree:true});enhance()}
 })();
