@@ -261,7 +261,7 @@ async function route(request, env, url) {
     const stamp=now();
     await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,bio,visibility,latitude,longitude,updated_at)
       VALUES(?,?,?,?,?,'public',?,?,?) ON CONFLICT(user_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,updated_at=excluded.updated_at`)
-      .bind(user.id,user.age,user.gender==='other'?'دیگر':user.gender,user.city,user.bio||'',Math.round(lat*100)/100,Math.round(lon*100)/100,stamp).run();
+      .bind(user.id,user.age,user.gender==='other'?'دیگر':user.gender,user.city,user.bio||'',Math.round(lat*1000)/1000,Math.round(lon*1000)/1000,stamp).run();
     return json({ok:true,enabled:true},200,H);
   }
 
