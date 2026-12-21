@@ -140,8 +140,9 @@ function entertainmentPage(){
  app.innerHTML='<section class="guide-hero entertainment-hero"><span class="eyebrow">NAZDIK · PLAY & DISCOVER</span><h2>باشگاه نزدیک</h2><p>برای لحظه‌های سرگرم‌کننده بین آشنایی‌ها؛ بازی، فال نمادین و تجربه‌های کوچک.</p></section>'+
  '<section class="guide-section tarot-card"><div class="fun-head"><span>✧</span><div><h3>فال تاروت سرگرمی</h3><small>یک برداشت نمادین برای فکرکردن و گفت‌وگو؛ نه پیش‌بینی آینده.</small></div></div><div class="tarot-stage" id="tarotStage"><div class="tarot-back">✦<small>NAZDIK</small></div><div class="tarot-back">☾<small>NAZDIK</small></div><div class="tarot-back">♡<small>NAZDIK</small></div></div><div class="actions"><button type="button" data-feature="tarotDraw">گرفتن فال سه‌کارتی</button><button type="button" class="secondary" data-feature="tarotDownload" id="tarotDownload" disabled>دریافت فایل فال</button></div><p class="tiny" id="tarotDisclaimer">فال صرفاً محتوای سرگرمی است و مبنای تصمیم عاطفی، مالی یا پزشکی نیست.</p></section>'+
  '<section class="guide-section game-card"><div class="fun-head"><span>🏃</span><div><h3>بازی فرار نزدیک</h3><small>از موانع بپر، رکورد بزن و رکوردت را نگه دار.</small></div></div><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>رکورد <b id="dinoBest">'+gameBest.toLocaleString("fa-IR")+'</b></span></div><canvas id="dinoCanvas" width="640" height="220" aria-label="بازی پرش از موانع"></canvas><div class="actions"><button type="button" data-feature="gameStart" id="dinoStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameJump">پرش</button></div><small class="tiny">برای پرش روی بازی بزن یا Space را فشار بده؛ روی موبایل هم لمس کار می‌کند.</small><p class="game-message" id="dinoMessage">آماده‌ای؟ رکورد شخصی‌ات را ثبت کن.</p></section>'+
+ '<section class="guide-section leaderboard-card"><h3>🏆 رکوردهای برتر نزدیک</h3><div id="dinoLeaderboard" class="leaderboard-list"><small>برای دیدن رتبه‌بندی، وارد حساب واقعی شو.</small></div></section>'+
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
- initDinoCanvas();
+ initDinoCanvas();loadDinoLeaderboard();
 }
 function drawTarot(){
  const chosen=[];while(chosen.length<3){const x=tarotCards[Math.floor(Math.random()*tarotCards.length)];if(!chosen.includes(x))chosen.push(x)}
@@ -155,6 +156,16 @@ function downloadTarot(){
  if(!currentTarot){notice('ابتدا یک فال سه‌کارتی بگیر.');return}
  const body='NAZDIK | فال تاروت سرگرمی\n'+currentTarot.date+'\n\n'+currentTarot.cards.map((x,i)=>['گذشته','اکنون','پیشنهاد برای آینده'][i]+' — '+x[0]+'\n'+x[1]+'\n'+x[2]).join('\n\n')+'\n\nاین محتوا صرفاً سرگرمی و تأمل شخصی است؛ پیش‌بینی قطعی یا مبنای تصمیم مهم نیست.';
  const blob=new Blob(['\ufeff'+body],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nazdik-tarot-'+Date.now()+'.txt';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+async function loadDinoLeaderboard(){
+ const box=document.getElementById('dinoLeaderboard');if(!box)return;
+ const s=readSession();if(!s.token||s.demo===true||s.token==='nazdik-local-demo'){box.innerHTML='<small>رکورد شخصی روی همین دستگاه ذخیره می‌شود؛ جدول سراسری پس از ورود واقعی فعال است.</small>';return}
+ try{const d=await request('/api/games/dino/leaderboard');box.innerHTML=(d.leaderboard||[]).length?d.leaderboard.map((x,i)=>'<div class="leader-row"><span>'+(i+1).toLocaleString('fa-IR')+'</span><b>'+esc(x.name)+'</b><strong>'+Number(x.high_score).toLocaleString('fa-IR')+'</strong></div>').join(''):'<small>هنوز رکوردی ثبت نشده؛ اولین نفر باش!</small>'}
+ catch(e){box.innerHTML='<small>دریافت جدول رکوردها ممکن نشد.</small>'}
+}
+async function submitDinoScore(score){
+ const s=readSession();if(!s.token||s.demo===true||s.token==='nazdik-local-demo')return;
+ try{await request('/api/games/dino/score',{score},'POST');await loadDinoLeaderboard()}catch(e){console.warn('Dino score:',e.message)}
 }
 function initDinoCanvas(){
  gameCanvas=document.getElementById('dinoCanvas');if(!gameCanvas)return;gameCtx=gameCanvas.getContext('2d');
@@ -186,7 +197,7 @@ function dinoLoop(ts){
  gameObstacles.forEach(o=>o.x-=5.2*(dt/16));gameObstacles=gameObstacles.filter(o=>o.x>-40);
  const player={x:75,y:145+gamePlayerY,w:34,h:35};
  const hit=gameObstacles.some(o=>player.x+player.w-5>o.x&&player.x+7<o.x+o.w&&player.y+player.h>180-o.h);
- if(hit){gameRunning=false;const score=Math.floor(gameScore);if(score>gameBest){gameBest=score;localStorage.setItem('nazdik-dino-best',String(score))}
+ if(hit){gameRunning=false;const score=Math.floor(gameScore);if(score>gameBest){gameBest=score;localStorage.setItem('nazdik-dino-best',String(score))}submitDinoScore(score);
  const m=document.getElementById('dinoMessage');if(m)m.textContent='پایان بازی! امتیاز '+score.toLocaleString('fa-IR')+' · رکورد '+gameBest.toLocaleString('fa-IR');const b=document.getElementById('dinoBest');if(b)b.textContent=gameBest.toLocaleString('fa-IR');const s=document.getElementById('dinoStart');if(s)s.textContent='تلاش دوباره';drawDinoScene();return;}
  drawDinoScene();const s=document.getElementById('dinoScore');if(s)s.textContent=Math.floor(gameScore).toLocaleString('fa-IR');gameFrame=requestAnimationFrame(dinoLoop);
 }
