@@ -184,17 +184,17 @@ function drawDinoScene(){
  if(!gameCtx||!gameCanvas)return;
  const ctx=gameCtx,w=gameCanvas.width,h=gameCanvas.height,ground=246;
  ctx.clearRect(0,0,w,h);
- const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#101b38');sky.addColorStop(.38,'#34466f');sky.addColorStop(.72,'#946d91');sky.addColorStop(1,'#efb69c');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
- const glow=ctx.createRadialGradient(555,82,5,555,82,190);glow.addColorStop(0,'rgba(255,224,174,.85)');glow.addColorStop(.38,'rgba(245,165,166,.2)');glow.addColorStop(1,'rgba(255,190,170,0)');ctx.fillStyle=glow;ctx.fillRect(330,0,390,250);
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#a9ddfa');sky.addColorStop(.38,'#d7efff');sky.addColorStop(.72,'#ffe5d7');sky.addColorStop(1,'#fff0d9');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ const glow=ctx.createRadialGradient(555,82,5,555,82,190);glow.addColorStop(0,'rgba(255,235,174,.95)');glow.addColorStop(.38,'rgba(255,190,166,.25)');glow.addColorStop(1,'rgba(255,190,170,0)');ctx.fillStyle=glow;ctx.fillRect(330,0,390,250);
  // distant stars and drifting atmospheric lights
  for(let i=0;i<48;i++){const x=(i*97+22)%w,y=(i*43+17)%160;ctx.fillStyle='rgba(255,255,255,'+(.18+(i%4)*.1)+')';ctx.beginPath();ctx.arc(x,y,i%7===0?2:1,0,Math.PI*2);ctx.fill()}
  for(let i=0;i<7;i++){const x=(i*137+35-gameDistance*.12%w+w)%w,y=55+(i*29)%110;ctx.fillStyle='rgba(255,209,196,.12)';ctx.beginPath();ctx.arc(x,y,7+(i%3)*3,0,Math.PI*2);ctx.fill()}
- gameClouds.forEach((cl,i)=>{ctx.fillStyle='rgba(255,230,232,.16)';ctx.beginPath();ctx.ellipse(cl.x,cl.y,42*cl.s,12*cl.s,0,0,Math.PI*2);ctx.ellipse(cl.x+18*cl.s,cl.y-6*cl.s,24*cl.s,15*cl.s,0,0,Math.PI*2);ctx.fill()});
+ gameClouds.forEach((cl,i)=>{ctx.fillStyle='rgba(255,255,255,.62)';ctx.beginPath();ctx.ellipse(cl.x,cl.y,42*cl.s,12*cl.s,0,0,Math.PI*2);ctx.ellipse(cl.x+18*cl.s,cl.y-6*cl.s,24*cl.s,15*cl.s,0,0,Math.PI*2);ctx.fill()});
  // layered skyline
- ctx.fillStyle='#283453';ctx.beginPath();ctx.moveTo(0,205);for(let x=0;x<=w;x+=80)ctx.lineTo(x,180+Math.sin(x*.018)*19);ctx.lineTo(w,ground);ctx.lineTo(0,ground);ctx.fill();
- for(let i=0;i<13;i++){const bx=i*63-(gameDistance*.18%63);ctx.fillStyle='rgba(23,35,62,.7)';ctx.fillRect(bx,150+(i%3)*13,28,95);ctx.fillStyle='rgba(255,210,166,.25)';for(let k=0;k<3;k++)ctx.fillRect(bx+6+(k%2)*10,162+(i%3)*13+k*14,4,5)}
- ctx.fillStyle='#1b2944';ctx.beginPath();ctx.moveTo(0,225);for(let x=0;x<=w;x+=65)ctx.lineTo(x,204+Math.cos(x*.023)*12);ctx.lineTo(w,ground);ctx.lineTo(0,ground);ctx.fill();
- ctx.fillStyle='#edbda7';ctx.fillRect(0,ground,w,4);ctx.fillStyle='rgba(255,255,255,.17)';for(let x=0;x<w;x+=48)ctx.fillRect((x-gameDistance*.8%48),ground+14,23,2);
+ ctx.fillStyle='#a9c5dc';ctx.beginPath();ctx.moveTo(0,205);for(let x=0;x<=w;x+=80)ctx.lineTo(x,180+Math.sin(x*.018)*19);ctx.lineTo(w,ground);ctx.lineTo(0,ground);ctx.fill();
+ for(let i=0;i<13;i++){const bx=i*63-(gameDistance*.18%63);ctx.fillStyle='rgba(91,126,158,.42)';ctx.fillRect(bx,150+(i%3)*13,28,95);ctx.fillStyle='rgba(255,249,220,.9)';for(let k=0;k<3;k++)ctx.fillRect(bx+6+(k%2)*10,162+(i%3)*13+k*14,4,5)}
+ ctx.fillStyle='#789bb9';ctx.beginPath();ctx.moveTo(0,225);for(let x=0;x<=w;x+=65)ctx.lineTo(x,204+Math.cos(x*.023)*12);ctx.lineTo(w,ground);ctx.lineTo(0,ground);ctx.fill();
+ ctx.fillStyle='#fff0dc';ctx.fillRect(0,ground,w,4);ctx.fillStyle='rgba(119,153,179,.32)';for(let x=0;x<w;x+=48)ctx.fillRect((x-gameDistance*.8%48),ground+14,23,2);
  // obstacles
  gameObstacles.forEach(o=>{ctx.shadowColor='rgba(10,20,40,.35)';ctx.shadowBlur=12;const g=ctx.createLinearGradient(o.x,0,o.x+o.w,0);g.addColorStop(0,'#dc647e');g.addColorStop(1,'#ffb17c');ctx.fillStyle=g;rounded(ctx,o.x,ground-o.h,o.w,o.h,8);ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.42)';ctx.fillRect(o.x+5,ground-o.h+7,4,Math.max(8,o.h-14))});
  // collectible stars
