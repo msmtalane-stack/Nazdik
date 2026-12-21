@@ -219,6 +219,24 @@ async function route(request, env, url) {
   const user = await currentUser(request, env);
   if (!user) return json({ ok: false, error: 'نشست معتبر نیست؛ دوباره وارد حساب شو.' }, 401, H);
 
+  if (url.pathname === '/api/games/dino/leaderboard' && request.method === 'GET') {
+    const {results}=await env.DB.prepare(`SELECT u.display_name AS name,g.high_score,g.updated_at
+      FROM game_scores g JOIN users u ON u.id=g.user_id
+      WHERE g.game_key='dino' AND u.status='active'
+      ORDER BY g.high_score DESC,g.updated_at ASC LIMIT 10`).all();
+    return json({ok:true,leaderboard:results},200,H);
+  }
+  if (url.pathname === '/api/games/dino/score' && request.method === 'POST') {
+    const x=await readBody(request), score=Number(x.score);
+    if(!Number.isSafeInteger(score)||score<0||score>10000000) return json({ok:false,error:'امتیاز معتبر نیست.'},400,H);
+    const stamp=now();
+    await env.DB.prepare(`INSERT INTO game_scores(user_id,game_key,high_score,updated_at) VALUES(?,'dino',?,?)
+      ON CONFLICT(user_id) DO UPDATE SET high_score=MAX(game_scores.high_score,excluded.high_score),updated_at=excluded.updated_at`)
+      .bind(user.id,score,stamp).run();
+    const best=await env.DB.prepare("SELECT high_score FROM game_scores WHERE user_id=? AND game_key='dino'").bind(user.id).first();
+    return json({ok:true,high_score:best?.high_score||0},200,H);
+  }
+
   if (url.pathname === '/api/account' && request.method === 'DELETE') {
     const confirmation = String(request.headers.get('X-Account-Delete-Confirm') || '');
     if (confirmation !== 'DELETE-MY-NAZDIK-ACCOUNT') return json({ok:false,error:'تأیید حذف حساب معتبر نیست.'},400,H);
