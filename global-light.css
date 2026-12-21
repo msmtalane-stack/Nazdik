@@ -1,0 +1,64 @@
+/* NAZDIK global light lift — applied after all theme layers */
+:root{
+ color-scheme:light!important;
+ --ink:#29364d!important;--muted:#718097!important;--line:#e6eaf1!important;
+ --card:rgba(255,255,255,.94)!important;--pink:#e978a0!important;
+ --pink2:#fff0f5!important;--teal:#45b9aa!important;
+ --shadow:0 12px 32px rgba(68,78,110,.08)!important;
+}
+html,body,html body{
+ background-color:#f8faff!important;color:#29364d!important;
+ background-image:
+ radial-gradient(ellipse at 10% 0%,rgba(255,220,234,.78),transparent 38%),
+ radial-gradient(ellipse at 95% 16%,rgba(219,244,241,.82),transparent 36%),
+ linear-gradient(145deg,#fffafd 0%,#f4faff 55%,#f8f5ff 100%)!important;
+ background-attachment:fixed!important;
+}
+.shell{background:rgba(255,255,255,.78)!important;border-color:rgba(255,255,255,.95)!important;box-shadow:0 0 70px rgba(85,94,130,.08)!important}
+.topbar{background:rgba(255,255,255,.93)!important;border-color:#e8eaf1!important}
+.main,#app{background:transparent!important;color:#29364d!important}
+.promo-ticker{background:linear-gradient(90deg,#fff0f5,#f1efff,#eaf9f5)!important;color:#76556f!important;border-color:#eee5f0!important}
+.brand small,.tiny,.muted,.section-title,.field label,.hero p,.settings-group h3{color:#718097!important}
+.brand-script{color:#c45c88!important}
+.status,.brand-msm{background:#e8f7f3!important;color:#287f75!important;border:1px solid #d9eee8!important}
+.hero,.home-hero,.discover-head,.guide-hero,.entertainment-hero{
+ color:#29364d!important;
+ background:radial-gradient(circle at 85% 12%,rgba(255,255,255,.8),transparent 28%),linear-gradient(125deg,#ffe8f0 0%,#eeedff 52%,#e2f8f2 100%)!important;
+ border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 18px 42px rgba(73,80,119,.08)!important;
+}
+.hero h1,.hero h2,.home-hero h1,.discover-head h2,.guide-hero h2,.hero p,.home-hero p,.guide-hero p{color:#35415a!important}
+.eyebrow,.home-hero .eyebrow{background:rgba(255,255,255,.82)!important;color:#9c5577!important;border:1px solid #f1e4ec!important}
+.card,.feature-card,.profile-card,.chat-row,.settings-item,.settings-account,.settings-toggle,.auth-panel,.stat,.rules-card,.match-preferences,.connection-tools,.guide-section,.game-card,.leader-row,.guide-card,.tarot-card,.leaderboard-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(250,248,255,.96))!important;
+ color:#29364d!important;border:1px solid #e8eaf2!important;box-shadow:0 12px 30px rgba(68,78,110,.07)!important;
+}
+.card b,.profile-card b,.settings-item b,.settings-toggle b,.feature-card b,.chat-row b,.auth-panel h2,.guide-section h3,.guide-card b,.match-heading b,.tarot-card h3,.game-card h3,.leaderboard-card h3{color:#35415a!important}
+.card p,.card small,.feature-card small,.settings-item small,.settings-toggle small,.match-note,.match-heading small,.connection-tools-head small{color:#718097!important}
+.feature-icon,.settings-icon,.avatar,.match-icon{background:linear-gradient(140deg,#ffe9f1,#eeedff,#e3f7f1)!important;color:#9a5c86!important}
+input,select,textarea,.field input,.field select,.field textarea,.row input{
+ background:#fff!important;color:#29364d!important;border:1px solid #dfe5ef!important;
+}
+input::placeholder,textarea::placeholder{color:#929caf!important}
+button.ghost,.settings-item{background:#fff!important;color:#35415a!important;border-color:#e5e9f0!important}
+button.secondary,.chat-tools button,.attach-button,.connection-actions button,.guide-card button{
+ background:#e9f7f3!important;color:#287f75!important;border-color:#d9eee8!important;
+}
+.bottom-nav{background:rgba(255,255,255,.97)!important;border-color:#e5e9f0!important;box-shadow:0 -8px 26px rgba(58,70,102,.08)!important}
+.bottom-nav button,.bottom-nav button small{color:#53627a!important}
+.bottom-nav button.active{background:#fff0f5!important;color:#c65382!important;outline:1px solid #f2cada!important}
+.chat-topbar,.chat-compose-area,.composer{background:rgba(255,255,255,.97)!important;color:#29364d!important;border-color:#e5e9f0!important;box-shadow:0 8px 22px rgba(58,70,102,.06)!important}
+.chatbox,.chat{background:linear-gradient(180deg,#f7faff,#f1f8f7)!important;border-color:#e4eaf0!important}
+.chatbox .message,.message:not(.mine),.bubble{background:#fff!important;color:#35415a!important;border-color:#e6eaf1!important}
+.chatbox .message.mine,.message.mine,.bubble.mine{background:linear-gradient(130deg,#ffeaf1,#f5efff)!important;color:#493d59!important;border-color:#f1dce8!important}
+.message-time{color:#8591a5!important}
+.notice,.adult-notice,.home-terms{background:linear-gradient(110deg,#fff8e9,#fff1f5)!important;color:#806747!important;border-color:#f1e5d0!important}
+.empty{background:rgba(255,255,255,.76)!important;color:#718097!important;border-color:#dfe6ef!important}
+.pill,.distance-chip,.settings-chip{background:#e8f7f3!important;color:#287f75!important}
+.match-preferences,.connection-tools,.guide-section{background:linear-gradient(145deg,#fff,#f6f9ff)!important}
+.guide-card,.date-card{background:#fff!important;color:#35415a!important;border-color:#e6eaf1!important}
+.date-card b,.date-card em{color:#52617a!important}
+.game-scorebar,.game-level-row span,.game-help span,.game-message{background:#f2f7fc!important;color:#52617a!important;border-color:#e3eaf1!important}
+#dinoCanvas{background:#e8f6ff!important;border-color:#d3e6f1!important}
+.tarot-back{background:linear-gradient(145deg,#fff1f6,#f1edff 52%,#e6faf5)!important;color:#76528e!important}
+.tarot-result{color:#35415a!important}
+@media(prefers-reduced-motion:no-preference){.card,.feature-card,.settings-item{transition:background .2s ease,box-shadow .2s ease}}
