@@ -446,9 +446,9 @@ async function route(request, env, url) {
     return json({ok:true,call:{id,kind,status:'ringing',callee_id:peer.user_id}},200,H);
   }
   if (url.pathname === '/api/calls/incoming' && request.method === 'GET') {
-    const {results}=await env.DB.prepare("SELECT c.id,c.conversation_id,c.caller_id,c.kind,c.status,c.created_at,u.display_name AS caller_name FROM call_sessions c JOIN users u ON u.id=c.caller_id WHERE c.callee_id=? AND c.status='ringing' AND c.created_at>?
+    const {results}=await env.DB.prepare(`SELECT c.id,c.conversation_id,c.caller_id,c.kind,c.status,c.created_at,u.display_name AS caller_name FROM call_sessions c JOIN users u ON u.id=c.caller_id WHERE c.callee_id=? AND c.status='ringing' AND c.created_at>?
       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id=c.caller_id AND b.target_user_id=c.callee_id) OR (b.user_id=c.callee_id AND b.target_user_id=c.caller_id))
-      ORDER BY c.created_at DESC LIMIT 5").bind(user.id,new Date(Date.now()-60000).toISOString()).all();
+      ORDER BY c.created_at DESC LIMIT 5`).bind(user.id,new Date(Date.now()-60000).toISOString()).all();
     return json({ok:true,calls:results},200,H);
   }
   const callRoute=url.pathname.match(/^\/api\/calls\/([^/]+)(?:\/(signals|accept|reject|end))?$/);
