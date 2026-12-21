@@ -207,7 +207,10 @@ CREATE TABLE matching_preferences (
   min_age INTEGER NOT NULL DEFAULT 18 CHECK(min_age BETWEEN 18 AND 99),
   max_age INTEGER NOT NULL DEFAULT 99 CHECK(max_age BETWEEN 18 AND 99),
   interests TEXT NOT NULL DEFAULT '',
+  personality TEXT NOT NULL DEFAULT 'متعادل',
+  chat_style TEXT NOT NULL DEFAULT 'متعادل',
   updated_at TEXT NOT NULL,
   CHECK(min_age <= max_age)
 );
 CREATE INDEX idx_matching_preferences_gender_age ON matching_preferences(seeking_gender,min_age,max_age);
+CREATE INDEX idx_matching_preferences_intent ON matching_preferences(intent,personality);
