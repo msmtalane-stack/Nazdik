@@ -226,7 +226,7 @@ function dinoLoop(ts){
  gameObstacles.forEach(o=>o.x-=gameSpeed*step);gameObstacles=gameObstacles.filter(o=>o.x>-50);
  gameCoins.forEach(c=>c.x-=gameSpeed*step);gameCoins=gameCoins.filter(c=>c.x>-25);
  gameParticles.forEach(p=>{p.x+=p.vx*step;p.y+=p.vy*step;p.life-=step});gameParticles=gameParticles.filter(p=>p.life>0);
- const player={x:92,y:gameCanvas.height-54+gamePlayerY,w:42,h:42};
+ const player={x:92,y:gameCanvas.height-97+gamePlayerY,w:42,h:42};
  gameCoins=gameCoins.filter(c=>{const got=Math.hypot(c.x-(player.x+21),c.y-(player.y+20))<31;if(got){gameScore+=18;const coinNode=document.getElementById('dinoCoins');if(coinNode){const count=Number(coinNode.dataset.count||0)+1;coinNode.dataset.count=String(count);coinNode.textContent=count.toLocaleString('fa-IR')};burst(c.x,c.y,'#ffe08a')}return !got});
  const hit=gameObstacles.find(o=>player.x+player.w-7>o.x&&player.x+7<o.x+o.w&&player.y+player.h-5>gameCanvas.height-54-o.h);
  if(hit){if(gameShield){gameShield=0;gameObstacles=gameObstacles.filter(o=>o!==hit);burst(player.x+20,player.y+20,'#9af0e4')}else{gameRunning=false;const score=Math.floor(gameScore);if(score>gameBest){gameBest=score;localStorage.setItem('nazdik-dino-best',String(score))}submitDinoScore(score);
