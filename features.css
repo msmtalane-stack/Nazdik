@@ -141,3 +141,16 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .tarot-result{background:linear-gradient(155deg,#fffdf6,#f2edff)!important;border-color:#e9dfc8!important}
 .leaderboard-card{background:linear-gradient(145deg,#fff,#f5f8ff)!important}
 @media(max-width:420px){.game-level-row{font-size:9px}.game-help{gap:4px}.game-help span{font-size:8px;padding:5px 6px}.entertainment-hero{min-height:165px}}
+
+/* Immersive, layered NAZDIK visual atmosphere */
+html{background:#e9eaf4}
+body{background:radial-gradient(ellipse at 7% 13%,rgba(106,202,190,.42),transparent 27%),radial-gradient(ellipse at 92% 9%,rgba(232,145,177,.38),transparent 29%),radial-gradient(ellipse at 70% 78%,rgba(143,130,208,.26),transparent 32%),radial-gradient(ellipse at 18% 92%,rgba(248,199,147,.26),transparent 28%),linear-gradient(135deg,#edf4f5 0%,#f2eef8 42%,#f9eef1 72%,#edf4f1 100%)!important;background-attachment:fixed!important}
+body:before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;opacity:.5;background:radial-gradient(ellipse at 20% 28%,rgba(255,255,255,.78),transparent 23%),radial-gradient(ellipse at 78% 40%,rgba(255,255,255,.58),transparent 24%),radial-gradient(ellipse at 45% 88%,rgba(255,255,255,.55),transparent 28%);filter:blur(28px);animation:nazdikAtmosphere 24s ease-in-out infinite alternate}
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:linear-gradient(120deg,transparent 0 48%,rgba(255,255,255,.65) 49%,transparent 50%),radial-gradient(rgba(88,100,137,.28) .7px,transparent .8px);background-size:190px 190px,26px 26px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+@keyframes nazdikAtmosphere{0%{transform:translate3d(-1.5%,0,0) scale(1)}100%{transform:translate3d(1.5%,1%,0) scale(1.06)}}
+.shell{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(24px) saturate(1.2);border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 28px 90px rgba(49,54,88,.13)!important}
+.guide-section,.card{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(250,248,255,.84))!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 15px 42px rgba(48,55,88,.085)!important}
+.entertainment-hero{background:radial-gradient(circle at 82% 18%,rgba(255,208,176,.38),transparent 25%),radial-gradient(circle at 14% 92%,rgba(109,211,197,.3),transparent 28%),linear-gradient(120deg,#172c4a 0%,#4b4775 48%,#a65f86 100%)!important;box-shadow:0 22px 48px rgba(48,43,82,.2)!important}
+.game-card{background:radial-gradient(ellipse at 100% 0%,rgba(228,211,250,.55),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(198,235,224,.48),transparent 34%),linear-gradient(145deg,#fff 0%,#f8f5ff 55%,#f1faf8 100%)!important}
+#dinoCanvas{aspect-ratio:12/5!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 18px 40px rgba(30,40,70,.23),0 0 0 5px rgba(255,255,255,.35)!important}
+@media(prefers-reduced-motion:reduce){body:before{animation:none}}
