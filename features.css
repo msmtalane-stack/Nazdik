@@ -71,3 +71,11 @@ body{background:radial-gradient(ellipse at 92% 0%,#ffe8f0 0,transparent 34%),rad
 .emoji-tray button{padding:7px 0!important;min-width:0;background:#f7f8fc!important;color:#29344a!important;box-shadow:none!important;font-size:20px;line-height:1.2}
 .emoji-tray button:active{background:#fceaf1!important}
 @media(max-width:420px){.tarot-stage{gap:5px}.tarot-result{padding:8px 5px}.tarot-result p{font-size:9px}.emoji-tray{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+.composer{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #e6eaf1;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(48,57,85,.055)}
+.composer input{min-width:0;flex:1;border:0!important;background:transparent!important;box-shadow:none!important;padding:10px 6px!important}
+.composer .send-button{padding:10px 15px;border-radius:13px}
+.message-time{display:flex;justify-content:flex-end;gap:4px;color:#8c96a7;font-size:9px;margin-top:3px}
+.message.mine .message-time{color:#a76b84}
+.chat-topbar{position:sticky;top:66px;z-index:4;padding:9px;border-radius:16px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid #e9edf3;box-shadow:0 8px 22px rgba(48,57,85,.05)}
+.chatbox{background-image:radial-gradient(#e5eaf2 0.6px,transparent .6px);background-size:14px 14px}
