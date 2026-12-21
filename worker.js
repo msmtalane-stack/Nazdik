@@ -266,22 +266,26 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/preferences' && request.method === 'GET') {
-    const preferences = await env.DB.prepare('SELECT seeking_gender,intent,min_age,max_age,interests,updated_at FROM matching_preferences WHERE user_id=?').bind(user.id).first();
+    const preferences = await env.DB.prepare('SELECT seeking_gender,intent,min_age,max_age,interests,personality,chat_style,updated_at FROM matching_preferences WHERE user_id=?').bind(user.id).first();
     return json({ok:true,preferences:preferences||null},200,H);
   }
   if (url.pathname === '/api/preferences' && request.method === 'PUT') {
     const x=await readBody(request), seeking=String(x.seeking_gender||''), intent=String(x.intent||'آشنایی');
-    const minAge=Number(x.min_age), maxAge=Number(x.max_age), interests=String(x.interests||'').trim().slice(0,300);
+    const minAge=Number(x.min_age), maxAge=Number(x.max_age), interests=String(x.interests||'').trim().slice(0,500);
+    const personality=String(x.personality||'متعادل'), chatStyle=String(x.chat_style||'متعادل');
     if(!['زن','مرد','دیگر','همه'].includes(seeking)||!['دوستی','ازدواج','آشنایی'].includes(intent)||
+      !['آرام','اجتماعی','ماجراجو','خلاق','تحلیل‌گر','متعادل'].includes(personality)||
+      !['صمیمی','عمیق','شوخ','آرام','متعادل'].includes(chatStyle)||
       !Number.isInteger(minAge)||!Number.isInteger(maxAge)||minAge<18||maxAge>99||minAge>maxAge) {
-      return json({ok:false,error:'ترجیحات جنسیت، هدف آشنایی یا بازه سنی معتبر نیست.'},400,H);
+      return json({ok:false,error:'ترجیحات جنسیت، شخصیت، سبک گفت‌وگو، هدف آشنایی یا بازه سنی معتبر نیست.'},400,H);
     }
     const stamp=now();
-    await env.DB.prepare(`INSERT INTO matching_preferences(user_id,seeking_gender,intent,min_age,max_age,interests,updated_at)
-      VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET seeking_gender=excluded.seeking_gender,intent=excluded.intent,
-      min_age=excluded.min_age,max_age=excluded.max_age,interests=excluded.interests,updated_at=excluded.updated_at`)
-      .bind(user.id,seeking,intent,minAge,maxAge,interests,stamp).run();
-    return json({ok:true,preferences:{seeking_gender:seeking,intent,min_age:minAge,max_age:maxAge,interests,updated_at:stamp}},200,H);
+    await env.DB.prepare(`INSERT INTO matching_preferences(user_id,seeking_gender,intent,min_age,max_age,interests,personality,chat_style,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET seeking_gender=excluded.seeking_gender,intent=excluded.intent,
+      min_age=excluded.min_age,max_age=excluded.max_age,interests=excluded.interests,personality=excluded.personality,
+      chat_style=excluded.chat_style,updated_at=excluded.updated_at`)
+      .bind(user.id,seeking,intent,minAge,maxAge,interests,personality,chatStyle,stamp).run();
+    return json({ok:true,preferences:{seeking_gender:seeking,intent,min_age:minAge,max_age:maxAge,interests,personality,chat_style:chatStyle,updated_at:stamp}},200,H);
   }
 
   if (url.pathname === '/api/discover' && request.method === 'GET') {
@@ -294,7 +298,7 @@ async function route(request, env, url) {
     const interestQuery = String(url.searchParams.get('interest') || '').trim().slice(0,180);
     const near = url.searchParams.get('near') === '1';
     const radiusKm = Math.min(100, Math.max(1, Number(url.searchParams.get('radiusKm')) || 25));
-    const myPref = await env.DB.prepare('SELECT seeking_gender,intent,min_age,max_age,interests FROM matching_preferences WHERE user_id=?').bind(user.id).first();
+    const myPref = await env.DB.prepare('SELECT seeking_gender,intent,min_age,max_age,interests,personality,chat_style FROM matching_preferences WHERE user_id=?').bind(user.id).first();
     if (!myPref) return json({ok:true,people:[],preferencesRequired:true},200,H);
     const minAge=Math.max(requestedMinAge,Number(myPref.min_age));
     const maxAge=Math.min(requestedMaxAge,Number(myPref.max_age));
@@ -306,7 +310,7 @@ async function route(request, env, url) {
       return json({ok:false,error:'برای جست‌وجوی نزدیک، ابتدا موقعیت خودت را با اجازه مرورگر فعال کن.'},400,H);
     let sql = `SELECT u.id,u.display_name AS name,u.age,u.gender,u.city,u.bio,
       COALESCE(p.height_cm,u.height_cm) AS height_cm,p.latitude,p.longitude,
-      mp.interests,mp.intent AS seeking_intent,u.created_at
+      mp.interests,mp.intent AS seeking_intent,mp.personality,mp.chat_style,u.created_at
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id
       JOIN matching_preferences mp ON mp.user_id=u.id
       WHERE u.id<>? AND u.status='active' AND u.age BETWEEN ? AND ?
@@ -326,17 +330,24 @@ async function route(request, env, url) {
     sql += ' ORDER BY u.created_at DESC LIMIT 100';
     const { results } = await env.DB.prepare(sql).bind(...args).all();
     const ownTerms=String(myPref.interests||'').toLowerCase().split(/[،,؛;]+/).map(x=>x.trim()).filter(Boolean);
+    const norm=s=>String(s||'').toLocaleLowerCase('fa').replace(/[\u200c\s]+/g,' ').trim();
     const people = results.map(p => {
-      const out={...p}, theirs=String(p.interests||'').toLowerCase().split(/[،,؛;]+/).map(x=>x.trim()).filter(Boolean);
-      out.shared_interests=ownTerms.filter(x=>x&&theirs.includes(x));
+      const out={...p}, theirs=String(p.interests||'').split(/[،,؛;|]+/).map(norm).filter(Boolean);
+      out.shared_interests=ownTerms.map(norm).filter(x=>x&&theirs.some(y=>y===x||y.includes(x)||x.includes(y)));
+      let score=Math.min(60,out.shared_interests.length*15);
+      if(myPref.personality&&myPref.personality===p.personality)score+=12;
+      if(myPref.chat_style&&myPref.chat_style===p.chat_style)score+=8;
+      if(myPref.intent===p.seeking_intent)score+=10;
       if(near&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)){
         const r=n=>n*Math.PI/180,dLat=r(p.latitude-ownLocation.latitude),dLon=r(p.longitude-ownLocation.longitude);
         const a=Math.sin(dLat/2)**2+Math.cos(r(ownLocation.latitude))*Math.cos(r(p.latitude))*Math.sin(dLon/2)**2;
         out.distance_km=Math.round(6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*10)/10;
+        score+=Math.max(0,10-Math.floor(out.distance_km/5));
       }
+      out.match_score=Math.min(100,score);
       delete out.latitude;delete out.longitude;delete out.created_at;return out;
     }).filter(p=>!near||(Number.isFinite(p.distance_km)&&p.distance_km<=radiusKm))
-      .sort((a,b)=>b.shared_interests.length-a.shared_interests.length || (near?(a.distance_km??9999)-(b.distance_km??9999):0));
+      .sort((a,b)=>b.match_score-a.match_score || b.shared_interests.length-a.shared_interests.length || (near?(a.distance_km??9999)-(b.distance_km??9999):0));
     return json({ok:true,people,preferencesRequired:false},200,H);
   }
 
