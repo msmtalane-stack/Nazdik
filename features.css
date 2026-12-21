@@ -79,3 +79,8 @@ body{background:radial-gradient(ellipse at 92% 0%,#ffe8f0 0,transparent 34%),rad
 .message.mine .message-time{color:#a76b84}
 .chat-topbar{position:sticky;top:66px;z-index:4;padding:9px;border-radius:16px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid #e9edf3;box-shadow:0 8px 22px rgba(48,57,85,.05)}
 .chatbox{background-image:radial-gradient(#e5eaf2 0.6px,transparent .6px);background-size:14px 14px}
+
+.leaderboard-list{display:grid;gap:7px;margin-top:10px}
+.leader-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:9px;padding:10px 12px;border-radius:13px;background:linear-gradient(100deg,#fff8eb,#f5f2ff);border:1px solid #eee8f5;font-size:11px}
+.leader-row>span{display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#fff;color:#8b6a36;font-weight:700}
+.leader-row strong{color:#287f73}
