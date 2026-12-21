@@ -107,3 +107,59 @@ body{
  #app .card,#app .profile-card,#app .feature-card,#nav button{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
  #app .card:active,#app .profile-card:active{transform:translateY(-2px)}
 }
+
+
+/* v2: make the atmosphere visible and force legible text in nested cards */
+html,body{background:#f4edf8!important}
+body{
+ background:
+ radial-gradient(ellipse 560px 420px at 0% 0%,rgba(255,169,205,.58),transparent 72%),
+ radial-gradient(ellipse 520px 460px at 100% 14%,rgba(184,168,242,.54),transparent 72%),
+ radial-gradient(ellipse 650px 500px at 52% 100%,rgba(153,224,202,.55),transparent 72%),
+ linear-gradient(135deg,#fff1f6 0%,#eeeafa 52%,#eaf8f1 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before,body:after{content:""!important;position:fixed!important;z-index:0!important;pointer-events:none!important;border-radius:50%!important;filter:blur(42px)!important;opacity:.72!important}
+body:before{width:360px!important;height:360px!important;top:8%!important;right:-190px!important;background:rgba(236,132,180,.23)!important}
+body:after{width:420px!important;height:420px!important;bottom:-120px!important;left:-210px!important;background:rgba(109,190,169,.22)!important}
+.shell{background:rgba(255,255,255,.18)!important;backdrop-filter:blur(3px)!important;position:relative!important;z-index:1!important}
+.topbar{position:sticky!important;isolation:isolate!important}
+.brand{position:relative!important}
+.brand-msm{
+ position:absolute!important;left:50%!important;right:auto!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;z-index:2!important;
+ font-family:"Great Vibes",cursive!important;font-size:30px!important;font-weight:400!important;
+ letter-spacing:1.2px!important;line-height:1!important;padding:4px 13px 7px!important;
+ color:#a84e82!important;background:linear-gradient(120deg,rgba(255,225,239,.86),rgba(231,222,255,.88))!important;
+ border:1px solid rgba(207,151,190,.34)!important;border-radius:999px!important;
+ text-shadow:0 2px 12px rgba(173,91,143,.16)!important;box-shadow:0 5px 16px rgba(111,80,132,.09)!important;
+}
+#app .card,#app .feature-card,#app .profile-card,#app .chat-row,
+#app .settings-item,#app .settings-account,#app .settings-toggle,
+#app .auth-panel,#app .stat,#app .rules-card,#app .match-preferences,
+#app .connection-tools,#app .guide-section,#app .game-card,
+#app .leader-row,#app .guide-card,#app .settings-group,
+#app .settings-panel,#app .plan-card,#app .subscription-card,
+#app .tarot-card,#app .tarot-result,#app .owner-pricing-panel{
+ color:#30334b!important;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(247,241,252,.91))!important;
+ border-color:rgba(255,255,255,.98)!important;box-shadow:0 13px 34px rgba(73,61,108,.12)!important;
+}
+#app .card :is(b,strong,h1,h2,h3,h4,p,span,small,label,li,summary),
+#app .feature-card :is(b,strong,h1,h2,h3,h4,p,span,small,label,li),
+#app .profile-card :is(b,strong,h1,h2,h3,h4,p,span,small,label),
+#app .settings-item :is(b,strong,p,span,small,label),
+#app .settings-account :is(b,strong,p,span,small,label),
+#app .settings-toggle :is(b,strong,p,span,small,label),
+#app .settings-group :is(h2,h3,b,strong,p,span,small,label),
+#app .plan-card :is(b,strong,h1,h2,h3,h4,p,span,small,label),
+#app .subscription-card :is(b,strong,h1,h2,h3,h4,p,span,small,label),
+#app .tarot-card :is(b,strong,h1,h2,h3,h4,p,span,small,label),
+#app .tarot-result :is(b,strong,h1,h2,h3,h4,p,span,small,label){
+ color:#30364e!important;opacity:1!important;text-shadow:none!important;
+}
+#app .card :is(small,.tiny,.muted),#app .settings-item small,
+#app .settings-account .tiny,#app .settings-toggle small,
+#app .plan-card small,#app .tarot-card small{color:#66728a!important}
+#app .settings-item{background:linear-gradient(120deg,rgba(255,255,255,.96),rgba(246,241,253,.94))!important}
+#app .settings-item .settings-icon{color:#a34f7c!important}
+@media(max-width:520px){.brand-msm{font-size:27px!important;left:50%!important}.brand{min-width:0}}
