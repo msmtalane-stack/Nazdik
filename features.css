@@ -37,3 +37,37 @@ body{background:radial-gradient(ellipse at 92% 0%,#ffe8f0 0,transparent 34%),rad
 .match-preferences .field{margin-top:9px}
 
 .daily-picks-intro{display:grid;gap:4px;margin:17px 3px 8px;padding:12px 14px;border-radius:16px;background:linear-gradient(110deg,#edf9f5,#f4f0ff);border:1px solid #e1eee9;color:#2b746a}.daily-picks-intro b{font-size:13px}.daily-picks-intro small{font-size:10px;color:#758397;line-height:1.8}.daily-extra{display:none!important}.daily-more{display:block;width:100%;margin:8px 0 15px;padding:11px;border:1px solid #dfeae7;border-radius:14px;background:#f3faf7!important;color:#247d70!important;box-shadow:none!important;font-size:12px}
+
+/* NAZDIK social club: personality, tarot, game and expressive chat */
+.match-preferences{background:linear-gradient(145deg,#fff 0%,#fbf8ff 55%,#f2fbf8 100%);border:1px solid #e7e8f4;box-shadow:0 16px 38px rgba(67,63,110,.08)}
+.match-preferences .field{margin-top:11px}
+.match-preferences .field small{display:block;color:#8a93a5;font-size:10px;line-height:1.8;margin-top:5px}
+.match-score-chip{display:inline-flex;margin-top:6px;padding:5px 9px;border-radius:20px;background:linear-gradient(100deg,#f1eaff,#e6f8f2);color:#6b58a4;font-size:10px;font-weight:700}
+.bottom-nav button[data-feature="entertainment"]{background:#fff0e6!important;color:#ad6b32}
+.bottom-nav button[data-feature="entertainment"] small{color:#ad6b32}
+.bottom-nav button[data-feature="entertainment"].active{outline:2px solid #ad6b32;outline-offset:-2px}
+.entertainment-hero{background:linear-gradient(125deg,#f4eaff,#ffe9ef 52%,#e4f8f3)}
+.fun-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.fun-head>span{display:grid;place-items:center;width:45px;height:45px;border-radius:16px;background:linear-gradient(140deg,#f0e8ff,#ffeaf1);font-size:23px}
+.fun-head h3{margin:0 0 4px;font-size:16px}
+.fun-head small{font-size:10px;line-height:1.8;color:#8992a4}
+.tarot-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;min-height:145px;align-items:stretch;margin:15px 0}
+.tarot-back{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;border-radius:16px;min-height:140px;background:repeating-linear-gradient(45deg,#594b86,#594b86 5px,#655895 5px,#655895 10px);border:3px solid #e8d8ae;color:#fff4d2;font-size:33px;box-shadow:0 10px 20px #53447726}
+.tarot-back small{font-size:9px;letter-spacing:2px}
+.tarot-result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:11px 8px;border-radius:16px;background:linear-gradient(160deg,#fffaf0,#f1edff);border:1px solid #e6dcbf;box-shadow:0 8px 18px #50467c12}
+.tarot-number{font-size:9px;color:#8b7c9e}
+.tarot-symbol{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#fff;color:#9675b4;font-size:24px;box-shadow:0 3px 12px #76619b1c}
+.tarot-result b{font-size:12px;color:#4e426d}
+.tarot-result strong{font-size:10px;color:#a06b87}
+.tarot-result p{font-size:10px;line-height:1.8;color:#6f7184;margin:0}
+#tarotDownload:disabled{opacity:.4}
+.game-card{overflow:hidden}
+.game-scorebar{display:flex;justify-content:space-between;padding:8px 11px;border-radius:12px;background:#f4f7fc;color:#68758a;font-size:11px}
+.game-scorebar b{color:#2d3b54;font-size:14px}
+#dinoCanvas{display:block;width:100%;height:auto;margin:10px 0;border-radius:16px;border:1px solid #e4eaf2;background:#eaf6ff;touch-action:manipulation}
+.game-message{min-height:22px;text-align:center;color:#718096;font-size:11px;margin:9px 0 0}
+.emoji-toggle{flex:none!important;width:42px;padding:8px!important;border-radius:13px!important;background:#f1edff!important;color:#6d5ab1!important;box-shadow:none!important;font-size:20px}
+.emoji-tray{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:9px;margin:6px 0 10px;border:1px solid #e6e9f1;border-radius:16px;background:#fff;box-shadow:0 8px 20px rgba(48,57,85,.06)}
+.emoji-tray button{padding:7px 0!important;min-width:0;background:#f7f8fc!important;color:#29344a!important;box-shadow:none!important;font-size:20px;line-height:1.2}
+.emoji-tray button:active{background:#fceaf1!important}
+@media(max-width:420px){.tarot-stage{gap:5px}.tarot-result{padding:8px 5px}.tarot-result p{font-size:9px}.emoji-tray{grid-template-columns:repeat(7,minmax(0,1fr))}}
