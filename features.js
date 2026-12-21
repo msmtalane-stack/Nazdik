@@ -69,7 +69,7 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-feature]');if(!t)return;
  const action=t.dataset.feature;
  if(action==='guides'){e.preventDefault();e.stopPropagation();nav?.querySelectorAll('button').forEach(b=>b.classList.remove('active'));t.classList.add('active');guidePage();return}
- if(action==='backDiscover'){const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
+ if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
  if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=prompts[Math.floor(Math.random()*prompts.length)];input.focus()}return}
  if(action==='birthday'){document.getElementById('birthdayPanel')?.classList.toggle('hidden');return}
  if(action==='calcBirthday'){birthdayCalc();return}
@@ -95,6 +95,7 @@ function enhance(){
  if(document.querySelector('.discover-head'))injectDiscover();
  if(document.querySelector('.chat-topbar'))chatTools();
 }
+if(nav)nav.addEventListener('click',e=>{if(e.target.closest('[data-page]'))nav.querySelector('[data-feature="guides"]')?.classList.remove('active')});
 if(nav&&!nav.querySelector('[data-feature="guides"]')){
  const b=document.createElement('button');b.type='button';b.dataset.feature='guides';b.innerHTML='♧<small>قرار و مشاوره</small>';nav.appendChild(b);
 }
