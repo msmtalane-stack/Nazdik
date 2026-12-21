@@ -1,0 +1,39 @@
+/* Telegram-like chat layout: page scrolls, composer and navigation remain reachable */
+html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+body{touch-action:pan-y!important}
+.shell{min-height:100dvh!important;height:auto!important;overflow:visible!important}
+.main:has(.chat-screen){display:block!important;overflow:visible!important;min-height:0!important;padding:8px 10px calc(18px + env(safe-area-inset-bottom))!important}
+.chat-screen{display:flex;flex-direction:column;gap:10px;min-height:calc(100dvh - 170px);overflow:visible!important}
+.chat-topbar{position:sticky!important;top:0!important;z-index:25;min-height:62px;gap:8px;padding:8px 10px!important;border-radius:18px!important}
+.chat-topbar .back-chat{width:38px;height:40px;padding:0!important;font-size:25px;flex:none}
+.chat-topbar .small-avatar{width:42px;height:42px;flex:none}
+.chat-topbar .grow{min-width:0;flex:1}
+.chat-topbar .grow b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.chat-topbar .grow small{display:block;font-size:10px;margin-top:3px}
+.chat-head-call,.chat-more summary{display:grid;place-items:center;width:40px;height:40px;flex:none;padding:0!important;border-radius:14px!important;background:rgba(105,215,195,.15)!important;color:#77dfcb!important;box-shadow:none!important;font-size:20px;cursor:pointer;list-style:none}
+.chat-more{position:relative;flex:none}
+.chat-more summary::-webkit-details-marker{display:none}
+.chat-more-menu{position:absolute;top:47px;left:0;z-index:40;width:190px;padding:7px;border-radius:15px;background:#211a30;border:1px solid rgba(255,255,255,.15);box-shadow:0 14px 35px rgba(0,0,0,.32)}
+.chat-more-menu button{display:block;width:100%;margin:3px 0;padding:11px 10px!important;text-align:right;border-radius:10px!important;background:transparent!important;color:#f7edf7!important;box-shadow:none!important;font-size:12px}
+.chat-more-menu button.danger{color:#ff9eae!important;background:rgba(255,100,125,.09)!important}
+.chatbox{height:auto!important;min-height:42vh;max-height:none!important;overflow:visible!important;overscroll-behavior:unset!important;flex:1 0 auto;margin:0!important;padding:16px 12px!important}
+.chatbox .message{overflow-wrap:anywhere;max-width:min(86%,440px)}
+.chat-compose-area{position:sticky!important;bottom:calc(66px + env(safe-area-inset-bottom))!important;z-index:22;margin-top:0;padding:8px!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:19px!important;background:rgba(28,22,42,.97)!important;backdrop-filter:blur(20px);box-shadow:0 12px 32px rgba(0,0,0,.28)!important}
+.chat-quick-actions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:7px}
+.chat-quick-actions::-webkit-scrollbar{display:none}
+.chat-quick-actions>button,.viewonce-toggle{min-height:32px!important;padding:6px 9px!important;font-size:10px!important}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:5px 6px!important;border-radius:16px!important;background:rgba(9,12,23,.72)!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important}
+.composer textarea{display:block;flex:1;min-width:0;min-height:42px;max-height:120px;resize:none;overflow-y:auto;padding:11px 12px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:#fff!important;line-height:1.7;font-size:13px;outline:none}
+.composer textarea::placeholder{color:#aaa0b6!important}
+.composer .send-button{width:43px;height:43px;min-width:43px;padding:0!important;border-radius:14px!important;font-size:21px;flex:none}
+.bottom-nav{position:sticky!important;bottom:0!important;left:auto!important;z-index:30!important;width:100%!important;margin-top:auto!important;display:flex!important;visibility:visible!important;transform:none!important}
+#nav.hidden{display:none!important}
+@media(max-width:520px){
+ .main:has(.chat-screen){padding-inline:7px!important}
+ .chat-screen{min-height:calc(100dvh - 158px);gap:8px}
+ .chatbox{min-height:38vh;padding:13px 9px!important}
+ .chat-compose-area{bottom:calc(61px + env(safe-area-inset-bottom))!important}
+ .chat-topbar{top:0!important}
+ .chat-more-menu{left:-2px}
+}
+@media(prefers-reduced-motion:no-preference){.chat-head-call{transition:transform .18s ease,filter .18s ease}.chat-head-call:active{transform:scale(.94)}}
