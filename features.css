@@ -32,3 +32,6 @@ body{background:radial-gradient(ellipse at 92% 0%,#ffe8f0 0,transparent 34%),rad
 .guide-card{padding:13px;border-radius:16px;background:#fff;border:1px solid #e9edf4;margin:8px 0}
 .guide-card b{font-size:13px}.guide-card p{font-size:12px;line-height:2;color:#68758a;margin:5px 0}
 @media(max-width:420px){.bottom-nav{padding-inline:3px}.bottom-nav button{min-width:0;flex:1;padding:7px 2px}.bottom-nav small{font-size:8px}.date-grid{gap:7px}.date-card{padding:10px}}
+
+.shared-interest-chip{display:inline-flex;margin-top:5px;padding:4px 8px;border-radius:20px;background:#eff8f5;color:#247d70;font-size:10px;line-height:1.6}
+.match-preferences .field{margin-top:9px}
