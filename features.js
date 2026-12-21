@@ -6,7 +6,7 @@ const app=document.getElementById('app'), nav=document.getElementById('nav');
 const STORE='nazdik-session-v3', PREFS='nazdik-match-prefs-v1';
 const readSession=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch(_){return {}}};
 const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(PREFS)||'null')}catch(_){return null}};
-let prefs=readPrefs(), loadedToken='', busy=false;
+let prefs=readPrefs(), loadedToken='', busy=false, showAllDaily=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notice(s){window.alert(s)}
 async function request(path,body,method){
@@ -69,6 +69,7 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-feature]');if(!t)return;
  const action=t.dataset.feature;
  if(action==='guides'){e.preventDefault();e.stopPropagation();nav?.querySelectorAll('button').forEach(b=>b.classList.remove('active'));t.classList.add('active');guidePage();return}
+ if(action==='toggleDaily'){showAllDaily=!showAllDaily;dailyPicks();return}
  if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
  if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=prompts[Math.floor(Math.random()*prompts.length)];input.focus()}return}
  if(action==='birthday'){document.getElementById('birthdayPanel')?.classList.toggle('hidden');return}
@@ -91,8 +92,18 @@ document.addEventListener('click',async e=>{
   }catch(err){notice(err.message)}finally{busy=false;t.disabled=false}
  }
 });
+function dailyPicks(){
+ const cards=[...app.querySelectorAll('.profile-card')].filter(c=>c.querySelector('[data-action="startChat"]'));
+ if(!cards.length)return;
+ const title=app.querySelector('.section-title');
+ if(title&&!document.getElementById('dailyPicksIntro'))title.insertAdjacentHTML('beforebegin','<div class="daily-picks-intro" id="dailyPicksIntro"><b>✦ پیشنهادهای امروز</b><small>ابتدا افرادی نمایش داده می‌شوند که علایق مشترک و ترجیحات دوطرفه دارند.</small></div>');
+ cards.forEach((card,i)=>card.classList.toggle('daily-extra',i>=5&&!showAllDaily));
+ let more=document.getElementById('toggleDailyPicks');
+ if(cards.length>5&&!more){cards[4].insertAdjacentHTML('afterend','<button type="button" class="daily-more" id="toggleDailyPicks" data-feature="toggleDaily">نمایش همه پیشنهادها</button>');more=document.getElementById('toggleDailyPicks');}
+ if(more)more.textContent=showAllDaily?'نمایش کمتر':'نمایش همه پیشنهادها';
+}
 function enhance(){
- if(document.querySelector('.discover-head'))injectDiscover();
+ if(document.querySelector('.discover-head')){injectDiscover();dailyPicks();}
  if(document.querySelector('.chat-topbar'))chatTools();
 }
 if(nav)nav.addEventListener('click',e=>{if(e.target.closest('[data-page]'))nav.querySelector('[data-feature="guides"]')?.classList.remove('active')});
