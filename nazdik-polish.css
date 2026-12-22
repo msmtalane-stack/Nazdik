@@ -140,3 +140,11 @@ html,body{height:auto!important;min-height:0!important}
   .main:has(.home-hero){padding-bottom:6px!important}
   .bottom-nav{margin-top:0!important}
 }
+
+
+/* Gold accents for arcade scores and leaderboard records only */
+.game-scorebar b,
+#dinoScore,#dinoCoins,#dinoBest,
+.leader-row strong{color:#d8b45b!important}
+.leader-row{border-color:rgba(216,180,91,.38)!important}
+.leader-row>span{color:#a9822f!important;background:rgba(216,180,91,.16)!important}
