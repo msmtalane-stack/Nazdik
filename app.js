@@ -116,7 +116,7 @@ function render() {
   } else if (S.page === 'admin') {
     const a = S.admin || {}, cfg = S.adminSettings || {};
     app.innerHTML = `<section class="settings-head"><span class="eyebrow">NAZDIK · OWNER CONTROL</span><h2>پنل اختصاصی مالک</h2><p class="muted">این بخش فقط برای حساب مالک فعال است؛ تغییرات قیمت و سهمیه روی سرور ذخیره می‌شوند.</p></section>
-      <div class="grid2"><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">ثبت‌نام امروز<b>${Number(a.new_users_day||0).toLocaleString('fa-IR')}</b></div><div class="stat">ثبت‌نام هفته<b>${Number(a.new_users_week||0).toLocaleString('fa-IR')}</b></div><div class="stat">ثبت‌نام ماه<b>${Number(a.new_users_month||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد تأییدشده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div>
+      <div class="grid2"><div class="stat">گزارش‌های باز<b>${Number(a.open_reports||0).toLocaleString("fa-IR")}</b></div><div class="stat">کاربران ثبت‌شده<b>${Number(a.users||0).toLocaleString('fa-IR')}</b></div><div class="stat">ثبت‌نام امروز<b>${Number(a.new_users_day||0).toLocaleString('fa-IR')}</b></div><div class="stat">ثبت‌نام هفته<b>${Number(a.new_users_week||0).toLocaleString('fa-IR')}</b></div><div class="stat">ثبت‌نام ماه<b>${Number(a.new_users_month||0).toLocaleString('fa-IR')}</b></div><div class="stat">تراکنش‌های موفق<b>${Number(a.paid_transactions||0).toLocaleString('fa-IR')}</b></div><div class="stat">درآمد تأییدشده<b>${Number(a.revenue_irr||0).toLocaleString('fa-IR')} ریال</b></div></div>
       <h3 class="section-title">آخرین تراکنش‌ها</h3>${S.adminPayments.length?S.adminPayments.map(p=>`<div class="card stack"><b>${esc(p.user_name||'کاربر')}</b><span class="tiny">${Number(p.amount_irr||0).toLocaleString('fa-IR')} ریال · ${esc(p.status)} · ${esc(p.created_at||'')}</span><small class="tiny">شناسه پیگیری: ${esc(p.ref_id||'—')}</small></div>`).join(''):'<div class="empty">هنوز تراکنشی ثبت نشده است.</div>'}
       <section class="card stack owner-pricing-panel"><div><span class="eyebrow">SUBSCRIPTION CONTROL</span><h3>قیمت و محدودیت‌ها</h3><p class="tiny muted">واحد قیمت تومان است؛ قیمت متناظر ریالی پلن پرداخت هم خودکار به‌روزرسانی می‌شود.</p></div>
         ${field('قیمت اشتراک (تومان)','adminPrice','مثلاً ۱۰۰۰۰۰','number',String(cfg.subscription_price ?? 100000))}
@@ -125,11 +125,11 @@ function render() {
         <label class="checkline"><input id="adminFemaleUnlimited" type="checkbox" ${cfg.female_unlimited !== false ? 'checked' : ''}><span>گفت‌وگوی نامحدود برای حساب‌های زن فعال باشد</span></label>
         <div class="actions">${btn('ذخیره تنظیمات اشتراک','saveAdminSettings')}</div>
       </section>
-      <h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button></div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}
+      <h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button><button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="suspend" class="danger">تعلیق حساب</button></div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}
       <div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
     const p = S.profile || {};
-    app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card profile-photo-card"><div class="avatar profile-avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>عکس پروفایل</b><p class="tiny">انتخاب عکس از گوشی؛ فعلاً روی همین دستگاه ذخیره می‌شود.</p><input id="profilePhoto" type="file" accept="image/*"></div></div><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ${S.freeChats.unlimited?'نامحدود':(S.freeChats.limit ?? 3)}</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}<div class="grid2">${field('قد (سانتی‌متر)','profileHeight','مثلاً ۱۷۵','number',p.height_cm||'')}${field('وزن (کیلوگرم)','profileWeight','مثلاً ۷۰','number',p.weight_kg||localStorage.getItem('nazdik-weight')||'')}</div><div class="field"><label for="profileInterests">علاقه‌های من</label><input id="profileInterests" maxlength="180" placeholder="موسیقی، ورزش، سفر..." value="${esc(p.interests||localStorage.getItem('nazdik-profile-interests')||'')}"></div><div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
+    app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card profile-photo-card"><div class="avatar profile-avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>عکس پروفایل</b><p class="tiny">انتخاب عکس از گوشی؛ فعلاً روی همین دستگاه ذخیره می‌شود.</p><input id="profilePhoto" type="file" accept="image/*"></div></div><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ${S.freeChats.unlimited?'نامحدود':(S.freeChats.limit ?? 3)}</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}<div class="grid2">${field('قد (سانتی‌متر)','profileHeight','مثلاً ۱۷۵','number',p.height_cm||'')}${field('وزن (کیلوگرم)','profileWeight','مثلاً ۷۰','number',p.weight_kg||localStorage.getItem('nazdik-weight')||'')}</div><div class="field"><label for="profileInterests">علاقه‌های من</label><input id="profileInterests" maxlength="180" placeholder="موسیقی، ورزش، سفر..." value="${esc(p.interests||localStorage.getItem('nazdik-profile-interests')||'')}"></div><div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div><div class="field"><label for="profileVisibility">نمایش پروفایل در جست‌وجو</label><select id="profileVisibility"><option value="public" ${ (p.visibility||"public")==="public" ? "selected" : "" }>نمایش برای افراد سازگار</option><option value="hidden" ${ p.visibility==="hidden" ? "selected" : "" }>مخفی کردن پروفایل</option></select><small>با مخفی‌کردن پروفایل، در پیشنهادهای جدید نمایش داده نمی‌شوی.</small></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
   }
   if(S.page==='chat'){armViewOnceImages();bindChatHistory();}
 }
@@ -181,8 +181,8 @@ async function saveProfile() {
     if(!Number.isInteger(age)||age<18||age>99) throw new Error('سن باید بین ۱۸ تا ۹۹ باشد.');
     if(height_cm!==null && (!Number.isInteger(height_cm)||height_cm<100||height_cm>230)) throw new Error('قد باید بین ۱۰۰ تا ۲۳۰ سانتی‌متر باشد.');
     if(weight_kg!==null && (!Number.isFinite(weight_kg)||weight_kg<25||weight_kg>300)) throw new Error('وزن باید بین ۲۵ تا ۳۰۰ کیلوگرم باشد.');
-    if(S.demo){S.profile={...(S.profile||{}),age,gender,city,height_cm,weight_kg,interests,bio};S.user={...S.user,age,city};localStorage.setItem('nazdik-weight',weight_kg??'');localStorage.setItem('nazdik-profile-interests',interests);persist();render();notify('اطلاعات آزمایشی ذخیره شد.');return;}
-    await api('/api/profile',{age,gender,city,height_cm,bio},'PUT');if(weight_kg!==null)localStorage.setItem('nazdik-weight',String(weight_kg));localStorage.setItem('nazdik-profile-interests',interests);await loadMe();render();notify('پروفایل ذخیره شد؛ وزن فعلاً فقط روی این دستگاه نگهداری می‌شود.');
+    if(S.demo){S.profile={...(S.profile||{}),age,gender,city,height_cm,weight_kg,interests,bio,visibility};S.user={...S.user,age,city};localStorage.setItem('nazdik-weight',weight_kg??'');localStorage.setItem('nazdik-profile-interests',interests);persist();render();notify('اطلاعات آزمایشی ذخیره شد.');return;}
+    await api('/api/profile',{age,gender,city,height_cm,bio,visibility},'PUT');if(weight_kg!==null)localStorage.setItem('nazdik-weight',String(weight_kg));localStorage.setItem('nazdik-profile-interests',interests);await loadMe();render();notify('پروفایل ذخیره شد؛ وزن فعلاً فقط روی این دستگاه نگهداری می‌شود.');
   } catch(e) { notify(e.message); }
 }
 async function searchProfiles() {
@@ -221,7 +221,7 @@ async function openChat(id, otherId, name) {
 async function loadMessages(preserveHistory=false) {
   const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages');
   const incoming=d.messages||[];
-  if(preserveHistory&&S.messages.length>50){
+  if(preserveHistory&&S.messages.length>0){
     const merged=new Map(S.messages.map(m=>[String(m.id),m]));
     incoming.forEach(m=>merged.set(String(m.id),m));
     S.messages=[...merged.values()].sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at)));
@@ -330,6 +330,13 @@ async function saveAdminSettings() {
     await loadAdmin(); render(); notify('تنظیمات اشتراک با موفقیت ذخیره شد.');
   } catch(e) { notify(e.message); }
 }
+async function suspendReportedUser(userId,action){
+  if(S.user?.role!=='owner'||!userId)return;
+  const verb=action==='suspend'?'تعلیق':'فعال‌سازی مجدد';
+  if(!window.confirm('حساب این کاربر '+verb+' شود؟'))return;
+  try{await api('/api/admin/users/action',{userId,action});await loadAdmin();render();notify('وضعیت حساب به‌روزرسانی شد.');}
+  catch(e){notify(e.message);}
+}
 async function reviewReport(reportId,nextStatus) {
   try { await api('/api/admin/reports/action',{reportId,status:nextStatus}); await loadAdmin(); render(); notify('وضعیت گزارش به‌روزرسانی شد.'); }
   catch(e) { notify(e.message); }
@@ -382,6 +389,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='resetSearchFilters'){S.city='همه شهرها';S.gender='همه جنسیت‌ها';S.minAge=18;S.maxAge=99;S.minHeightFilter='';S.maxHeightFilter='';S.searchInterests='';try{localStorage.removeItem('nazdik-search-interests')}catch(_){}render();return;}
   if(action==='saveAdminSettings') return saveAdminSettings();
   if(action==='reportStatus') return reviewReport(target.dataset.id,target.dataset.status);
+  if(action==='suspendReportedUser') return suspendReportedUser(target.dataset.id,target.dataset.status);
   if(action==='startChat') return startChat(target.dataset.id);
   if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
   if(action==='sendMessage') return sendMessage();
