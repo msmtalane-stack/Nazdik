@@ -219,17 +219,6 @@ async function route(request, env, url) {
   const user = await currentUser(request, env);
   if (!user) return json({ ok: false, error: 'نشست معتبر نیست؛ دوباره وارد حساب شو.' }, 401, H);
 
-  if (url.pathname === '/api/presence' && request.method === 'GET') {
-    const row=await env.DB.prepare('SELECT presence_mode FROM profiles WHERE user_id=?').bind(user.id).first();
-    return json({ok:true,presence_mode:row?.presence_mode==='offline'?'offline':'online'},200,H);
-  }
-  if (url.pathname === '/api/presence' && request.method === 'PUT') {
-    const x=await readBody(request), mode=String(x.mode||'');
-    if(!['online','offline'].includes(mode)) return json({ok:false,error:'وضعیت حضور معتبر نیست.'},400,H);
-    const stamp=now();
-    await env.DB.prepare('INSERT INTO profiles(user_id,age,gender,city,bio,visibility,presence_mode,updated_at) VALUES(?,?,?,?,?,\'public\',?,?) ON CONFLICT(user_id) DO UPDATE SET presence_mode=excluded.presence_mode,updated_at=excluded.updated_at').bind(user.id,user.age,user.gender==='other'?'دیگر':user.gender,user.city||'',user.bio||'',mode,stamp).run();
-    return json({ok:true,presence_mode:mode},200,H);
-  }
   if (url.pathname === '/api/games/dino/leaderboard' && request.method === 'GET') {
     const {results}=await env.DB.prepare(`SELECT u.display_name AS name,g.high_score,g.updated_at
       FROM game_scores g JOIN users u ON u.id=g.user_id
@@ -257,8 +246,8 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/me' && request.method === 'GET') {
-    const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio,visibility,presence_mode FROM profiles WHERE user_id=?').bind(user.id).first();
-    const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio, visibility:'public', presence_mode:'online' };
+    const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio FROM profiles WHERE user_id=?').bind(user.id).first();
+    const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio };
     const sub = await env.DB.prepare(`SELECT s.id,s.status,s.starts_at,s.ends_at,p.title AS plan_title FROM subscriptions s
       LEFT JOIN plans p ON p.id=s.plan_code WHERE s.user_id=? AND s.status='active' AND (s.ends_at IS NULL OR s.ends_at > ?) ORDER BY s.created_at DESC LIMIT 1`).bind(user.id, now()).first();
     return json({ ok: true, user: userDto(user), profile: p, subscription: sub || null, freeChats: await chatQuota(env, user) }, 200, H);
@@ -268,15 +257,14 @@ async function route(request, env, url) {
     const x = await readBody(request), age = Number(x.age), gender = asGender(String(x.gender || ''));
     const city = String(x.city || '').trim().slice(0, 60), bio = String(x.bio || '').trim().slice(0, 500);
     const height = x.height_cm === null || x.height_cm === '' || x.height_cm === undefined ? null : Number(x.height_cm);
-    const visibility=String(x.visibility||'public');
-    if (!Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender) || !['public','hidden'].includes(visibility) || (height !== null && (!Number.isInteger(height) || height < 100 || height > 230))) {
+    if (!Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender) || (height !== null && (!Number.isInteger(height) || height < 100 || height > 230))) {
       return json({ ok: false, error: 'اطلاعات پروفایل معتبر نیست.' }, 400, H);
     }
     const gProfile = gender === 'other' ? 'دیگر' : gender, stamp = now();
     await env.DB.prepare('UPDATE users SET age=?,gender=?,city=?,height_cm=?,bio=?,updated_at=? WHERE id=?').bind(age, gender, city, height, bio, stamp, user.id).run();
-    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,height_cm,bio,visibility,updated_at) VALUES(?,?,?,?,?,?,?,?)
-      ON CONFLICT(user_id) DO UPDATE SET age=excluded.age,gender=excluded.gender,city=excluded.city,height_cm=excluded.height_cm,bio=excluded.bio,visibility=excluded.visibility,updated_at=excluded.updated_at`)
-      .bind(user.id, age, gProfile, city, height, bio, visibility, stamp).run();
+    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,height_cm,bio,visibility,updated_at) VALUES(?,?,?,?,?,?, 'public',?)
+      ON CONFLICT(user_id) DO UPDATE SET age=excluded.age,gender=excluded.gender,city=excluded.city,height_cm=excluded.height_cm,bio=excluded.bio,updated_at=excluded.updated_at`)
+      .bind(user.id, age, gProfile, city, height, bio, stamp).run();
     return json({ ok: true }, 200, H);
   }
 
@@ -339,7 +327,7 @@ async function route(request, env, url) {
     if (near && (!Number.isFinite(ownLocation?.latitude) || !Number.isFinite(ownLocation?.longitude)))
       return json({ok:false,error:'برای جست‌وجوی نزدیک، ابتدا موقعیت خودت را با اجازه مرورگر فعال کن.'},400,H);
     let sql = `SELECT u.id,u.display_name AS name,u.age,u.gender,u.city,u.bio,
-      COALESCE(p.height_cm,u.height_cm) AS height_cm,p.latitude,p.longitude,p.presence_mode,
+      COALESCE(p.height_cm,u.height_cm) AS height_cm,p.latitude,p.longitude,
       mp.interests,mp.intent AS seeking_intent,mp.personality,mp.chat_style,u.created_at
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id
       JOIN matching_preferences mp ON mp.user_id=u.id
@@ -359,27 +347,26 @@ async function route(request, env, url) {
     if(interestTerms.length){sql+=' AND ('+interestTerms.map(()=> 'LOWER(mp.interests) LIKE ?').join(' OR ')+')';for(const term of interestTerms)args.push('%'+term+'%');}
     sql += ' ORDER BY u.created_at DESC LIMIT 100';
     const { results } = await env.DB.prepare(sql).bind(...args).all();
+    const ownTerms=String(myPref.interests||'').toLowerCase().split(/[،,؛;]+/).map(x=>x.trim()).filter(Boolean);
     const norm=s=>String(s||'').toLocaleLowerCase('fa').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\s]+/g,' ').trim();
     const terms=s=>[...new Set(String(s||'').split(/[،,؛;|/]+/).map(norm).filter(Boolean))];
-    const ownTerms=terms(myPref.interests);
+    const mineTerms=terms(ownTerms.join('،'));
     const people = results.map(p => {
       const out={...p}, theirs=terms(p.interests), reasons=[];
-      // Explainable, reciprocal compatibility: the SQL filters above already enforce
-      // both users' gender/age/intent preferences before any score is assigned.
+      // SQL filtering above already checks reciprocal gender, age and intent preferences.
       const pairs=[];
-      for(const mine of ownTerms){
-        const hit=theirs.find(their=>their===mine ||
-          (Math.min(mine.length,their.length)>=4 && (mine.includes(their)||their.includes(mine))));
+      for(const mine of mineTerms){
+        const hit=theirs.find(their=>their===mine || (Math.min(mine.length,their.length)>=4 && (mine.includes(their)||their.includes(mine))));
         if(hit && !pairs.some(x=>x.mine===mine)) pairs.push({mine,hit});
       }
       out.shared_interests=pairs.map(x=>x.mine===x.hit?x.mine:x.mine+' / '+x.hit);
-      const precision=ownTerms.length?pairs.length/ownTerms.length:0;
+      const precision=mineTerms.length?pairs.length/mineTerms.length:0;
       const recall=theirs.length?pairs.length/theirs.length:0;
       const interestFit=(precision+recall)>0?2*precision*recall/(precision+recall):0;
       let score=Math.round(interestFit*40);
       if(pairs.length) reasons.push('علایق مشترک یا نزدیک');
-      if(myPref.personality && p.personality && myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
-      if(myPref.chat_style && p.chat_style && myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
+      if(myPref.personality&&p.personality&&myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
+      if(myPref.chat_style&&p.chat_style&&myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
       if(myPref.intent===p.seeking_intent){score+=15;reasons.push('هدف آشنایی سازگار');}
       if(user.city&&p.city&&norm(user.city)===norm(p.city)){score+=5;reasons.push('هم‌شهری');}
       if(near&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)){
@@ -387,8 +374,7 @@ async function route(request, env, url) {
         const h=Math.sin(dLat/2)**2+Math.cos(rad(ownLocation.latitude))*Math.cos(rad(p.latitude))*Math.sin(dLon/2)**2;
         out.distance_km=Math.round(6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))*10)/10;
         const proximity=Math.max(0,5-Math.min(5,Math.floor(out.distance_km/20)));
-        score+=proximity;
-        if(out.distance_km<=10) reasons.push('نزدیکی مکانی');
+        score+=proximity;if(out.distance_km<=10) reasons.push('نزدیکی مکانی');
       }
       out.match_reasons=reasons;
       out.match_score=Math.max(0,Math.min(100,score));
@@ -400,8 +386,7 @@ async function route(request, env, url) {
 
   if (url.pathname === '/api/chats' && request.method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT c.id,other.user_id AS other_id,u.display_name AS name,
-      (SELECT body FROM messages m WHERE m.conversation_id=c.id AND ((m.sender_id=mine.user_id AND m.hidden_for_sender=0) OR (m.sender_id<>mine.user_id AND m.hidden_for_recipient=0)) ORDER BY m.created_at DESC LIMIT 1) AS last_message,
-      (SELECT COUNT(*) FROM messages unread WHERE unread.conversation_id=c.id AND unread.sender_id=other.user_id AND unread.read_at IS NULL AND unread.hidden_for_recipient=0 AND unread.deleted_for_everyone=0) AS unread_count
+      (SELECT body FROM messages m WHERE m.conversation_id=c.id AND ((m.sender_id=mine.user_id AND m.hidden_for_sender=0) OR (m.sender_id<>mine.user_id AND m.hidden_for_recipient=0)) ORDER BY m.created_at DESC LIMIT 1) AS last_message
       FROM conversation_members mine JOIN conversations c ON c.id=mine.conversation_id
       JOIN conversation_members other ON other.conversation_id=c.id AND other.user_id<>mine.user_id
       JOIN users u ON u.id=other.user_id WHERE mine.user_id=?
@@ -434,32 +419,6 @@ async function route(request, env, url) {
     return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
-  const openViewOnceRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/open$/);
-  if (openViewOnceRoute && request.method === 'POST') {
-    const conversationId=decodeURIComponent(openViewOnceRoute[1]), messageId=decodeURIComponent(openViewOnceRoute[2]);
-    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
-    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
-    const peer=await env.DB.prepare('SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1').bind(conversationId,user.id).first();
-    if(!peer) return json({ok:false,error:'طرف گفت‌وگو پیدا نشد.'},404,H);
-    const blocked=await env.DB.prepare('SELECT 1 FROM blocks WHERE (user_id=? AND target_user_id=?) OR (user_id=? AND target_user_id=?)').bind(user.id,peer.user_id,peer.user_id,user.id).first();
-    if(blocked) return json({ok:false,error:'به دلیل مسدودسازی، مشاهده این عکس امکان‌پذیر نیست.'},403,H);
-    const message=await env.DB.prepare('SELECT id,sender_id,view_once,opened_at,expires_at,media_data,hidden_for_recipient FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
-    if(!message || Number(message.view_once)!==1 || message.sender_id===user.id || Number(message.hidden_for_recipient)===1) return json({ok:false,error:'این عکس زمان‌دار برای مشاهده در دسترس نیست.'},404,H);
-    const stamp=now();
-    if(message.expires_at && message.expires_at<=stamp) {
-      await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE id=? AND conversation_id=?').bind(messageId,conversationId).run();
-      return json({ok:false,error:'مهلت مشاهده این عکس تمام شده است.'},410,H);
-    }
-    if(!message.opened_at) {
-      const expiry=new Date(Date.now()+10000).toISOString();
-      await env.DB.prepare('UPDATE messages SET opened_at=?,expires_at=? WHERE id=? AND conversation_id=? AND opened_at IS NULL')
-        .bind(stamp,expiry,messageId,conversationId).run();
-    }
-    const opened=await env.DB.prepare('SELECT media_data,expires_at FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
-    if(!opened?.media_data) return json({ok:false,error:'مهلت مشاهده این عکس تمام شده است.'},410,H);
-    return json({ok:true,mediaData:opened.media_data,expires_at:opened.expires_at,opened_at:stamp},200,H);
-  }
-
   const deleteMessageRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/delete$/);
   if (deleteMessageRoute && request.method === 'POST') {
     const conversationId=decodeURIComponent(deleteMessageRoute[1]), messageId=decodeURIComponent(deleteMessageRoute[2]);
@@ -489,26 +448,17 @@ async function route(request, env, url) {
       if (blocked) return json({ ok: false, error: 'این گفت‌وگو به دلیل مسدودسازی در دسترس نیست.' }, 403, H);
     }
     if (request.method === 'GET') {
-      const stamp=now();
-      await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE conversation_id=? AND view_once=1 AND expires_at IS NOT NULL AND expires_at<=?')
-        .bind(conversationId,stamp).run();
-      await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(stamp, conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 AND (sender_id=? OR opened_at IS NULL OR (expires_at IS NOT NULL AND expires_at<=?)) THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC')
-        .bind(user.id,stamp,conversationId,user.id,user.id,(url.searchParams.get('before')||null),String(url.searchParams.get('before')||''),String(url.searchParams.get('before')||''),String(url.searchParams.get('beforeId')||'')).all();
-      return json({ ok: true, messages: results, hasMore: results.length===50 }, 200, H);
+      await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId,user.id,user.id).all();
+      return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
-      const cutoff=new Date(Date.now()-60000).toISOString();
-      const recent=await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE sender_id=? AND created_at>=?').bind(user.id,cutoff).first();
-      if(Number(recent?.n||0)>=30) return json({ok:false,error:'برای جلوگیری از ارسال انبوه، کمی بعد دوباره پیام بفرست.'},429,H);
       const x = await readBody(request);
       const kind = String(x.kind || 'text');
       const text = String(x.text || '').trim();
       const mediaData = String(x.mediaData || '');
       const mediaMime = String(x.mediaMime || '');
       const mediaName = String(x.mediaName || '').slice(0,120);
-      const viewOnce = x.viewOnce === true && kind === 'image';
-      if (x.viewOnce === true && kind !== 'image') return json({ ok: false, error: 'عکس زمان‌دار فقط برای تصویر قابل استفاده است.' }, 400, H);
       if (kind === 'text' && (!text || text.length > 4000)) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
       if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
       if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 520000 ||
@@ -517,8 +467,8 @@ async function route(request, env, url) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
       }
       const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
-      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,view_once) VALUES(?,?,?,?,?,?,?,?,?,?)')
-        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp, viewOnce ? 1 : 0).run();
+      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp).run();
       await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(stamp, conversationId).run();
       return json({ ok: true, id }, 200, H);
     }
@@ -587,15 +537,12 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/reports' && request.method === 'POST') {
-    const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim(), details=String(x.details||'').trim().slice(0,1000);
-    if (!target || target === user.id || !reason || reason.length>250) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
-    const reportWindow=new Date(Date.now()-86400000).toISOString();
-    const reportCount=await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE reporter_id=? AND created_at>=?').bind(user.id,reportWindow).first();
-    if(Number(reportCount?.n||0)>=20) return json({ok:false,error:'سقف گزارش روزانه تکمیل شده است؛ در صورت خطر فوری از مسیرهای رسمی کمک بگیر.'},429,H);
+    const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim();
+    if (!target || target === user.id || !reason) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
     const targetUser = await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(target).first();
     if (!targetUser) return json({ ok: false, error: 'کاربر مورد گزارش پیدا نشد.' }, 404, H);
     await env.DB.prepare('INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES(?,?,?,?,? ,\'open\',?)')
-      .bind(uid(), user.id, target, reason, details, now()).run();
+      .bind(uid(), user.id, target, reason.slice(0, 250), '', now()).run();
     return json({ ok: true }, 200, H);
   }
 
@@ -617,29 +564,9 @@ async function route(request, env, url) {
     return json({ ok: false, error: 'درگاه زرین‌پال هنوز با Merchant ID و نشانی بازگشت امن پیکربندی نشده است.' }, 503, H);
   }
 
-  const ownerEmail=String(env.OWNER_EMAIL||'').trim().toLowerCase();
-  const ownerPhone=String(env.OWNER_PHONE||'').replace(/\\D/g,'');
-  const accountIdentifier=String(user.identifier||'').trim();
-  const isOwner = user.role === 'owner' && (
-    (user.identifier_type === 'email' && !!ownerEmail && accountIdentifier.toLowerCase() === ownerEmail) ||
-    (user.identifier_type === 'phone' && !!ownerPhone && accountIdentifier.replace(/\\D/g,'') === ownerPhone)
-  );
+  const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
+    String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
   if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
-  if (url.pathname === '/api/admin/payments' && request.method === 'GET') {
-    const {results}=await env.DB.prepare('SELECT p.id,p.amount_irr,p.status,p.ref_id,p.created_at,u.display_name AS user_name FROM payments p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50').all();
-    return json({ok:true,payments:results},200,H);
-  }
-  if (url.pathname === '/api/admin/users/action' && request.method === 'POST') {
-    const x=await readBody(request), target=String(x.userId||''), action=String(x.action||'');
-    if(!target||target===user.id||!['suspend','restore'].includes(action)) return json({ok:false,error:'درخواست مدیریت حساب معتبر نیست.'},400,H);
-    const targetUser=await env.DB.prepare('SELECT id,role,status FROM users WHERE id=?').bind(target).first();
-    if(!targetUser||targetUser.role==='owner') return json({ok:false,error:'این حساب قابل تغییر نیست.'},403,H);
-    const next=action==='suspend'?'suspended':'active',stamp=now();
-    await env.DB.prepare('UPDATE users SET status=?,updated_at=? WHERE id=?').bind(next,stamp,target).run();
-    if(action==='suspend') await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(target).run();
-    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,target_id,metadata,created_at) VALUES(?,?,?,?,?,?)').bind(uid(),user.id,'user_'+action,target,JSON.stringify({previous_status:targetUser.status,next_status:next}),stamp).run();
-    return json({ok:true,status:next},200,H);
-  }
   if (url.pathname === '/api/admin/settings' && request.method === 'GET') {
     return json({ ok: true, settings: await readAppSettings(env) }, 200, H);
   }
@@ -672,17 +599,11 @@ async function route(request, env, url) {
   }
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
     const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
-    const [day,week,month,paid,reports] = await Promise.all([
-      env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at>=?').bind(new Date(Date.now()-86400000).toISOString()).first(),
-      env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at>=?').bind(new Date(Date.now()-7*86400000).toISOString()).first(),
-      env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at>=?').bind(new Date(Date.now()-30*86400000).toISOString()).first(),
-      env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first(),
-      env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE status='open'").first()
-    ]);
-    return json({ ok: true, users: users.n, new_users_day:day.n, new_users_week:week.n, new_users_month:month.n, open_reports:reports.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
+    const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
+    return json({ ok: true, users: users.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
   }
   if (url.pathname === '/api/admin/reports' && request.method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id,target.status AS target_status FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
+    const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
     return json({ ok: true, reports: results }, 200, H);
   }
   if (url.pathname === '/api/admin/reports/action' && request.method === 'POST') {
