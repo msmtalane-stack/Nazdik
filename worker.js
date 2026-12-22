@@ -414,8 +414,12 @@ async function route(request, env, url) {
     const conversationId=decodeURIComponent(openViewOnceRoute[1]), messageId=decodeURIComponent(openViewOnceRoute[2]);
     const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
     if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
-    const message=await env.DB.prepare('SELECT id,sender_id,view_once,opened_at,expires_at,media_data FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
-    if(!message || Number(message.view_once)!==1 || message.sender_id===user.id) return json({ok:false,error:'این عکس زمان‌دار برای مشاهده در دسترس نیست.'},404,H);
+    const peer=await env.DB.prepare('SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1').bind(conversationId,user.id).first();
+    if(!peer) return json({ok:false,error:'طرف گفت‌وگو پیدا نشد.'},404,H);
+    const blocked=await env.DB.prepare('SELECT 1 FROM blocks WHERE (user_id=? AND target_user_id=?) OR (user_id=? AND target_user_id=?)').bind(user.id,peer.user_id,peer.user_id,user.id).first();
+    if(blocked) return json({ok:false,error:'به دلیل مسدودسازی، مشاهده این عکس امکان‌پذیر نیست.'},403,H);
+    const message=await env.DB.prepare('SELECT id,sender_id,view_once,opened_at,expires_at,media_data,hidden_for_recipient FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
+    if(!message || Number(message.view_once)!==1 || message.sender_id===user.id || Number(message.hidden_for_recipient)===1) return json({ok:false,error:'این عکس زمان‌دار برای مشاهده در دسترس نیست.'},404,H);
     const stamp=now();
     if(message.expires_at && message.expires_at<=stamp) {
       await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE id=? AND conversation_id=?').bind(messageId,conversationId).run();
