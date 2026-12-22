@@ -468,6 +468,7 @@ async function route(request, env, url) {
       if (blocked) return json({ ok: false, error: 'این گفت‌وگو به دلیل مسدودسازی در دسترس نیست.' }, 403, H);
     }
     if (request.method === 'GET') {
+      await env.DB.prepare('UPDATE messages SET media_data=NULL,media_mime=NULL,media_name=NULL WHERE conversation_id=? AND view_once=1 AND expires_at IS NOT NULL AND expires_at<=?').bind(conversationId,now()).run();
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
       const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at,view_once_duration FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at,view_once_duration FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId,user.id,user.id).all();
       return json({ ok: true, messages: results }, 200, H);
