@@ -376,7 +376,8 @@ async function route(request, env, url) {
 
   if (url.pathname === '/api/chats' && request.method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT c.id,other.user_id AS other_id,u.display_name AS name,
-      (SELECT body FROM messages m WHERE m.conversation_id=c.id AND ((m.sender_id=mine.user_id AND m.hidden_for_sender=0) OR (m.sender_id<>mine.user_id AND m.hidden_for_recipient=0)) ORDER BY m.created_at DESC LIMIT 1) AS last_message
+      (SELECT body FROM messages m WHERE m.conversation_id=c.id AND ((m.sender_id=mine.user_id AND m.hidden_for_sender=0) OR (m.sender_id<>mine.user_id AND m.hidden_for_recipient=0)) ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+      (SELECT COUNT(*) FROM messages unread WHERE unread.conversation_id=c.id AND unread.sender_id=other.user_id AND unread.read_at IS NULL AND unread.hidden_for_recipient=0 AND unread.deleted_for_everyone=0) AS unread_count
       FROM conversation_members mine JOIN conversations c ON c.id=mine.conversation_id
       JOIN conversation_members other ON other.conversation_id=c.id AND other.user_id<>mine.user_id
       JOIN users u ON u.id=other.user_id WHERE mine.user_id=?
