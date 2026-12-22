@@ -91,8 +91,8 @@ function render() {
     app.innerHTML = `<section class="auth-panel"><span class="eyebrow">NAZDIK · ورود</span><h2>ورود به نزدیک</h2><p class="muted">برای ورود، شماره موبایلی را وارد کن که با آن ثبت‌نام کرده‌ای.</p>
       <div class="field"><label for="identifier">شماره موبایل</label><input id="identifier" type="tel" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="09xxxxxxxxx"></div>
       <div class="field"><label for="authCode">کد تأیید شش‌رقمی</label><input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد پیامک‌شده"></div>
-      <div class="otp-actions"><button type="button" class="otp-send" data-action="sendLoginCode" ${cfg.SMS_ENABLED===true?'':'disabled'}>ارسال کد ورود</button><button type="button" class="otp-verify" data-action="verifyLoginCode" ${cfg.SMS_ENABLED===true?'':'disabled'}>تأیید و ورود</button></div>
-      <p class="auth-legal">${cfg.SMS_ENABLED===true?'کد ورود را فقط در همین صفحه وارد کن.':'ورود پیامکی پس از اتصال پنل پیامک و تنظیم امن سرور فعال می‌شود؛ کد آزمایشی عمومی غیرفعال است.'}</p></section>`;
+      <div class="otp-actions"><button type="button" class="otp-send" data-action="sendLoginCode">دریافت کد آزمایشی</button><button type="button" class="otp-verify" data-action="verifyLoginCode">تأیید و ورود</button></div>
+      <p class="auth-legal">${cfg.SMS_ENABLED===true?'کد ورود را فقط در همین صفحه وارد کن.':'حالت آزمایشی: برای ورود کد ۱۲۳۴۵۶ را وارد کن. این ورود فقط روی همین دستگاه است و دسترسی مالک یا پرداخت واقعی نمی‌دهد.'}</p></section>`;
   } else if (S.page === 'terms') {
     app.innerHTML = `<section class="auth-panel terms-panel"><span class="eyebrow">NAZDIK · پیش از ورود</span><h2>قوانین استفاده</h2><p class="muted">استفاده از نزدیک مستلزم رعایت قوانین جاری کشور و احترام به حقوق سایر کاربران است.</p><div class="card terms-copy"><p>مزاحمت، تهدید، کلاهبرداری، جعل هویت و انتشار محتوای غیرقانونی ممنوع است.</p><p>اطلاعات شخصی مطابق سیاست حفظ حریم خصوصی استفاده می‌شود.</p><p>با پذیرش، رعایت این شرایط را متعهد می‌شوید.</p><a href="privacy.html" target="_blank" rel="noopener">مطالعه سیاست حفظ حریم خصوصی</a></div><label class="checkline"><input id="termsAccepted" type="checkbox"><span>متن را مطالعه کردم و می‌پذیرم.</span></label><button type="button" class="otp-verify" data-action="acceptTerms">پذیرش و ورود به نزدیک</button></section>`;
   } else if (S.page === 'discover') {
@@ -148,7 +148,10 @@ async function sendPhoneCode(purpose) {
   try {
     const phone=normalizeIranPhone($('#identifier')?.value);
     if(!/^09\\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن؛ نمونه: 09123456789');
-    if(cfg.SMS_ENABLED!==true) throw new Error('ظاهر ورود پیامکی آماده است؛ برای ارسال واقعی باید پنل پیامک و کلید API آن را متصل کنیم.');
+    if(cfg.SMS_ENABLED!==true) {
+      if(purpose==='login') { pendingPhoneOtp={phone,purpose}; notify('کد آزمایشی ورود: ۱۲۳۴۵۶'); return; }
+      throw new Error('برای ثبت‌نام واقعی باید پنل پیامک را به سرور متصل کنیم.');
+    }
     pendingPhoneOtp={phone,purpose};
     const d=await api('/api/auth/phone/send',{phone,purpose});
     notify(d.message||'اگر شماره معتبر باشد، کد ارسال می‌شود.');
@@ -159,7 +162,14 @@ async function verifyPhoneCode(purpose) {
     const phone=normalizeIranPhone($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
     if(!/^09\\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن.');
     if(!/^\\d{6}$/.test(code)) throw new Error('کد تأیید باید شش رقم باشد.');
-    if(cfg.SMS_ENABLED!==true) throw new Error('ورود پیامکی هنوز فعال نشده؛ ابتدا پنل پیامک باید به سرور متصل شود.');
+    if(cfg.SMS_ENABLED!==true) {
+      if(purpose!=='login') throw new Error('ثبت‌نام واقعی پس از اتصال پنل پیامک فعال می‌شود.');
+      if(code!=='123456') throw new Error('کد آزمایشی نادرست است؛ کد ۱۲۳۴۵۶ را وارد کن.');
+      if(pendingPhoneOtp.phone!==phone||pendingPhoneOtp.purpose!==purpose) throw new Error('ابتدا روی «دریافت کد آزمایشی» بزن.');
+      S.token='nazdik-local-demo'; S.user={id:'demo-'+phone,identifier:phone,phone,name:'کاربر آزمایشی',role:'member',age:18,city:'ارومیه',gender:'زن'};
+      S.profile={age:18,city:'ارومیه',gender:'زن',visibility:'public'}; S.demo=true; pendingPhoneOtp={phone:'',purpose:''}; persist();
+      S.page='terms'; setStatus('ورود آزمایشی فعال شد'); render(); notify('ورود آزمایشی انجام شد؛ اطلاعات فقط روی همین دستگاه است.'); return;
+    }
     if(pendingPhoneOtp.phone!==phone||pendingPhoneOtp.purpose!==purpose) throw new Error('ابتدا برای همین شماره کد تازه بگیر.');
     const payload={phone,code,purpose,adultAccepted:purpose==='register'&&$('#adult')?.checked===true};
     if(purpose==='register') {
