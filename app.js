@@ -272,7 +272,8 @@ function bindChatHistory(){
 }
 function renderMessage(m){
   const own=m.sender_id===S.user?.id, gone=Number(m.deleted_for_everyone)===1;
-  const content=gone?'<span class="deleted-message">این پیام برای همه حذف شد</span>':Number(m.view_once)===1&&own?'<span class="viewonce-sent">◉ عکس زمان‌دار ارسال شد</span>':Number(m.view_once)===1&&!own&&!m.media_data&&!m.opened_at?`<button type="button" class="viewonce-open" data-action="openViewOnce" data-id="${esc(m.id)}">◉ مشاهده عکس ۱۰ ثانیه‌ای</button>`:Number(m.view_once)===1&&!m.media_data?'<span class="deleted-message">عکس زمان‌دار منقضی شد</span>':Number(m.view_once)===1&&m.media_data?`<div class="viewonce-wrap" data-expires="${esc(m.expires_at||'')}"><img class="chat-image viewonce-image" src="${esc(m.media_data)}" alt="عکس زمان‌دار" loading="eager"><small>عکس زمان‌دار · فقط ۱۰ ثانیه</small></div>`:m.kind==='image'&&m.media_data?`<img class="chat-image" src="${esc(m.media_data)}" alt="تصویر ارسال‌شده" loading="lazy">`:m.kind==='audio'&&m.media_data?`<div class="voice-message"><span>🎙 پیام صوتی</span><audio controls preload="none" src="${esc(m.media_data)}"></audio></div>`:esc(m.body);
+  const seconds=[3,10,30].includes(Number(m.view_once_duration))?Number(m.view_once_duration):10, durationLabel=seconds.toLocaleString('fa-IR')+' ثانیه';
+   const content=gone?'<span class="deleted-message">این پیام برای همه حذف شد</span>':Number(m.view_once)===1&&own?`<span class="viewonce-sent">◉ عکس زمان‌دار ارسال شد · ${durationLabel}</span>`:Number(m.view_once)===1&&!own&&!m.opened_at?`<button type="button" class="viewonce-open" data-action="openViewOnce" data-id="${esc(m.id)}">◉ مشاهده عکس · ${durationLabel}</button>`:Number(m.view_once)===1&&!m.media_data?'<span class="deleted-message">این عکس قبلاً باز شده یا مهلتش تمام شده است</span>':Number(m.view_once)===1&&m.media_data?`<div class="viewonce-wrap" data-expires="${esc(m.expires_at||'')}"><img class="chat-image viewonce-image" src="${esc(m.media_data)}" alt="عکس زمان‌دار" loading="eager"><small>عکس زمان‌دار · ${durationLabel}</small></div>`:m.kind==='image'&&m.media_data?`<img class="chat-image" src="${esc(m.media_data)}" alt="تصویر ارسال‌شده" loading="lazy">`:m.kind==='audio'&&m.media_data?`<div class="voice-message"><span>🎙 پیام صوتی</span><audio controls preload="none" src="${esc(m.media_data)}"></audio></div>`:esc(m.body);
   const actions=gone||S.preview?'':`<div class="message-actions"><button type="button" data-action="deleteForMe" data-id="${esc(m.id)}">حذف برای من</button>${own? `<button type="button" class="delete-everyone" data-action="deleteForEveryone" data-id="${esc(m.id)}">حذف برای همه</button>`:''}</div>`;
   return `<div class="message ${own?'mine':''} ${gone?'deleted':''}">${content}<small class="message-time">${m.created_at?new Date(m.created_at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):''} ${own?(m.read_at?'✓✓':'✓'):''}</small>${actions}</div>`;
 }
@@ -280,7 +281,7 @@ async function openViewOnce(id){
   try{
     const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages/'+encodeURIComponent(id)+'/open',{});
     const message=S.messages.find(m=>String(m.id)===String(id));
-    if(message){message.media_data=d.mediaData;message.opened_at=d.opened_at;message.expires_at=d.expires_at;}
+    if(message){message.media_data=d.mediaData;message.opened_at=d.opened_at;message.expires_at=d.expires_at;message.view_once_duration=d.view_once_duration;}
     render();
   }catch(e){notify(e.message);}
 }
