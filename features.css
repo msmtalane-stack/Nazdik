@@ -161,3 +161,13 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .conversation-starters small{width:100%;color:var(--muted,#aaa);font-size:11px}
 .starter-chip{border:1px solid rgba(201,163,76,.38);background:rgba(201,163,76,.09);color:var(--gold,#d7b45b);border-radius:18px;padding:7px 11px;font-size:12px;max-width:100%}
 .starter-chip:active{transform:scale(.98)}
+
+/* Telegram-style photo expiry chooser; preserves the existing chat theme */
+.photo-duration-picker{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.58);padding:16px}
+.photo-duration-picker.hidden{display:none}
+.photo-duration-sheet{width:min(100%,420px);border:1px solid rgba(216,180,91,.35);border-radius:20px 20px 16px 16px;background:#171717;color:#f5f0e5;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.photo-duration-sheet>b{display:block;color:#d8b45b;font-size:16px;margin-bottom:6px}
+.photo-duration-sheet>small{display:block;color:#c5c0b5;font-size:12px;margin-bottom:14px}
+.photo-duration-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.photo-duration-options button,.photo-duration-cancel{border:1px solid rgba(216,180,91,.38);border-radius:12px;background:rgba(216,180,91,.09);color:#e4c477;padding:11px 5px;font-size:13px}
+.photo-duration-cancel{width:100%;margin-top:10px;background:transparent;color:#ddd}
