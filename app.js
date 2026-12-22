@@ -312,9 +312,9 @@ async function sendMedia(file,kind) {
       dataUrl=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file);});
     }
     if(dataUrl.length>500000) throw new Error('حجم فایل برای ارسال زیاد است؛ تصویر کوچک‌تر یا ویس کوتاه‌تر بفرست.');
-    const viewOnce=kind==='image'&&$('#viewOnceImage')?.checked===true;
-    await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{kind,viewOnce,mediaData:dataUrl,mediaMime:kind==='image'?'image/jpeg':file.type,mediaName:file.name|| (kind==='audio'?'voice.webm':'image.jpg')});
-    if($('#viewOnceImage')) $('#viewOnceImage').checked=false;
+    const viewOnce=kind==='image'&&selectedPhotoDuration>0;
+     await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{kind,viewOnce,viewOnceDuration:viewOnce?selectedPhotoDuration:0,mediaData:dataUrl,mediaMime:kind==='image'?'image/jpeg':file.type,mediaName:file.name|| (kind==='audio'?'voice.webm':'image.jpg')});
+     selectedPhotoDuration=0;
     await loadMessages(true);render();scrollChat();
   } catch(e){notify(e.message);}
 }
