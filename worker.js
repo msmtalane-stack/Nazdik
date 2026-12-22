@@ -64,7 +64,40 @@ async function currentUser(request, env) {
   return await env.DB.prepare(`SELECT id, identifier, identifier_type, display_name, gender, city, age, height_cm, bio, role, status
     FROM users WHERE id = ? AND status = 'active'`).bind(data.sub).first();
 }
-async function readBody(request) { try { return await request.json(); } catch { return {}; } }
+async function readBody(request) {
+  const declared = Number(request.headers.get('Content-Length') || 0);
+  if (declared > 700000) throw new Error('Request body too large');
+  try { return await request.json(); } catch { return {}; }
+}
+async function enforceRateLimit(request, env, url) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const method = request.method.toUpperCase();
+  let group = method === 'GET' ? 'read' : 'write';
+  let limit = method === 'GET' ? 180 : 90;
+  let windowSeconds = 60;
+  const path = url.pathname;
+  if (path === '/api/auth/email/send') { group = 'otp-send'; limit = 4; windowSeconds = 900; }
+  else if (path === '/api/auth/email/verify') { group = 'otp-verify'; limit = 12; windowSeconds = 900; }
+  else if (path === '/api/auth/login') { group = 'login'; limit = 8; windowSeconds = 600; }
+  else if (method === 'POST' && /^\/api\/chats\/[^/]+\/messages$/.test(path)) { group = 'message-send'; limit = 35; }
+  else if (method === 'POST' && /^\/api\/calls\/[^/]+\/signals$/.test(path)) { group = 'call-signals'; limit = 120; }
+  const bucketKey = await hmac(env.SESSION_SECRET, 'rl|' + ip + '|' + group);
+  const windowStart = Math.floor(Date.now() / 1000 / windowSeconds) * windowSeconds;
+  const row = await env.DB.prepare(`INSERT INTO api_rate_limits(bucket_key,window_start,request_count)
+    VALUES(?,?,1)
+    ON CONFLICT(bucket_key) DO UPDATE SET
+      request_count=CASE WHEN api_rate_limits.window_start=excluded.window_start THEN api_rate_limits.request_count+1 ELSE 1 END,
+      window_start=excluded.window_start
+    RETURNING request_count`).bind(bucketKey, windowStart).first();
+  const count = Number(row?.request_count || 0);
+  if (count > limit) return json({ ok:false, error:'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کن.' },429,{
+    'Retry-After': String(Math.max(1, windowSeconds - (Math.floor(Date.now()/1000) - windowStart)))
+  });
+  if (windowStart % 600 === 0) {
+    await env.DB.prepare('DELETE FROM api_rate_limits WHERE window_start < ?').bind(Math.floor(Date.now()/1000)-86400).run();
+  }
+  return null;
+}
 const asGender = value => value === 'دیگر' ? 'other' : value;
 function responseHeaders(origin) {
   return {
@@ -72,7 +105,13 @@ function responseHeaders(origin) {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Max-Age': '86400',
-    'Vary': 'Origin'
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self)',
+    'Cross-Origin-Resource-Policy': 'same-site',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
   };
 }
 function userDto(u) {
@@ -109,6 +148,12 @@ async function route(request, env, url) {
   if (url.pathname === '/api/health') return json({ ok: true, service: 'nazdik-api', database: !!env.DB, auth: !!env.SESSION_SECRET }, 200, H);
   if (!env.DB) return json({ ok: false, error: 'اتصال پایگاه داده تنظیم نشده است.' }, 503, H);
   if (!env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32) return json({ ok: false, error: 'کلید امن نشست در Worker تنظیم نشده است.' }, 503, H);
+  const declaredLength = Number(request.headers.get('Content-Length') || 0);
+  if (declaredLength > 700000) return json({ok:false,error:'حجم درخواست بیش از حد مجاز است.'},413,H);
+  if (url.pathname !== '/api/health') {
+    const limited = await enforceRateLimit(request, env, url);
+    if (limited) return new Response(limited.body, { status: limited.status, headers: { ...Object.fromEntries(limited.headers), ...H, 'Retry-After': limited.headers.get('Retry-After') || '60' } });
+  }
 
   // Email OTP endpoints used by the current NAZDIK frontend.
   if (url.pathname === '/api/auth/email/send' && request.method === 'POST') {
