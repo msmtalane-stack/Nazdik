@@ -230,11 +230,11 @@ async function loadMessages(preserveHistory=false) {
 }
 async function loadOlderMessages(){
   if(S.loadingOlder||!S.hasMoreMessages||!S.selected||S.preview)return;
-  const first=S.messages[0],before=first?.created_at;if(!before)return;
+  const first=S.messages[0],before=first?.created_at,beforeId=first?.id;if(!before)return;
   const box=$('#chatMessages');if(!box)return;
   const oldHeight=box.scrollHeight,oldTop=box.scrollTop;S.loadingOlder=true;
   try{
-    const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages?before='+encodeURIComponent(before));
+    const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages?before='+encodeURIComponent(before)+'&beforeId='+encodeURIComponent(beforeId||''));
     const older=d.messages||[];
     if(!older.length){S.hasMoreMessages=false;return;}
     const seen=new Set(S.messages.map(m=>String(m.id)));
@@ -266,11 +266,11 @@ async function openViewOnce(id){
 async function deleteChatMessage(id,mode){
   const promptText=mode==='everyone'?'این پیام از صفحه گفت‌وگوی هر دو طرف حذف می‌شود. ادامه می‌دهی؟':'این پیام فقط از صفحه تو حذف می‌شود. ادامه می‌دهی؟';
   if(!window.confirm(promptText))return;
-  try{await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages/'+encodeURIComponent(id)+'/delete',{mode});await loadMessages();render();}
+  try{await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages/'+encodeURIComponent(id)+'/delete',{mode});await loadMessages(true);render();}
   catch(e){notify(e.message);}
 }
 async function sendMessage() {
-  try { const text=$('#messageText').value.trim(); if(!text)return; if(S.demo){S.messages.push({id:'local-'+Date.now(),sender_id:S.user.id,body:text});render();return;} await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{text}); await loadMessages(); render(); scrollChat(); }
+  try { const text=$('#messageText').value.trim(); if(!text)return; if(S.demo){S.messages.push({id:'local-'+Date.now(),sender_id:S.user.id,body:text});render();return;} await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{text}); await loadMessages(true); render(); scrollChat(); }
   catch(e) { notify(e.message); }
 }
 function scrollChat(){const box=$('#chatMessages');if(box)box.scrollTop=box.scrollHeight;}
@@ -293,7 +293,7 @@ async function sendMedia(file,kind) {
     const viewOnce=kind==='image'&&$('#viewOnceImage')?.checked===true;
     await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages',{kind,viewOnce,mediaData:dataUrl,mediaMime:kind==='image'?'image/jpeg':file.type,mediaName:file.name|| (kind==='audio'?'voice.webm':'image.jpg')});
     if($('#viewOnceImage')) $('#viewOnceImage').checked=false;
-    await loadMessages();render();scrollChat();
+    await loadMessages(true);render();scrollChat();
   } catch(e){notify(e.message);}
 }
 let mediaRecorder=null,voiceChunks=[];
