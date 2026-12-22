@@ -105,3 +105,23 @@
 #app .gps-search-button{width:100%!important;border:1px solid #bd8c32!important;background:linear-gradient(110deg,#a97720,#d5ad59)!important;color:#fff!important;font-weight:850!important;box-shadow:0 9px 22px rgba(153,111,31,.2)!important}
 #app .gps-search-button:active{transform:translateY(1px)}
 #app .distance-chip{display:inline-flex!important;align-items:center;margin-top:7px!important;padding:5px 9px!important;border:1px solid #ead8ad!important;border-radius:20px!important;background:linear-gradient(110deg,#fff8e8,#fffdf7)!important;color:#946714!important;font-weight:750!important}
+
+
+/* Gold readable helper text beneath tab headings and inside tab sections */
+#app .muted,
+#app .tiny,
+#app p.muted,
+#app .settings-item small,
+#app .settings-toggle small,
+#app .match-heading small,
+#app .connection-tools-head small,
+#app .fun-head small,
+#app .nearby-panel small,
+#app .chat-topbar .grow small,
+#app .section-title .tiny,
+#app .discover-head .muted,
+#app .settings-head .muted,
+#app .bottom-nav button small{
+  color:#946714!important;
+  opacity:1!important;
+}
