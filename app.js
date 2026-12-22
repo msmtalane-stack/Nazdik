@@ -73,7 +73,7 @@ function render() {
   if (S.page === 'admin' && S.user?.role !== 'owner') S.page = 'discover';
   navState();
   if (S.page === 'home') {
-    app.innerHTML = `<section class="hero home-hero"><span class="eyebrow">NAZDIK · تجربه‌ای تازه برای آشنایی</span><img class="welcome-image" src="file_00000000d39c8210a6be9c5669f1f11e.png" alt="تصویر صفحه خوش‌آمدگویی نزدیک" fetchpriority="high"><h1>شاید نفر بعدی، همین نزدیکی باشد.</h1><p>یک شروع تازه، با احترام و انتخاب آگاهانه؛ گفت‌وگوهایی واقعی در فضایی امن‌تر و خوش‌ساخت.</p><div class="actions">${btn('همین حالا عضو شو','register')}${btn('ورود به حساب','login','secondary')}</div><div class="hero-footnote">آشنایی با احترام شروع می‌شود.</div></section><div class="grid2 feature-grid"><div class="card feature-card"><span class="feature-icon">✦</span><div><b>انتخاب آگاهانه</b><p class="tiny">پروفایل‌ها و علایق را با دقت بررسی کن.</p></div></div><div class="card feature-card"><span class="feature-icon">♡</span><div><b>گفت‌وگوی محترمانه</b><p class="tiny">مرزهای شخصی و رضایت متقابل مهم‌اند.</p></div></div><div class="card feature-card privacy-feature"><span class="feature-icon">⌖</span><div><b>حریم خصوصی</b><p class="tiny">کنترل اطلاعات و موقعیت با انتخاب توست.</p></div></div><div class="card feature-card"><span class="feature-icon">⛨</span><div><b>ابزارهای ایمنی</b><p class="tiny">امکان مسدودسازی و گزارش رفتار نامناسب.</p></div></div></div><div class="home-terms">ویژه افراد بالای ۱۸ سال · احترام، رضایت متقابل و رعایت حریم خصوصی الزامی است.</div>`;
+    app.innerHTML = `<section class="hero home-hero"><span class="eyebrow">NAZDIK · تجربه‌ای تازه برای آشنایی</span><img class="welcome-image" src="file_00000000d39c8210a6be9c5669f1f11e.png" alt="تصویر صفحه خوش‌آمدگویی نزدیک" loading="eager" decoding="async" fetchpriority="low"><h1>شاید نفر بعدی، همین نزدیکی باشد.</h1><p>یک شروع تازه، با احترام و انتخاب آگاهانه؛ گفت‌وگوهایی واقعی در فضایی امن‌تر و خوش‌ساخت.</p><div class="actions">${btn('همین حالا عضو شو','register')}${btn('ورود به حساب','login','secondary')}</div><div class="hero-footnote">آشنایی با احترام شروع می‌شود.</div></section><div class="grid2 feature-grid"><div class="card feature-card"><span class="feature-icon">✦</span><div><b>انتخاب آگاهانه</b><p class="tiny">پروفایل‌ها و علایق را با دقت بررسی کن.</p></div></div><div class="card feature-card"><span class="feature-icon">♡</span><div><b>گفت‌وگوی محترمانه</b><p class="tiny">مرزهای شخصی و رضایت متقابل مهم‌اند.</p></div></div><div class="card feature-card privacy-feature"><span class="feature-icon">⌖</span><div><b>حریم خصوصی</b><p class="tiny">کنترل اطلاعات و موقعیت با انتخاب توست.</p></div></div><div class="card feature-card"><span class="feature-icon">⛨</span><div><b>ابزارهای ایمنی</b><p class="tiny">امکان مسدودسازی و گزارش رفتار نامناسب.</p></div></div></div><div class="home-terms">ویژه افراد بالای ۱۸ سال · احترام، رضایت متقابل و رعایت حریم خصوصی الزامی است.</div>`;
   } else if (S.page === 'register') {
     app.innerHTML = `<section class="auth-panel auth-panel-wide"><span class="eyebrow">ثبت‌نام در نزدیک</span><h2>حساب خودت را بساز</h2><p class="muted">برای تأیید حساب، یک کد شش‌رقمی به ایمیلت ارسال می‌شود. کد تا ۱۰ دقیقه اعتبار دارد.</p>
       <div class="field"><label for="identifier">ایمیل</label><input id="identifier" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div>
@@ -476,23 +476,28 @@ async function pollCall(){
     if(['ended','rejected','missed'].includes(status.call.status)){notify('تماس پایان یافت.');await cleanupCall();}
   }catch(_){}
 }
-setInterval(()=>pollCall(),1800);
-setInterval(async()=>{if(S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html)box.innerHTML=html;box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
+setInterval(()=>{if(document.visibilityState==='visible')pollCall();},6000);
+setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html)box.innerHTML=html;box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
 
 (async function boot() {
   // Local demo sessions never authenticate against the server.
   if(S.demo && S.token==='nazdik-local-demo') {
     S.page='discover'; setStatus('حالت آزمایشی محلی'); render(); return;
   }
-  // A query-string flag is not proof of payment. Only a verified server callback may activate a subscription.
+  // Paint the app immediately; network hydration must never hold the first screen.
   if(S.token) {
+    S.page='discover';
+    setStatus('در حال همگام‌سازی…');
+    render();
     try { await loadMe(); }
     catch(e) {
       if(e.status===401) { S.token=''; S.user=null; S.profile=null; persist(); S.page='home'; setStatus('نشست منقضی شده؛ دوباره وارد شو.'); }
-      else { S.page='discover'; setStatus('حساب حفظ شد؛ بارگذاری اطلاعات با تأخیر مواجه شد.'); }
+      else { setStatus('اتصال کند است؛ اطلاعات پس از برقراری ارتباط تازه می‌شود.'); }
     }
     if(S.token) S.page='discover';
     render();
-  } else render();
+  } else {
+    render();
+  }
 })();
 })();
