@@ -438,8 +438,14 @@ async function route(request, env, url) {
       if (blocked) return json({ ok: false, error: 'این گفت‌وگو به دلیل مسدودسازی در دسترس نیست.' }, 403, H);
     }
     if (request.method === 'GET') {
-      await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId,user.id,user.id).all();
+      const stamp=now(), expiry=new Date(Date.now()+10000).toISOString();
+      await env.DB.prepare('UPDATE messages SET opened_at=?,expires_at=? WHERE conversation_id=? AND sender_id<>? AND view_once=1 AND opened_at IS NULL AND media_data IS NOT NULL')
+        .bind(stamp,expiry,conversationId,user.id).run();
+      await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE conversation_id=? AND view_once=1 AND expires_at IS NOT NULL AND expires_at<=?')
+        .bind(conversationId,stamp).run();
+      await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(stamp, conversationId, user.id).run();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 AND (sender_id=? OR (expires_at IS NOT NULL AND expires_at<=?)) THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,expires_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,expires_at FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC')
+        .bind(user.id,stamp,conversationId,user.id,user.id).all();
       return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
@@ -449,6 +455,8 @@ async function route(request, env, url) {
       const mediaData = String(x.mediaData || '');
       const mediaMime = String(x.mediaMime || '');
       const mediaName = String(x.mediaName || '').slice(0,120);
+      const viewOnce = x.viewOnce === true && kind === 'image';
+      if (x.viewOnce === true && kind !== 'image') return json({ ok: false, error: 'عکس زمان‌دار فقط برای تصویر قابل استفاده است.' }, 400, H);
       if (kind === 'text' && (!text || text.length > 4000)) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
       if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
       if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 520000 ||
@@ -457,8 +465,8 @@ async function route(request, env, url) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
       }
       const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
-      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp).run();
+      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,view_once) VALUES(?,?,?,?,?,?,?,?,?,?)')
+        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp, viewOnce ? 1 : 0).run();
       await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(stamp, conversationId).run();
       return json({ ok: true, id }, 200, H);
     }
