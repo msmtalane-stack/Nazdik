@@ -409,6 +409,28 @@ async function route(request, env, url) {
     return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
+  const openViewOnceRoute = url.pathname.match(/^\\/api\\/chats\\/([^/]+)\\/messages\\/([^/]+)\\/open$/);
+  if (openViewOnceRoute && request.method === 'POST') {
+    const conversationId=decodeURIComponent(openViewOnceRoute[1]), messageId=decodeURIComponent(openViewOnceRoute[2]);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const message=await env.DB.prepare('SELECT id,sender_id,view_once,opened_at,expires_at,media_data FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
+    if(!message || Number(message.view_once)!==1 || message.sender_id===user.id) return json({ok:false,error:'این عکس زمان‌دار برای مشاهده در دسترس نیست.'},404,H);
+    const stamp=now();
+    if(message.expires_at && message.expires_at<=stamp) {
+      await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE id=? AND conversation_id=?').bind(messageId,conversationId).run();
+      return json({ok:false,error:'مهلت مشاهده این عکس تمام شده است.'},410,H);
+    }
+    if(!message.opened_at) {
+      const expiry=new Date(Date.now()+10000).toISOString();
+      await env.DB.prepare('UPDATE messages SET opened_at=?,expires_at=? WHERE id=? AND conversation_id=? AND opened_at IS NULL')
+        .bind(stamp,expiry,messageId,conversationId).run();
+    }
+    const opened=await env.DB.prepare('SELECT media_data,expires_at FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
+    if(!opened?.media_data) return json({ok:false,error:'مهلت مشاهده این عکس تمام شده است.'},410,H);
+    return json({ok:true,mediaData:opened.media_data,expires_at:opened.expires_at,opened_at:stamp},200,H);
+  }
+
   const deleteMessageRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/delete$/);
   if (deleteMessageRoute && request.method === 'POST') {
     const conversationId=decodeURIComponent(deleteMessageRoute[1]), messageId=decodeURIComponent(deleteMessageRoute[2]);
@@ -438,13 +460,11 @@ async function route(request, env, url) {
       if (blocked) return json({ ok: false, error: 'این گفت‌وگو به دلیل مسدودسازی در دسترس نیست.' }, 403, H);
     }
     if (request.method === 'GET') {
-      const stamp=now(), expiry=new Date(Date.now()+10000).toISOString();
-      await env.DB.prepare('UPDATE messages SET opened_at=?,expires_at=? WHERE conversation_id=? AND sender_id<>? AND view_once=1 AND opened_at IS NULL AND media_data IS NOT NULL')
-        .bind(stamp,expiry,conversationId,user.id).run();
+      const stamp=now();
       await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE conversation_id=? AND view_once=1 AND expires_at IS NOT NULL AND expires_at<=?')
         .bind(conversationId,stamp).run();
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(stamp, conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 AND (sender_id=? OR (expires_at IS NOT NULL AND expires_at<=?)) THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,expires_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,expires_at FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC')
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 AND (sender_id=? OR opened_at IS NULL OR (expires_at IS NOT NULL AND expires_at<=?)) THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC')
         .bind(user.id,stamp,conversationId,user.id,user.id).all();
       return json({ ok: true, messages: results }, 200, H);
     }
