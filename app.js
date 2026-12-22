@@ -26,7 +26,7 @@ try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
 let S = {
   page: 'home', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
   demoOtpMode: false,
-  profile: null, profiles: [], chats: [], messages: [], plans: [],
+  profile: null, profiles: [], chats: [], messages: [], hasMoreMessages:false, loadingOlder:false, plans: [],
   subscription: null, freeChats: null, adminReports: [], adminSettings: null, adminPayments: [], presenceMode:'online', city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null, registerStep:1, demoPhone:'', searchInterests:localStorage.getItem('nazdik-search-interests')||'', minAge:18, maxAge:99, minHeightFilter:'', maxHeightFilter:'', searchFiltersOpen:false
 };
@@ -131,7 +131,7 @@ function render() {
     const p = S.profile || {};
     app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card profile-photo-card"><div class="avatar profile-avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>عکس پروفایل</b><p class="tiny">انتخاب عکس از گوشی؛ فعلاً روی همین دستگاه ذخیره می‌شود.</p><input id="profilePhoto" type="file" accept="image/*"></div></div><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ${S.freeChats.unlimited?'نامحدود':(S.freeChats.limit ?? 3)}</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}<div class="grid2">${field('قد (سانتی‌متر)','profileHeight','مثلاً ۱۷۵','number',p.height_cm||'')}${field('وزن (کیلوگرم)','profileWeight','مثلاً ۷۰','number',p.weight_kg||localStorage.getItem('nazdik-weight')||'')}</div><div class="field"><label for="profileInterests">علاقه‌های من</label><input id="profileInterests" maxlength="180" placeholder="موسیقی، ورزش، سفر..." value="${esc(p.interests||localStorage.getItem('nazdik-profile-interests')||'')}"></div><div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
   }
-  if(S.page==='chat') armViewOnceImages();
+  if(S.page==='chat'){armViewOnceImages();bindChatHistory();}
 }
 function armViewOnceImages(){document.querySelectorAll('.viewonce-wrap[data-expires]').forEach(w=>{if(w.dataset.armed==='1')return;w.dataset.armed='1';const expiry=Date.parse(w.dataset.expires||'');const ms=Number.isFinite(expiry)?Math.max(0,expiry-Date.now()):10000;setTimeout(()=>{const img=w.querySelector('img');if(img){img.removeAttribute('src');img.replaceWith(document.createTextNode('عکس زمان‌دار منقضی شد'));}w.removeAttribute('data-expires');},ms);});}
 async function savePresence(mode){try{if(!['online','offline'].includes(mode))return;const d=await api('/api/presence',{mode},'PUT');S.presenceMode=d.presence_mode;notify(mode==='offline'?'وضعیت آفلاین ذخیره شد.':'وضعیت آنلاین ذخیره شد.');}catch(e){notify(e.message);}}
@@ -218,7 +218,37 @@ async function openChat(id, otherId, name) {
   try { S.selected=id; S.selectedOtherId=otherId||S.chats.find(c=>String(c.id)===String(id))?.other_id||null; S.selectedName=name||'گفت‌وگو'; await loadMessages(); S.page='chat'; render(); }
   catch(e) { notify(e.message); }
 }
-async function loadMessages() { const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages'); S.messages=d.messages||[]; }
+async function loadMessages(preserveHistory=false) {
+  const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages');
+  const incoming=d.messages||[];
+  if(preserveHistory&&S.messages.length>50){
+    const merged=new Map(S.messages.map(m=>[String(m.id),m]));
+    incoming.forEach(m=>merged.set(String(m.id),m));
+    S.messages=[...merged.values()].sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at)));
+  } else S.messages=incoming;
+  S.hasMoreMessages=preserveHistory?S.hasMoreMessages||d.hasMore===true:d.hasMore===true;
+}
+async function loadOlderMessages(){
+  if(S.loadingOlder||!S.hasMoreMessages||!S.selected||S.preview)return;
+  const first=S.messages[0],before=first?.created_at;if(!before)return;
+  const box=$('#chatMessages');if(!box)return;
+  const oldHeight=box.scrollHeight,oldTop=box.scrollTop;S.loadingOlder=true;
+  try{
+    const d=await api('/api/chats/'+encodeURIComponent(S.selected)+'/messages?before='+encodeURIComponent(before));
+    const older=d.messages||[];
+    if(!older.length){S.hasMoreMessages=false;return;}
+    const seen=new Set(S.messages.map(m=>String(m.id)));
+    S.messages=[...older.filter(m=>!seen.has(String(m.id))),...S.messages];
+    S.hasMoreMessages=d.hasMore===true;
+    render();
+    const next=$('#chatMessages');if(next)next.scrollTop=next.scrollHeight-oldHeight+oldTop;
+  }catch(e){notify(e.message);}finally{S.loadingOlder=false;}
+}
+function bindChatHistory(){
+  const box=$('#chatMessages');if(!box||box.dataset.historyBound==='1')return;
+  box.dataset.historyBound='1';
+  box.addEventListener('scroll',()=>{if(box.scrollTop<24)loadOlderMessages();},{passive:true});
+}
 function renderMessage(m){
   const own=m.sender_id===S.user?.id, gone=Number(m.deleted_for_everyone)===1;
   const content=gone?'<span class="deleted-message">این پیام برای همه حذف شد</span>':Number(m.view_once)===1&&own?'<span class="viewonce-sent">◉ عکس زمان‌دار ارسال شد</span>':Number(m.view_once)===1&&!own&&!m.media_data&&!m.opened_at?`<button type="button" class="viewonce-open" data-action="openViewOnce" data-id="${esc(m.id)}">◉ مشاهده عکس ۱۰ ثانیه‌ای</button>`:Number(m.view_once)===1&&!m.media_data?'<span class="deleted-message">عکس زمان‌دار منقضی شد</span>':Number(m.view_once)===1&&m.media_data?`<div class="viewonce-wrap" data-expires="${esc(m.expires_at||'')}"><img class="chat-image viewonce-image" src="${esc(m.media_data)}" alt="عکس زمان‌دار" loading="eager"><small>عکس زمان‌دار · فقط ۱۰ ثانیه</small></div>`:m.kind==='image'&&m.media_data?`<img class="chat-image" src="${esc(m.media_data)}" alt="تصویر ارسال‌شده" loading="lazy">`:m.kind==='audio'&&m.media_data?`<div class="voice-message"><span>🎙 پیام صوتی</span><audio controls preload="none" src="${esc(m.media_data)}"></audio></div>`:esc(m.body);
@@ -452,7 +482,7 @@ async function pollCall(){
   }catch(_){}
 }
 setInterval(()=>{if(document.visibilityState==='visible')pollCall();},6000);
-setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html){box.innerHTML=html;armViewOnceImages();}box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
+setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages(true);const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html){box.innerHTML=html;armViewOnceImages();}box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
 
 (async function boot() {
   // Local demo sessions never authenticate against the server.
