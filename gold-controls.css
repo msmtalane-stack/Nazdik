@@ -97,10 +97,10 @@
 
 
 /* GPS discovery controls — restrained antique gold */
-#app .gps-nearby-panel{padding:13px 14px!important;border:1px solid #e6d3a6!important;border-radius:17px!important;background:linear-gradient(115deg,#fffaf0 0%,#fff 58%,#fbf7ed 100%)!important;box-shadow:0 8px 22px rgba(150,112,38,.08)!important}
-#app .gps-nearby-panel b,#app .gps-nearby-panel .gps-mark{color:#946714!important;font-weight:850!important}
+#app .gps-nearby-panel{padding:13px 14px!important;border:1px solid rgba(255,255,255,.92)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(250,248,255,.84))!important;box-shadow:0 15px 42px rgba(48,55,88,.085)!important}
+#app .gps-nearby-panel b,#app .gps-nearby-panel .gps-mark,#app .gps-nearby-panel small{color:#946714!important;font-weight:800!important}
 #app .gps-nearby-panel .gps-mark{display:inline-block;margin-inline-end:4px;letter-spacing:.3px}
-#app .gps-nearby-panel small{display:block;margin-top:4px;color:#81745d!important;font-size:10px!important;line-height:1.8!important}
+#app .gps-nearby-panel small{display:block;margin-top:4px;font-size:10px!important;line-height:1.8!important}
 #app .gps-nearby-panel .switch input:checked + span{background:linear-gradient(110deg,#c99a3f,#e7c779)!important}
 #app .gps-search-button{width:100%!important;border:1px solid #bd8c32!important;background:linear-gradient(110deg,#a97720,#d5ad59)!important;color:#fff!important;font-weight:850!important;box-shadow:0 9px 22px rgba(153,111,31,.2)!important}
 #app .gps-search-button:active{transform:translateY(1px)}
