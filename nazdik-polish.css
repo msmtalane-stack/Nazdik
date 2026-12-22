@@ -32,4 +32,7 @@
 #app .discover-filters .field input,#app .discover-filters .field select{min-height:40px!important}
 #app .discover-filters .gps-search-actions{margin-top:10px!important}
 @media(max-width:420px){.main{padding:10px 10px 88px!important}#app .home-hero .welcome-image{max-height:112px!important}#app .home-hero .actions{grid-template-columns:1fr 1fr!important}#app .feature-card{min-height:72px!important}#app .discover-head{gap:7px!important}#app .discover-head>button{padding:7px 9px!important;font-size:10px!important}}
-@media(prefers-reduced-motion:no-preference){#app .discover-filters{transition:box-shadow .18s ease,border-color .18s ease}#app .discover-filters[open]{box-shadow:0 12px 28px rgba(49,39,65,.09)!important}}
+@media(prefers-reduced-motion:no-preference){#app .discover-filters{transition:box-shadow .18s ease,border-color .18s ease}#app .discover-filters[open]{box-shadow:0 12px 28px rgba(49,39,65,.09)!important}}/* Startup performance: paint text immediately and decode the welcome artwork off the critical path. */
+#app .welcome-image{decoding:async;content-visibility:auto}
+.topbar-msm{font-family:Georgia,'Times New Roman',serif!important;font-style:italic}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
