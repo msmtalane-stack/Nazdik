@@ -140,14 +140,14 @@ async function loadMe() {
 }
 let pendingPhoneOtp = { phone:'', purpose:'' };
 function normalizeIranPhone(value) {
-  let phone=normalizeIdentifier(value).replace(/^\\+?98/,'0').replace(/^0098/,'0');
-  if(/^9\\d{9}$/.test(phone)) phone='0'+phone;
+  let phone=normalizeIdentifier(value).replace(/^\+?98/,'0').replace(/^0098/,'0');
+  if(/^9\d{9}$/.test(phone)) phone='0'+phone;
   return phone;
 }
 async function sendPhoneCode(purpose) {
   try {
     const phone=normalizeIranPhone($('#identifier')?.value);
-    if(!/^09\\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن؛ نمونه: 09123456789');
+    if(!/^09\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن؛ نمونه: 09123456789');
     if(cfg.SMS_ENABLED!==true) {
       if(purpose==='login') { pendingPhoneOtp={phone,purpose}; notify('کد آزمایشی ورود: ۱۲۳۴۵۶'); return; }
       throw new Error('برای ثبت‌نام واقعی باید پنل پیامک را به سرور متصل کنیم.');
@@ -160,8 +160,8 @@ async function sendPhoneCode(purpose) {
 async function verifyPhoneCode(purpose) {
   try {
     const phone=normalizeIranPhone($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
-    if(!/^09\\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن.');
-    if(!/^\\d{6}$/.test(code)) throw new Error('کد تأیید باید شش رقم باشد.');
+    if(!/^09\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن.');
+    if(!/^\d{6}$/.test(code)) throw new Error('کد تأیید باید شش رقم باشد.');
     if(cfg.SMS_ENABLED!==true) {
       if(purpose!=='login') throw new Error('ثبت‌نام واقعی پس از اتصال پنل پیامک فعال می‌شود.');
       if(code!=='123456') throw new Error('کد آزمایشی نادرست است؛ کد ۱۲۳۴۵۶ را وارد کن.');
