@@ -125,3 +125,55 @@
   color:#946714!important;
   opacity:1!important;
 }
+
+
+/* Strong, consistent antique-gold typography across every app section */
+#app .muted,
+#app .tiny,
+#app p.muted,
+#app .settings-item small,
+#app .settings-toggle small,
+#app .match-heading small,
+#app .connection-tools-head small,
+#app .fun-head small,
+#app .nearby-panel small,
+#app .chat-topbar .grow small,
+#app .section-title,
+#app .section-title .tiny,
+#app .discover-head .muted,
+#app .settings-head .muted,
+#app .bottom-nav button small,
+#app .field label,
+#app .card p,
+#app .card small,
+#app .card .muted,
+#app .card .tiny,
+#app .guide-section p,
+#app .guide-section small,
+#app .guide-card p,
+#app .guide-card small,
+#app .date-card b,
+#app .date-card small,
+#app .date-card span,
+#app .date-card em,
+#app .settings-group h3,
+#app .settings-item b,
+#app .settings-toggle b,
+#app .match-heading b,
+#app .connection-tools-head b,
+#app .fun-head h3,
+#app .discover-filters summary,
+#app .settings-head h2 {
+  color:#f2d58f!important;
+  opacity:1!important;
+  text-shadow:0 1px 2px rgba(20,15,20,.28)!important;
+}
+#app .section-title,
+#app .settings-group h3,
+#app .settings-item b,
+#app .settings-toggle b,
+#app .match-heading b,
+#app .connection-tools-head b,
+#app .fun-head h3 {
+  font-weight:800!important;
+}
