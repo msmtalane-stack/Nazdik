@@ -63,3 +63,7 @@
 #app .feature-card p{font-size:8px!important;line-height:1.5!important}
 #app .home-terms{margin-top:6px!important;padding:6px 8px!important;font-size:8px!important}
 @media(max-width:420px){#app .home-hero .welcome-image{max-height:88px!important}#app .home-hero .actions{grid-template-columns:1fr 1fr!important}#app .feature-card{min-height:60px!important}}
+
+
+/* Restore the original full-size welcome artwork on the home screen. */
+#app .home-hero .welcome-image{display:block!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;margin:8px 0 5px!important;border-radius:22px!important}
