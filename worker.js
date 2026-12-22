@@ -339,7 +339,7 @@ async function route(request, env, url) {
     if (near && (!Number.isFinite(ownLocation?.latitude) || !Number.isFinite(ownLocation?.longitude)))
       return json({ok:false,error:'برای جست‌وجوی نزدیک، ابتدا موقعیت خودت را با اجازه مرورگر فعال کن.'},400,H);
     let sql = `SELECT u.id,u.display_name AS name,u.age,u.gender,u.city,u.bio,
-      COALESCE(p.height_cm,u.height_cm) AS height_cm,p.latitude,p.longitude,
+      COALESCE(p.height_cm,u.height_cm) AS height_cm,p.latitude,p.longitude,p.presence_mode,
       mp.interests,mp.intent AS seeking_intent,mp.personality,mp.chat_style,u.created_at
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id
       JOIN matching_preferences mp ON mp.user_id=u.id
@@ -665,7 +665,7 @@ async function route(request, env, url) {
     return json({ ok: true, users: users.n, new_users_day:day.n, new_users_week:week.n, new_users_month:month.n, open_reports:reports.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
   }
   if (url.pathname === '/api/admin/reports' && request.method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
+    const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id,target.status AS target_status FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
     return json({ ok: true, reports: results }, 200, H);
   }
   if (url.pathname === '/api/admin/reports/action' && request.method === 'POST') {
