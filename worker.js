@@ -364,22 +364,34 @@ async function route(request, env, url) {
     const ownTerms=terms(myPref.interests);
     const people = results.map(p => {
       const out={...p}, theirs=terms(p.interests), reasons=[];
-      out.shared_interests=ownTerms.filter(x=>theirs.includes(x));
-      let score=Math.min(40,out.shared_interests.length*10);
-      if(out.shared_interests.length) reasons.push('علایق مشترک');
-      if(myPref.personality&&myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
-      if(myPref.chat_style&&myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
-      if(myPref.intent===p.seeking_intent){score+=15;reasons.push('هدف آشنایی یکسان');}
-      if(user.city&&p.city&&user.city===p.city){score+=5;reasons.push('هم‌شهری');}
+      // Explainable, reciprocal compatibility: the SQL filters above already enforce
+      // both users' gender/age/intent preferences before any score is assigned.
+      const pairs=[];
+      for(const mine of ownTerms){
+        const hit=theirs.find(their=>their===mine ||
+          (Math.min(mine.length,their.length)>=4 && (mine.includes(their)||their.includes(mine))));
+        if(hit && !pairs.some(x=>x.mine===mine)) pairs.push({mine,hit});
+      }
+      out.shared_interests=pairs.map(x=>x.mine===x.hit?x.mine:x.mine+' / '+x.hit);
+      const precision=ownTerms.length?pairs.length/ownTerms.length:0;
+      const recall=theirs.length?pairs.length/theirs.length:0;
+      const interestFit=(precision+recall)>0?2*precision*recall/(precision+recall):0;
+      let score=Math.round(interestFit*40);
+      if(pairs.length) reasons.push('علایق مشترک یا نزدیک');
+      if(myPref.personality && p.personality && myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
+      if(myPref.chat_style && p.chat_style && myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
+      if(myPref.intent===p.seeking_intent){score+=15;reasons.push('هدف آشنایی سازگار');}
+      if(user.city&&p.city&&norm(user.city)===norm(p.city)){score+=5;reasons.push('هم‌شهری');}
       if(near&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)){
-        const r=n=>n*Math.PI/180,dLat=r(p.latitude-ownLocation.latitude),dLon=r(p.longitude-ownLocation.longitude);
-        const h=Math.sin(dLat/2)**2+Math.cos(r(ownLocation.latitude))*Math.cos(r(p.latitude))*Math.sin(dLon/2)**2;
+        const rad=n=>n*Math.PI/180,dLat=rad(p.latitude-ownLocation.latitude),dLon=rad(p.longitude-ownLocation.longitude);
+        const h=Math.sin(dLat/2)**2+Math.cos(rad(ownLocation.latitude))*Math.cos(rad(p.latitude))*Math.sin(dLon/2)**2;
         out.distance_km=Math.round(6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))*10)/10;
-        const proximity=Math.max(0,10-Math.min(10,Math.floor(out.distance_km/10)));
-        score+=proximity;if(proximity>=5)reasons.push('فاصله مکانی مناسب');
+        const proximity=Math.max(0,5-Math.min(5,Math.floor(out.distance_km/20)));
+        score+=proximity;
+        if(out.distance_km<=10) reasons.push('نزدیکی مکانی');
       }
       out.match_reasons=reasons;
-      out.match_score=Math.min(100,score);
+      out.match_score=Math.max(0,Math.min(100,score));
       delete out.latitude;delete out.longitude;delete out.created_at;return out;
     }).filter(p=>!near||(Number.isFinite(p.distance_km)&&p.distance_km<=radiusKm))
       .sort((a,b)=>b.match_score-a.match_score || b.shared_interests.length-a.shared_interests.length || (near?(a.distance_km??9999)-(b.distance_km??9999):0));
