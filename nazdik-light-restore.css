@@ -1,0 +1,5 @@
+/* Keep the established light NAZDIK palette; neutralize the obsolete night theme. */
+:root{color-scheme:light;--ink:#263044;--muted:#667085;--line:#e9eaf1;--card:#fff;--bg:#fff9fb;--pink:#ef6f9b;--pink2:#ffe5ee;--teal:#39bdb2;--teal2:#e1f8f5;--violet:#8d7ce8;--gold:#ffbf69}
+html,body{background:linear-gradient(145deg,#fff8fb,#f2fbff 65%,#f8f6ff)!important;color:#263044!important}
+.shell{background:#ffffffb8!important;border-color:#fff!important}
+.card,.settings-group,.profile-card,.auth-panel,.chat-screen{color:#263044}
