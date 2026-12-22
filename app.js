@@ -295,7 +295,8 @@ async function sendMessage() {
   catch(e) { notify(e.message); }
 }
 function scrollChat(){const box=$('#chatMessages');if(box)box.scrollTop=box.scrollHeight;}
-let selectedPhotoDuration=0;\nasync function sendMedia(file,kind) {
+let selectedPhotoDuration=0;
+async function sendMedia(file,kind) {
   try {
     if(!file) return;
     if(kind==='image' && !file.type.startsWith('image/')) throw new Error('فقط تصویر انتخاب کن.');
@@ -418,7 +419,9 @@ if(app) app.addEventListener('click', async event => {
   if(action==='openViewOnce') return openViewOnce(target.dataset.id);
   if(action==='deleteForMe') return deleteChatMessage(target.dataset.id,'me');
   if(action==='deleteForEveryone') return deleteChatMessage(target.dataset.id,'everyone');
-  if(action==='chooseImage') { $('#photoDurationPicker')?.classList.remove('hidden'); return; }\n   if(action==='photoDuration'){selectedPhotoDuration=Math.max(0,Math.min(30,Number(target.dataset.seconds)||0));$('#photoDurationPicker')?.classList.add('hidden');const picker=$('#chatImageFile');if(picker){picker.value='';picker.click();}return;}\n   if(action==='cancelPhoto'){selectedPhotoDuration=0;$('#photoDurationPicker')?.classList.add('hidden');return;}
+  if(action==='chooseImage') { $('#photoDurationPicker')?.classList.remove('hidden'); return; }
+   if(action==='photoDuration'){selectedPhotoDuration=Math.max(0,Math.min(30,Number(target.dataset.seconds)||0));$('#photoDurationPicker')?.classList.add('hidden');const picker=$('#chatImageFile');if(picker){picker.value='';picker.click();}return;}
+   if(action==='cancelPhoto'){selectedPhotoDuration=0;$('#photoDurationPicker')?.classList.add('hidden');return;}
   if(action==='recordVoice') return toggleVoiceRecord();
   if(action==='startAudioCall') return startCall('audio');
   if(action==='startVideoCall') return startCall('video');
