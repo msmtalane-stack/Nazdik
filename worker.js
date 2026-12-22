@@ -409,7 +409,7 @@ async function route(request, env, url) {
     return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
-  const openViewOnceRoute = url.pathname.match(/^\\/api\\/chats\\/([^/]+)\\/messages\\/([^/]+)\\/open$/);
+  const openViewOnceRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/open$/);
   if (openViewOnceRoute && request.method === 'POST') {
     const conversationId=decodeURIComponent(openViewOnceRoute[1]), messageId=decodeURIComponent(openViewOnceRoute[2]);
     const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
