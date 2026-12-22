@@ -97,3 +97,9 @@
 #app .otp-actions .otp-back:active{
   background:linear-gradient(120deg,#fbdce8,#f7d2e1)!important;
 }
+
+
+/* Matching clarity and timed-photo interaction */
+.match-reasons{margin-top:5px;color:#84677f;font-size:10px;line-height:1.8}
+.viewonce-open{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 13px;border:1px solid #ead3e1;border-radius:13px;background:linear-gradient(120deg,#f9e8f0,#f0ecfa);color:#934d78;font-size:12px;font-weight:800;cursor:pointer}
+.viewonce-open:active{transform:scale(.98)}
