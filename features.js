@@ -294,5 +294,5 @@ if(nav&&!nav.querySelector('[data-feature="entertainment"]')){
  const b=document.createElement('button');b.type='button';b.dataset.feature='entertainment';b.innerHTML='✧<small>سرگرمی</small>';nav.appendChild(b);
 }
 document.addEventListener('keydown',dinoKeyHandler);
-if(app){new MutationObserver(()=>enhance()).observe(app,{childList:true,subtree:true});enhance()}
+if(app){new MutationObserver(()=>enhance()).observe(app,{childList:true,subtree:false});enhance()}
 })();
