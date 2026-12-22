@@ -605,8 +605,13 @@ async function route(request, env, url) {
     return json({ ok: false, error: 'درگاه زرین‌پال هنوز با Merchant ID و نشانی بازگشت امن پیکربندی نشده است.' }, 503, H);
   }
 
-  const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
-    String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
+  const ownerEmail=String(env.OWNER_EMAIL||'').trim().toLowerCase();
+  const ownerPhone=String(env.OWNER_PHONE||'').replace(/\\D/g,'');
+  const accountIdentifier=String(user.identifier||'').trim();
+  const isOwner = user.role === 'owner' && (
+    (user.identifier_type === 'email' && !!ownerEmail && accountIdentifier.toLowerCase() === ownerEmail) ||
+    (user.identifier_type === 'phone' && !!ownerPhone && accountIdentifier.replace(/\\D/g,'') === ownerPhone)
+  );
   if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
   if (url.pathname === '/api/admin/payments' && request.method === 'GET') {
     const {results}=await env.DB.prepare('SELECT p.id,p.amount_irr,p.status,p.ref_id,p.created_at,u.display_name AS user_name FROM payments p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50').all();
