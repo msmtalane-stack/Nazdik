@@ -154,3 +154,10 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .game-card{background:radial-gradient(ellipse at 100% 0%,rgba(228,211,250,.55),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(198,235,224,.48),transparent 34%),linear-gradient(145deg,#fff 0%,#f8f5ff 55%,#f1faf8 100%)!important}
 #dinoCanvas{aspect-ratio:12/5!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 18px 40px rgba(30,40,70,.23),0 0 0 5px rgba(255,255,255,.35)!important}
 @media(prefers-reduced-motion:reduce){body:before{animation:none}}
+
+
+/* Compact contextual conversation starters */
+.conversation-starters{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:5px 2px 8px}
+.conversation-starters small{width:100%;color:var(--muted,#aaa);font-size:11px}
+.starter-chip{border:1px solid rgba(201,163,76,.38);background:rgba(201,163,76,.09);color:var(--gold,#d7b45b);border-radius:18px;padding:7px 11px;font-size:12px;max-width:100%}
+.starter-chip:active{transform:scale(.98)}
