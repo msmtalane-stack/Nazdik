@@ -169,64 +169,6 @@ async function verifyPhoneCode(purpose) {
     S.token=d.token;S.user=d.user;S.profile=null;S.demo=false;pendingPhoneOtp={phone:'',purpose:''};persist();S.page='discover';setStatus('ورود موفق بود');render();
   } catch(e) { notify(e.message); }
 }
-let pendingOtp = { email:'', purpose:'' };
-async function sendEmailCode(purpose) {
-  try {
-    const email=normalizeIdentifier($('#identifier')?.value);
-    if(!email||!email.includes('@')) throw new Error('ایمیل معتبر را وارد کن.');
-    if(purpose==='register') {
-      if(!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
-      const name=$('#displayName')?.value.trim(), age=Number($('#age')?.value), gender=$('#gender')?.value, city=$('#city')?.value;
-      if(!name||age<18||age>99||!gender||!city) throw new Error('اطلاعات ثبت‌نام را کامل کن.');
-    }
-    pendingOtp={email,purpose};
-    const d=await api('/api/auth/email/send',{email,purpose}); notify(d.message||'اگر حساب معتبر باشد، کد ارسال می‌شود.');
-  } catch(e) { notify(e.message); }
-}
-async function verifyEmailCode(purpose) {
-  try {
-    let email=normalizeIdentifier($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
-    if(purpose==='login' && S.demoOtpMode===true) {
-      if(code!=='123456') throw new Error('رمز ورود آزمایشی درست نیست. رمز: ۱۲۳۴۵۶');
-      email=email||'demo@nazdik.local';
-      const previous=S.user && S.user.identifier===email ? S.user : null;
-      S.user=previous||{id:'nazdik-local-user',name:'کاربر آزمایشی',identifier:email,role:'member',city:'ارومیه',age:18};
-      S.profile=S.profile||{age:S.user.age||18,gender:S.user.gender||'زن',city:S.user.city||'ارومیه'};
-      S.token='nazdik-local-demo'; S.demo=true; S.profiles=[]; S.chats=[]; S.messages=[];
-      pendingOtp={email:'',purpose:''}; persist(); S.page='discover'; setStatus('حالت آزمایشی محلی'); render();
-      notify('ورود آزمایشی انجام شد. داده‌ها فقط روی همین دستگاه هستند و به سرور وصل نیستند.');
-      return;
-    }
-    if(!email||!code) throw new Error('ایمیل و کد شش‌رقمی را وارد کن.');
-    if(pendingOtp.email && (pendingOtp.email!==email || pendingOtp.purpose!==purpose)) throw new Error('برای این ایمیل ابتدا کد تازه بگیر.');
-    if(S.demoOtpMode===true && code==='123456') {
-      if(purpose==='register') {
-        if(!$('#adult')?.checked) throw new Error('تأیید شرط ۱۸ سال الزامی است.');
-        const name=$('#displayName')?.value.trim(), age=Number($('#age')?.value), gender=$('#gender')?.value, city=$('#city')?.value;
-        if(!name||age<18||age>99||!gender||!city) throw new Error('اطلاعات ثبت‌نام را کامل کن.');
-        S.user={id:'demo-'+Date.now(),name,identifier:email,role:'member',city,age,gender};
-        S.profile={age,city,gender};
-      } else {
-        const previous=S.user && S.user.identifier===email ? S.user : null;
-        S.user=previous||{id:'demo-'+Date.now(),name:email.split('@')[0],identifier:email,role:'member',city:'ارومیه',age:18};
-        S.profile=S.profile||{age:S.user.age||18,gender:S.user.gender||'زن',city:S.user.city||'ارومیه'};
-      }
-      S.token='nazdik-local-demo'; S.demo=true; S.profiles=[]; S.chats=[]; S.messages=[];
-      pendingOtp={email:'',purpose:''}; persist(); S.page='discover'; setStatus('حالت آزمایشی محلی فعال است'); render();
-      notify('ورود آزمایشی انجام شد. اطلاعات، جستجو و پیام‌ها هنوز به سرور متصل نیستند.');
-      return;
-    }
-    const payload={email,code,purpose,adultAccepted:purpose==='register' && $('#adult')?.checked===true};
-    if(purpose==='register') {
-      if(!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
-      payload.name=$('#displayName').value.trim(); payload.age=Number($('#age').value);
-      const gender=$('#gender').value; payload.gender=gender==='دیگر'?'other':gender; payload.city=$('#city').value;
-    }
-    const d=await api('/api/auth/email/verify',payload);
-    S.token=d.token; S.user=d.user; S.profile=null; pendingOtp={email:'',purpose:''}; persist();
-    S.page='discover'; setStatus('ورود موفق بود'); render();
-  } catch(e) { notify(e.message); }
-}
 async function registerSubmitLegacy() {
   try {
     if (!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
@@ -442,7 +384,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='admin') return goPage('admin');
   if(action==='profile') return goPage('profile');
   if(action==='settings') return goPage('settings');
-  if(action==='securityInfo') { notify('ورود نزدیک با کد یک‌بارمصرف ایمیل انجام می‌شود؛ کد را در اختیار هیچ‌کس نگذار.'); return; }
+  if(action==='securityInfo') { notify('ورود نزدیک با کد یک‌بارمصرف پیامکی انجام می‌شود؛ پس از اتصال پنل پیامک فعال خواهد شد.'); return; }
   if(action==='togglePassword') { const p=$('#password'); if(p) p.type=p.type==='password'?'text':'password'; return; }
 });
 if(app) app.addEventListener('keydown', event => { if(event.target.id==='messageText' && event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage();} });
