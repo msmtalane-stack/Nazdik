@@ -125,3 +125,18 @@ html,body{background:linear-gradient(145deg,#fff8fb,#f2fbff 65%,#f8f6ff)!importa
 .match-score-chip,.shared-interest-chip,.distance-chip{overflow-wrap:anywhere}
 @media(max-width:420px){.main{padding-inline:10px!important}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-card{gap:9px}.profile-actions button{padding:9px 10px!important;font-size:11px}.discover-head{gap:8px}.discover-head h2{font-size:19px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+
+/* Compact vertical flow: remove unused space between page content and bottom navigation. */
+html,body{height:auto!important;min-height:0!important}
+.shell{height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+.main{flex:0 0 auto!important;padding-bottom:12px!important}
+#app{padding-bottom:0!important;margin-bottom:0!important}
+.bottom-nav{position:sticky!important;bottom:0!important;margin-top:0!important;flex:0 0 auto!important}
+.main:has(.home-hero),#app:has(.home-hero){padding-bottom:8px!important;margin-bottom:0!important}
+.main:has(.chat-topbar){padding-bottom:8px!important}
+@media(max-width:420px){
+  .main{padding-bottom:10px!important}
+  .main:has(.home-hero){padding-bottom:6px!important}
+  .bottom-nav{margin-top:0!important}
+}
