@@ -36,3 +36,30 @@
 #app .welcome-image{decoding:async;content-visibility:auto}
 .topbar-msm{font-family:Georgia,'Times New Roman',serif!important;font-style:italic}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Reliable, explicit discovery-filter panel (independent of native details behavior). */
+#app .discover-filters.hidden{display:none!important}
+#app .discover-filters:not(.hidden){display:block!important}
+#app .filters-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid rgba(181,138,61,.2)}
+#app .filters-panel-head>b{font-size:13px;color:#98702e}
+#app .filters-reset{padding:6px 10px!important;min-height:32px!important;font-size:10px!important}
+#app .discover-head{min-height:0!important;padding:9px 11px!important;margin-bottom:8px!important;gap:8px!important}
+#app .discover-head h2{font-size:17px!important;margin:0!important}
+#app .discover-head .muted{font-size:10px!important}
+#app .discover-head>button{min-height:36px!important;padding:7px 10px!important;font-size:11px!important}
+#app .discover-filters:not(.hidden){padding:11px!important;margin:0 0 11px!important}
+#app .discover-filters .field{margin-top:7px!important}
+#app .discover-filters .field input,#app .discover-filters .field select{min-height:38px!important}
+#app .discover-filters .gps-search-actions button{min-height:40px!important}
+#app .home-hero{padding:10px 12px!important;gap:4px!important}
+#app .home-hero .welcome-image{max-height:100px!important;width:min(100%,430px)!important;margin:1px auto!important;object-fit:contain!important}
+#app .home-hero h1{font-size:clamp(19px,5vw,24px)!important;line-height:1.4!important}
+#app .home-hero p{font-size:10px!important;line-height:1.65!important}
+#app .home-hero .actions button{min-height:38px!important;padding:7px 9px!important}
+#app .feature-grid{gap:6px!important;margin-top:6px!important}
+#app .feature-card{min-height:64px!important;padding:7px 8px!important;gap:6px!important}
+#app .feature-icon{width:26px!important;height:26px!important;min-width:26px!important;font-size:13px!important}
+#app .feature-card b{font-size:10px!important}
+#app .feature-card p{font-size:8px!important;line-height:1.5!important}
+#app .home-terms{margin-top:6px!important;padding:6px 8px!important;font-size:8px!important}
+@media(max-width:420px){#app .home-hero .welcome-image{max-height:88px!important}#app .home-hero .actions{grid-template-columns:1fr 1fr!important}#app .feature-card{min-height:60px!important}}
