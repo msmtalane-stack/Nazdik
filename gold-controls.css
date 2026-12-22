@@ -1,0 +1,106 @@
+/* NAZDIK — readable champagne-gold controls */
+:root{
+  --nd-gold:#9a6b16;
+  --nd-gold-deep:#76500d;
+  --nd-gold-soft:#fff5d9;
+  --nd-gold-line:#e8cf91;
+}
+#app .discover-filters{
+  background:linear-gradient(145deg,#fffdf7 0%,#fff8e8 100%)!important;
+  border:1px solid var(--nd-gold-line)!important;
+  box-shadow:0 12px 30px rgba(139,101,28,.09)!important;
+}
+#app .discover-filters summary{
+  color:var(--nd-gold-deep)!important;
+  font-size:14px!important;
+  font-weight:800!important;
+  line-height:1.9!important;
+  padding:4px 2px 8px!important;
+  cursor:pointer;
+}
+#app .discover-filters summary::marker{color:#bd8b2e}
+#app .discover-filters .field label,
+#app .discover-filters .nearby-panel b{
+  color:#78530f!important;
+  font-weight:750!important;
+  font-size:12px!important;
+}
+#app .discover-filters .field small,
+#app .discover-filters .nearby-panel small{
+  color:#786d58!important;
+}
+#app .discover-filters input,
+#app .discover-filters select,
+#app .discover-filters textarea{
+  color:#302b20!important;
+  background:#fffefa!important;
+  border:1px solid #e6d5aa!important;
+}
+#app .discover-filters input:focus,
+#app .discover-filters select:focus{
+  border-color:#bd8b2e!important;
+  box-shadow:0 0 0 3px rgba(189,139,46,.15)!important;
+}
+#app .discover-filters .nearby-panel{
+  background:#fff8e8!important;
+  border:1px solid #ead8ad!important;
+  border-radius:15px!important;
+  padding:12px!important;
+  color:#76500d!important;
+}
+#app .discover-filters .actions button,
+#app .discover-filters button.secondary{
+  background:linear-gradient(120deg,#d9b45e,#b9872d)!important;
+  color:#fff!important;
+  border:1px solid #c69a43!important;
+  box-shadow:0 7px 17px rgba(155,111,30,.17)!important;
+}
+#app .settings-head h2{
+  color:#80580f!important;
+  font-weight:850!important;
+}
+#app .settings-head .eyebrow,
+#app .settings-chip{
+  color:#80580f!important;
+  background:linear-gradient(120deg,#fff3cf,#f8e5ad)!important;
+  border:1px solid #ead39a!important;
+}
+#app .settings-group h3{
+  color:#8a641c!important;
+  font-weight:850!important;
+}
+#app .settings-item,
+#app .settings-toggle,
+#app .settings-account{
+  border:1px solid #eadbb8!important;
+  background:linear-gradient(145deg,#fffefa,#fff9ed)!important;
+}
+#app .settings-item b,
+#app .settings-toggle b,
+#app .settings-account b{
+  color:#57421d!important;
+  font-weight:800!important;
+}
+#app .settings-item small,
+#app .settings-toggle small,
+#app .settings-account .tiny{
+  color:#766b58!important;
+  opacity:1!important;
+}
+#app .settings-icon{
+  color:#8b6116!important;
+  background:linear-gradient(145deg,#fff0c5,#f3dfaa)!important;
+  border:1px solid #ead39a!important;
+}
+#app .settings-toggle input{accent-color:#b9872d!important}
+#app .settings-item.logout-item{color:#a64452!important}
+#app .settings-group.owner-settings{
+  background:linear-gradient(145deg,#fff9e9,#fff1ce)!important;
+  border:1px solid #e6cd8e!important;
+}
+#app .settings-group.owner-settings h3{color:#80580f!important}
+#app .settings-item:focus-visible,
+#app .discover-filters summary:focus-visible{
+  outline:3px solid rgba(185,135,45,.35)!important;
+  outline-offset:3px!important;
+}
