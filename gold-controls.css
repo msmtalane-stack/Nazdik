@@ -104,3 +104,95 @@
   outline:3px solid rgba(185,135,45,.35)!important;
   outline-offset:3px!important;
 }
+
+
+/* Tarot: clear antique-gold typography on every card */
+#app .tarot-card .fun-head h3,
+#app .tarot-card .fun-head small,
+#app .tarot-card #tarotDisclaimer,
+#app .tarot-card .tarot-number,
+#app .tarot-card .tarot-result b,
+#app .tarot-card .tarot-result strong,
+#app .tarot-card .tarot-result p{
+  color:#a9781d!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.55)!important;
+  opacity:1!important;
+}
+#app .tarot-card .tarot-result{
+  background:linear-gradient(155deg,#fffdf5 0%,#fff4d8 100%)!important;
+  border:1px solid #d9b866!important;
+  box-shadow:0 8px 20px rgba(139,101,28,.13)!important;
+}
+#app .tarot-card .tarot-symbol{
+  color:#9b6b16!important;
+  background:linear-gradient(145deg,#fff8e5,#f4e3b8)!important;
+  border:1px solid #e6ce91!important;
+}
+#app .tarot-card .tarot-back{
+  color:#f6d98b!important;
+  border-color:#d8b45f!important;
+}
+#app .tarot-card .tarot-back small{color:#fff0c8!important}
+
+/* Connection advice and date-place cards: warm ivory text */
+#app .guide-hero,
+#app .guide-section,
+#app .guide-card,
+#app .date-card{
+  color:#fff8e9!important;
+}
+#app .guide-hero{
+  background:linear-gradient(135deg,#51445f 0%,#67566c 52%,#456b65 100%)!important;
+  border:1px solid rgba(238,218,174,.48)!important;
+}
+#app .guide-hero h2,
+#app .guide-hero p,
+#app .guide-hero .eyebrow{
+  color:#fff8e9!important;
+  opacity:1!important;
+  text-shadow:0 1px 3px rgba(20,15,25,.25)!important;
+}
+#app .guide-section h3{
+  color:#f2d58f!important;
+  font-weight:850!important;
+  text-shadow:0 1px 3px rgba(50,35,20,.22)!important;
+}
+#app .guide-section > p,
+#app .guide-section > .tiny,
+#app .guide-section > small,
+#app .guide-card p,
+#app .guide-card b,
+#app .guide-card small{
+  color:#fff8e9!important;
+  opacity:1!important;
+  text-shadow:0 1px 2px rgba(35,25,30,.28)!important;
+}
+#app .guide-card,
+#app .date-card{
+  background:linear-gradient(145deg,#51475d 0%,#455f5b 100%)!important;
+  border:1px solid rgba(237,218,177,.48)!important;
+  box-shadow:0 9px 22px rgba(38,34,48,.15)!important;
+  border-radius:17px!important;
+}
+#app .date-card b,
+#app .date-card small,
+#app .date-card em,
+#app .date-card span{
+  color:#fff8e9!important;
+  opacity:1!important;
+  text-shadow:0 1px 2px rgba(30,22,28,.3)!important;
+}
+#app .date-card em{
+  color:#f2d58f!important;
+  font-style:normal!important;
+  font-weight:800!important;
+}
+#app .guide-section .tiny,
+#app .guide-section small{
+  color:#fff4df!important;
+  opacity:1!important;
+}
+#app .guide-section a:focus-visible{
+  outline:3px solid #e7c675!important;
+  outline-offset:3px!important;
+}
