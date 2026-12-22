@@ -169,26 +169,6 @@ async function verifyPhoneCode(purpose) {
     S.token=d.token;S.user=d.user;S.profile=null;S.demo=false;pendingPhoneOtp={phone:'',purpose:''};persist();S.page='discover';setStatus('ورود موفق بود');render();
   } catch(e) { notify(e.message); }
 }
-async function registerSubmitLegacy() {
-  try {
-    if (!$('#adult')?.checked) throw new Error('تأیید شرط سنی الزامی است.');
-    const identifier=normalizeIdentifier($('#identifier').value), password=$('#password').value, name=$('#displayName').value.trim(), age=Number($('#age').value), gender=$('#gender').value, city=$('#city').value;
-    if (!identifier || !name || password.length<10 || age<18 || age>99 || !gender) throw new Error('اطلاعات ثبت‌نام معتبر نیست؛ رمز باید حداقل ۱۰ نویسه باشد.');
-    const identifier_type=identifier.includes('@')?'email':'phone';
-    const d=await api('/api/auth/register',{identifier,identifier_type,password,name,age,gender:gender==='دیگر'?'other':gender,city});
-    S.token=d.token; S.user=d.user; S.profile=null; persist(); S.page='discover'; setStatus('حساب ساخته شد'); render();
-  } catch(e) { notify(e.message); }
-}
-async function loginSubmitLegacy() {
-  try {
-    const identifier=normalizeIdentifier($('#identifier').value), password=$('#password').value;
-    if(!identifier||!password) throw new Error('شناسه و رمز عبور را وارد کن.');
-    const d=await api('/api/auth/login',{identifier,password});
-    S.token=d.token; S.user=d.user; S.profile=null; persist();
-    S.page='discover'; setStatus('ورود موفق بود'); render();
-    // Profile and subscription data are loaded later; they must not block a successful sign-in.
-  } catch(e) { notify(e.status===401 ? 'شناسه یا رمز عبور درست نیست. شناسه ثبت‌نامی را دقیق وارد کن و از همان رمز زمان ساخت حساب استفاده کن؛ کد ۱۲۳۴۵۶ برای ورود فعال نیست.' : e.message); }
-}
 async function saveProfile() {
   try {
     const age=Number($('#profileAge').value), gender=$('#profileGender').value, city=$('#profileCity').value, heightRaw=$('#profileHeight').value.trim(), weightRaw=$('#profileWeight').value.trim(), interests=$('#profileInterests').value.trim(), bio=$('#profileBio').value.trim();
