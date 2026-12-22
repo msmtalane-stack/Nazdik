@@ -75,13 +75,13 @@ function render() {
   if (S.page === 'home') {
     app.innerHTML = `<section class="hero home-hero"><span class="eyebrow">NAZDIK · تجربه‌ای تازه برای آشنایی</span><img class="welcome-image" src="file_00000000d39c8210a6be9c5669f1f11e.png" alt="تصویر صفحه خوش‌آمدگویی نزدیک" loading="eager" decoding="async" fetchpriority="low"><h1>شاید نفر بعدی، همین نزدیکی باشد.</h1><p>یک شروع تازه، با احترام و انتخاب آگاهانه؛ گفت‌وگوهایی واقعی در فضایی امن‌تر و خوش‌ساخت.</p><div class="actions">${btn('همین حالا عضو شو','register')}${btn('ورود به حساب','login','secondary')}</div><div class="hero-footnote">آشنایی با احترام شروع می‌شود.</div></section><div class="grid2 feature-grid"><div class="card feature-card"><span class="feature-icon">✦</span><div><b>انتخاب آگاهانه</b><p class="tiny">پروفایل‌ها و علایق را با دقت بررسی کن.</p></div></div><div class="card feature-card"><span class="feature-icon">♡</span><div><b>گفت‌وگوی محترمانه</b><p class="tiny">مرزهای شخصی و رضایت متقابل مهم‌اند.</p></div></div><div class="card feature-card privacy-feature"><span class="feature-icon">⌖</span><div><b>حریم خصوصی</b><p class="tiny">کنترل اطلاعات و موقعیت با انتخاب توست.</p></div></div><div class="card feature-card"><span class="feature-icon">⛨</span><div><b>ابزارهای ایمنی</b><p class="tiny">امکان مسدودسازی و گزارش رفتار نامناسب.</p></div></div></div><div class="home-terms">ویژه افراد بالای ۱۸ سال · احترام، رضایت متقابل و رعایت حریم خصوصی الزامی است.</div>`;
   } else if (S.page === 'register') {
-    app.innerHTML = `<section class="auth-panel auth-panel-wide"><span class="eyebrow">ثبت‌نام در نزدیک</span><h2>حساب خودت را بساز</h2><p class="muted">برای تأیید حساب، یک کد شش‌رقمی به ایمیلت ارسال می‌شود. کد تا ۱۰ دقیقه اعتبار دارد.</p>
-      <div class="field"><label for="identifier">ایمیل</label><input id="identifier" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div>
+    app.innerHTML = `<section class="auth-panel auth-panel-wide"><span class="eyebrow">ثبت‌نام در نزدیک</span><h2>حساب خودت را بساز</h2><p class="muted">برای تأیید حساب، یک کد شش‌رقمی به شماره موبایلت ارسال می‌شود. کد تا ۱۰ دقیقه اعتبار دارد.</p>
+      <div class="field"><label for="identifier">شماره موبایل</label><input id="identifier" type="tel" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="09xxxxxxxxx"></div>
       ${field('نام نمایشی','displayName','نامی که دیگران می‌بینند')}
       <div class="grid2">${field('سن','age','۱۸ تا ۹۹','number')}${select('جنسیت','gender',['زن','مرد','دیگر'],'')}</div>
       ${select('شهر','city',cities,'ارومیه')}
       <label class="checkline"><input id="adult" type="checkbox"><span>۱۸ سال یا بیشتر دارم و شرایط استفاده را می‌پذیرم.</span></label>
-      <div class="field"><label for="authCode">کد تأیید شش‌رقمی</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9۰-۹٠-٩]{6}" placeholder="کد ارسال‌شده به ایمیل"></div>
+      <div class="field"><label for="authCode">کد تأیید شش‌رقمی</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9۰-۹٠-٩]{6}" placeholder="کد پیامک‌شده"></div>
       <div class="otp-actions"><div class="otp-send-row">${btn('ارسال کد تأیید','sendRegisterCode','otp-send')}${btn('ارسال مجدد کد','resendRegisterCode','otp-resend')}</div>${btn('تأیید کد و ساخت حساب','verifyRegisterCode','otp-verify')}${btn('بازگشت به صفحه اصلی','home','otp-back')}</div>
       <p class="auth-legal">کد را در اختیار هیچ‌کس قرار نده. ثبت‌نام فقط برای افراد ۱۸ سال به بالا مجاز است.</p></section>`;
   } else if (S.page === 'login') {
@@ -132,6 +132,42 @@ function armViewOnceImages(){document.querySelectorAll('.viewonce-wrap[data-expi
 async function savePresence(mode){try{if(!['online','offline'].includes(mode))return;const d=await api('/api/presence',{mode},'PUT');S.presenceMode=d.presence_mode;notify(mode==='offline'?'وضعیت آفلاین ذخیره شد.':'وضعیت آنلاین ذخیره شد.');}catch(e){notify(e.message);}}
 async function loadMe() {
   const d = await api('/api/me'); S.user = d.user; S.profile = d.profile || null; S.freeChats = d.freeChats || null; S.subscription = d.subscription || null; persist();
+}
+let pendingPhoneOtp = { phone:'', purpose:'' };
+function normalizeIranPhone(value) {
+  let phone=normalizeIdentifier(value).replace(/^\\+?98/,'0').replace(/^0098/,'0');
+  if(/^9\\d{9}$/.test(phone)) phone='0'+phone;
+  return phone;
+}
+async function sendPhoneCode(purpose) {
+  try {
+    const phone=normalizeIranPhone($('#identifier')?.value);
+    if(!/^09\\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن؛ نمونه: 09123456789');
+    if(cfg.SMS_ENABLED!==true) throw new Error('ظاهر ورود پیامکی آماده است؛ برای ارسال واقعی باید پنل پیامک و کلید API آن را متصل کنیم.');
+    pendingPhoneOtp={phone,purpose};
+    const d=await api('/api/auth/phone/send',{phone,purpose});
+    notify(d.message||'اگر شماره معتبر باشد، کد ارسال می‌شود.');
+  } catch(e) { notify(e.message); }
+}
+async function verifyPhoneCode(purpose) {
+  try {
+    const phone=normalizeIranPhone($('#identifier')?.value), code=normalizeIdentifier($('#authCode')?.value);
+    if(!/^09\\d{9}$/.test(phone)) throw new Error('شماره موبایل معتبر ایران را وارد کن.');
+    if(!/^\\d{6}$/.test(code)) throw new Error('کد تأیید باید شش رقم باشد.');
+    if(cfg.SMS_ENABLED!==true) throw new Error('ورود پیامکی هنوز فعال نشده؛ ابتدا پنل پیامک باید به سرور متصل شود.');
+    if(pendingPhoneOtp.phone!==phone||pendingPhoneOtp.purpose!==purpose) throw new Error('ابتدا برای همین شماره کد تازه بگیر.');
+    const payload={phone,code,purpose,adultAccepted:purpose==='register'&&$('#adult')?.checked===true};
+    if(purpose==='register') {
+      payload.name=$('#displayName')?.value.trim();
+      payload.age=Number($('#age')?.value);
+      const gender=$('#gender')?.value;
+      payload.gender=gender==='دیگر'?'other':gender;
+      payload.city=$('#city')?.value;
+      if(!payload.adultAccepted||!payload.name||payload.age<18||payload.age>99||!payload.gender||!payload.city) throw new Error('اطلاعات ثبت‌نام و تأیید ۱۸ سال را کامل کن.');
+    }
+    const d=await api('/api/auth/phone/verify',payload);
+    S.token=d.token;S.user=d.user;S.profile=null;S.demo=false;pendingPhoneOtp={phone:'',purpose:''};persist();S.page='discover';setStatus('ورود موفق بود');render();
+  } catch(e) { notify(e.message); }
 }
 let pendingOtp = { email:'', purpose:'' };
 async function sendEmailCode(purpose) {
@@ -370,10 +406,10 @@ if(app) app.addEventListener('click', async event => {
   const target=event.target.closest('[data-action]'); if(!target)return;
   const action=target.dataset.action;
   if(['home','register','login'].includes(action)) { S.page=action; render(); return; }
-  if(action==='sendRegisterCode' || action==='resendRegisterCode') return sendEmailCode('register');
-  if(action==='verifyRegisterCode') return verifyEmailCode('register');
-  if(action==='sendLoginCode' || action==='resendLoginCode') return sendEmailCode('login');
-  if(action==='verifyLoginCode') return verifyEmailCode('login');
+  if(action==='sendRegisterCode' || action==='resendRegisterCode') return sendPhoneCode('register');
+  if(action==='verifyRegisterCode') return verifyPhoneCode('register');
+  if(action==='sendLoginCode' || action==='resendLoginCode') return sendPhoneCode('login');
+  if(action==='verifyLoginCode') return verifyPhoneCode('login');
   if(action==='loginSubmit') return loginSubmit();
   if(action==='searchProfiles') return searchProfiles();
   if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;const d=$('#searchSettings');if(d)d.classList.toggle('hidden',!S.searchFiltersOpen);target.setAttribute('aria-expanded',String(S.searchFiltersOpen));target.textContent=S.searchFiltersOpen?'✕ بستن فیلترها':'⚙ فیلترها';if(S.searchFiltersOpen)d?.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
