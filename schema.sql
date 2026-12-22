@@ -68,7 +68,10 @@ CREATE TABLE messages (
  media_name TEXT,
  hidden_for_sender INTEGER NOT NULL DEFAULT 0,
  hidden_for_recipient INTEGER NOT NULL DEFAULT 0,
- deleted_for_everyone INTEGER NOT NULL DEFAULT 0
+ deleted_for_everyone INTEGER NOT NULL DEFAULT 0,
+ view_once INTEGER NOT NULL DEFAULT 0,
+ opened_at TEXT,
+ expires_at TEXT
 );
 
 CREATE TABLE payment_intents (
@@ -113,6 +116,9 @@ CREATE TABLE profiles (
   bio TEXT NOT NULL DEFAULT '',
   photo_key TEXT,
   visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public','hidden')),
+  latitude REAL,
+  longitude REAL,
+  presence_mode TEXT NOT NULL DEFAULT 'online' CHECK(presence_mode IN ('online','offline')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
