@@ -443,7 +443,7 @@ async function pollCall(){
   }catch(_){}
 }
 setInterval(()=>{if(document.visibilityState==='visible')pollCall();},6000);
-setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html)box.innerHTML=html;box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
+setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages();const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html){box.innerHTML=html;armViewOnceImages();}box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
 
 (async function boot() {
   // Local demo sessions never authenticate against the server.
