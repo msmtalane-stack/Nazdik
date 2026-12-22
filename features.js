@@ -43,7 +43,23 @@ function injectDiscover(){
  if(filters)filters.insertAdjacentHTML('beforebegin',prefsCard());
  loadPrefs();
 }
-const prompts=['چه چیزی در یک دوستی برایت از همه مهم‌تر است؟','یک روز ایده‌آل از نظر تو چه شکلی است؟','چه تجربه‌ای دوست داری امسال داشته باشی؟','چه چیزی سریع حال تو را بهتر می‌کند؟','در رابطه، گفت‌وگوی صادقانه برایت چه معنایی دارد؟','بهترین خاطره‌ات از یک سفر چیست؟','چه ویژگی‌ای باعث می‌شود به کسی اعتماد کنی؟','دوست داری آخر هفته را چطور بگذرانی؟','چه کتاب یا فیلمی روی نگاهت تأثیر گذاشته؟','از نظر تو یک قرار اول خوب چه ویژگی‌ای دارد؟'];
+const promptSets={
+ friendship:['چه چیزی در یک دوستی برایت از همه مهم‌تر است؟','دوست داری آخر هفته را چطور بگذرانی؟','چه تجربه‌ای دوست داری امسال امتحان کنی؟','چه چیزی معمولاً سریع حالت را بهتر می‌کند؟','از نظر تو یک دوست قابل‌اعتماد چه ویژگی‌ای دارد؟'],
+ marriage:['در زندگی مشترک، کدام ارزش برایت اولویت بیشتری دارد؟','وقتی اختلاف‌نظر پیش می‌آید، ترجیح می‌دهی چطور درباره‌اش صحبت کنی؟','تعادل بین کار، خانواده و زمان شخصی را چطور می‌بینی؟','چه هدفی را دوست داری در چند سال آینده دنبال کنی؟','در تصمیم‌های مهم زندگی، گفت‌وگو و توافق را چطور پیش می‌بری؟'],
+ intro:['چه موضوعی هست که همیشه از صحبت درباره‌اش لذت می‌بری؟','یک روز ایده‌آل از نظر تو چه شکلی است؟','چه کتاب، فیلم یا تجربه‌ای اخیراً توجهت را جلب کرده؟','اگر فرصت یک سفر کوتاه داشته باشی، کجا را انتخاب می‌کنی؟'],
+ deep:['چه چیزی باعث می‌شود در یک گفت‌وگو احساس کنی واقعاً شنیده شده‌ای؟','کدام ارزش شخصی را در تصمیم‌هایت جدی‌تر می‌گیری؟','از تجربه‌های گذشته چه چیزی درباره ارتباط بهتر یاد گرفته‌ای؟'],
+ playful:['اگر یک روز کامل برای تفریح داشته باشی، چه برنامه‌ای می‌چینی؟','کدام مهارت عجیب یا بامزه را دوست داری یاد بگیری؟','اگر بتوانی همین هفته یک ماجراجویی کوچک داشته باشی، چه می‌کنی؟'],
+ calm:['برای استراحت و آرام‌شدن معمولاً چه کاری انجام می‌دهی؟','چه محیطی باعث می‌شود راحت‌تر گفت‌وگو کنی؟','یک عصر آرام و دلخواه برای تو چطور می‌گذرد؟']
+};
+const prompts=Object.values(promptSets).flat();
+function nextContextPrompt(){
+ const p=prefs||{}, key=p.intent==='دوستی'?'friendship':p.intent==='ازدواج'?'marriage':p.chat_style==='عمیق'?'deep':p.chat_style==='شوخ'?'playful':p.chat_style==='آرام'?'calm':'intro';
+ const pool=promptSets[key]||prompts;let recent=[];try{recent=JSON.parse(sessionStorage.getItem('nazdik-recent-prompts')||'[]')}catch(_){}
+ const choices=pool.filter(x=>!recent.includes(x)),list=choices.length?choices:pool;
+ const chosen=list[Math.floor(Math.random()*list.length)];
+ try{sessionStorage.setItem('nazdik-recent-prompts',JSON.stringify([chosen,...recent].slice(0,5)))}catch(_){}
+ return chosen;
+}
 function chatTools(){
  if(!document.querySelector('.chat-topbar')||document.getElementById('chatConnectionTools'))return;
  const box=document.querySelector('.chatbox');if(!box)return;
@@ -77,14 +93,14 @@ document.addEventListener('click',async e=>{
  if(action==='gameJump'){jumpDino();return}
  if(action==='toggleDaily'){showAllDaily=!showAllDaily;dailyPicks();return}
  if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
- if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=prompts[Math.floor(Math.random()*prompts.length)];input.focus()}return}
+ if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=nextContextPrompt();input.focus()}return}
  if(action==='chatTab'){const root=document.getElementById('chatConnectionTools');if(!root)return;root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('selected',b===t));root.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==t.dataset.tab));return}
  if(action==='chatTheme'){const box=document.getElementById('chatMessages');if(!box)return;localStorage.setItem('nazdik-chat-wallpaper',t.dataset.theme);applyChatTheme();return}
- if(action==='duoPrompt'){const q=document.getElementById('duoQuestion');if(q)q.textContent=prompts[Math.floor(Math.random()*prompts.length)];return}
+ if(action==='duoPrompt'){const q=document.getElementById('duoQuestion');if(q)q.textContent=nextContextPrompt();return}
  if(action==='duoSend'){const q=document.getElementById('duoQuestion'),input=document.getElementById('messageText');if(q&&input){input.value='✦ سؤال برای شناخت بیشتر: '+q.textContent;input.focus()}return}
  if(action==='birthday'){document.getElementById('birthdayPanel')?.classList.toggle('hidden');return}
  if(action==='calcBirthday'){birthdayCalc();return}
- if(action==='newGuidePrompt'){const p=document.getElementById('guidePrompt');if(p)p.textContent='«'+prompts[Math.floor(Math.random()*prompts.length)]+'»';return}
+ if(action==='newGuidePrompt'){const p=document.getElementById('guidePrompt');if(p)p.textContent='«'+nextContextPrompt()+'»';return}
  if(action==='emoji'){const input=document.getElementById('messageText');if(input){input.value+=t.dataset.value||'';input.focus()}return}
  if(action==='toggleEmoji'){document.getElementById('emojiTray')?.classList.toggle('hidden');return}
  if(action==='savePrefs'){
