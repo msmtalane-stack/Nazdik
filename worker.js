@@ -419,6 +419,26 @@ async function route(request, env, url) {
     return json({ ok: true, conversationId: conversation.id, freeChats: await chatQuota(env, user) }, 200, H);
   }
 
+  const openViewOnceRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/open$/);
+  if (openViewOnceRoute && request.method === 'POST') {
+    const conversationId=decodeURIComponent(openViewOnceRoute[1]), messageId=decodeURIComponent(openViewOnceRoute[2]);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const message=await env.DB.prepare('SELECT id,sender_id,kind,view_once,view_once_duration,opened_at,expires_at,media_data FROM messages WHERE id=? AND conversation_id=?').bind(messageId,conversationId).first();
+    if(!message||Number(message.view_once)!==1||message.kind!=='image') return json({ok:false,error:'عکس زمان‌دار پیدا نشد.'},404,H);
+    if(message.sender_id===user.id) return json({ok:false,error:'فرستنده نمی‌تواند عکس زمان‌دار خودش را باز کند.'},403,H);
+    if(message.opened_at) {
+      if(message.expires_at && message.expires_at<=now()) await env.DB.prepare('UPDATE messages SET media_data=NULL,media_mime=NULL,media_name=NULL WHERE id=? AND conversation_id=?').bind(messageId,conversationId).run();
+      return json({ok:false,error:'این عکس قبلاً باز شده یا مهلتش تمام شده است.'},410,H);
+    }
+    if(!message.media_data) return json({ok:false,error:'فایل عکس دیگر در دسترس نیست.'},410,H);
+    const seconds=[3,10,30].includes(Number(message.view_once_duration))?Number(message.view_once_duration):10;
+    const openedAt=now(), expiresAt=new Date(Date.parse(openedAt)+seconds*1000).toISOString();
+    const update=await env.DB.prepare('UPDATE messages SET opened_at=?,expires_at=? WHERE id=? AND conversation_id=? AND opened_at IS NULL AND media_data IS NOT NULL').bind(openedAt,expiresAt,messageId,conversationId).run();
+    if(!update.meta?.changes) return json({ok:false,error:'این عکس قبلاً باز شده است.'},410,H);
+    return json({ok:true,mediaData:message.media_data,opened_at:openedAt,expires_at:expiresAt,view_once_duration:seconds},200,H);
+  }
+
   const deleteMessageRoute = url.pathname.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/delete$/);
   if (deleteMessageRoute && request.method === 'POST') {
     const conversationId=decodeURIComponent(deleteMessageRoute[1]), messageId=decodeURIComponent(deleteMessageRoute[2]);
@@ -449,7 +469,7 @@ async function route(request, env, url) {
     }
     if (request.method === 'GET') {
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(now(), conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId,user.id,user.id).all();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at,view_once_duration FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at,view_once_duration FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC').bind(conversationId,user.id,user.id).all();
       return json({ ok: true, messages: results }, 200, H);
     }
     if (request.method === 'POST') {
@@ -467,8 +487,10 @@ async function route(request, env, url) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
       }
       const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
-      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp).run();
+      const viewOnce = kind === 'image' && x.viewOnce === true;
+      const viewOnceDuration = viewOnce && [3,10,30].includes(Number(x.viewOnceDuration)) ? Number(x.viewOnceDuration) : 10;
+      await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,view_once,view_once_duration) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(id, conversationId, user.id, body, kind, kind === 'text' ? null : mediaData, kind === 'text' ? null : mediaMime, kind === 'text' ? null : mediaName, stamp, viewOnce ? 1 : 0, viewOnce ? viewOnceDuration : 10).run();
       await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(stamp, conversationId).run();
       return json({ ok: true, id }, 200, H);
     }
