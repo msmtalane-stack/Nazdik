@@ -355,6 +355,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='startChat') return startChat(target.dataset.id);
   if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
   if(action==='sendMessage') return sendMessage();
+  if(action==='openViewOnce') return openViewOnce(target.dataset.id);
   if(action==='deleteForMe') return deleteChatMessage(target.dataset.id,'me');
   if(action==='deleteForEveryone') return deleteChatMessage(target.dataset.id,'everyone');
   if(action==='chooseImage') { $('#chatImageFile')?.click(); return; }
