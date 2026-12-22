@@ -219,6 +219,17 @@ async function route(request, env, url) {
   const user = await currentUser(request, env);
   if (!user) return json({ ok: false, error: 'نشست معتبر نیست؛ دوباره وارد حساب شو.' }, 401, H);
 
+  if (url.pathname === '/api/presence' && request.method === 'GET') {
+    const row=await env.DB.prepare('SELECT presence_mode FROM profiles WHERE user_id=?').bind(user.id).first();
+    return json({ok:true,presence_mode:row?.presence_mode==='offline'?'offline':'online'},200,H);
+  }
+  if (url.pathname === '/api/presence' && request.method === 'PUT') {
+    const x=await readBody(request), mode=String(x.mode||'');
+    if(!['online','offline'].includes(mode)) return json({ok:false,error:'وضعیت حضور معتبر نیست.'},400,H);
+    const stamp=now();
+    await env.DB.prepare('INSERT INTO profiles(user_id,age,gender,city,bio,visibility,presence_mode,updated_at) VALUES(?,?,?,?,?,\'public\',?,?) ON CONFLICT(user_id) DO UPDATE SET presence_mode=excluded.presence_mode,updated_at=excluded.updated_at').bind(user.id,user.age,user.gender==='other'?'دیگر':user.gender,user.city||'',user.bio||'',mode,stamp).run();
+    return json({ok:true,presence_mode:mode},200,H);
+  }
   if (url.pathname === '/api/games/dino/leaderboard' && request.method === 'GET') {
     const {results}=await env.DB.prepare(`SELECT u.display_name AS name,g.high_score,g.updated_at
       FROM game_scores g JOIN users u ON u.id=g.user_id
@@ -246,8 +257,8 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/me' && request.method === 'GET') {
-    const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio FROM profiles WHERE user_id=?').bind(user.id).first();
-    const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio };
+    const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio,visibility,presence_mode FROM profiles WHERE user_id=?').bind(user.id).first();
+    const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio, visibility:'public', presence_mode:'online' };
     const sub = await env.DB.prepare(`SELECT s.id,s.status,s.starts_at,s.ends_at,p.title AS plan_title FROM subscriptions s
       LEFT JOIN plans p ON p.id=s.plan_code WHERE s.user_id=? AND s.status='active' AND (s.ends_at IS NULL OR s.ends_at > ?) ORDER BY s.created_at DESC LIMIT 1`).bind(user.id, now()).first();
     return json({ ok: true, user: userDto(user), profile: p, subscription: sub || null, freeChats: await chatQuota(env, user) }, 200, H);
@@ -257,14 +268,15 @@ async function route(request, env, url) {
     const x = await readBody(request), age = Number(x.age), gender = asGender(String(x.gender || ''));
     const city = String(x.city || '').trim().slice(0, 60), bio = String(x.bio || '').trim().slice(0, 500);
     const height = x.height_cm === null || x.height_cm === '' || x.height_cm === undefined ? null : Number(x.height_cm);
-    if (!Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender) || (height !== null && (!Number.isInteger(height) || height < 100 || height > 230))) {
+    const visibility=String(x.visibility||'public');
+    if (!Number.isInteger(age) || age < 18 || age > 99 || !['زن', 'مرد', 'other'].includes(gender) || !['public','hidden'].includes(visibility) || (height !== null && (!Number.isInteger(height) || height < 100 || height > 230))) {
       return json({ ok: false, error: 'اطلاعات پروفایل معتبر نیست.' }, 400, H);
     }
     const gProfile = gender === 'other' ? 'دیگر' : gender, stamp = now();
     await env.DB.prepare('UPDATE users SET age=?,gender=?,city=?,height_cm=?,bio=?,updated_at=? WHERE id=?').bind(age, gender, city, height, bio, stamp, user.id).run();
-    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,height_cm,bio,visibility,updated_at) VALUES(?,?,?,?,?,?, 'public',?)
-      ON CONFLICT(user_id) DO UPDATE SET age=excluded.age,gender=excluded.gender,city=excluded.city,height_cm=excluded.height_cm,bio=excluded.bio,updated_at=excluded.updated_at`)
-      .bind(user.id, age, gProfile, city, height, bio, stamp).run();
+    await env.DB.prepare(`INSERT INTO profiles(user_id,age,gender,city,height_cm,bio,visibility,updated_at) VALUES(?,?,?,?,?,?,?,?)
+      ON CONFLICT(user_id) DO UPDATE SET age=excluded.age,gender=excluded.gender,city=excluded.city,height_cm=excluded.height_cm,bio=excluded.bio,visibility=excluded.visibility,updated_at=excluded.updated_at`)
+      .bind(user.id, age, gProfile, city, height, bio, visibility, stamp).run();
     return json({ ok: true }, 200, H);
   }
 
@@ -469,11 +481,14 @@ async function route(request, env, url) {
       await env.DB.prepare('UPDATE messages SET media_data=NULL WHERE conversation_id=? AND view_once=1 AND expires_at IS NOT NULL AND expires_at<=?')
         .bind(conversationId,stamp).run();
       await env.DB.prepare('UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL').bind(stamp, conversationId, user.id).run();
-      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 AND (sender_id=? OR opened_at IS NULL OR (expires_at IS NOT NULL AND expires_at<=?)) THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) AND (?='' OR created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC')
-        .bind(user.id,stamp,conversationId,user.id,user.id,String(url.searchParams.get('before')||''),String(url.searchParams.get('before')||''),String(url.searchParams.get('before')||''),String(url.searchParams.get('beforeId')||'')).all();
+      const { results } = await env.DB.prepare('SELECT id,conversation_id,sender_id,body,kind,CASE WHEN view_once=1 AND (sender_id=? OR opened_at IS NULL OR (expires_at IS NOT NULL AND expires_at<=?)) THEN NULL ELSE media_data END AS media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM (SELECT id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,read_at,deleted_for_everyone,view_once,opened_at,expires_at FROM messages WHERE conversation_id=? AND ((sender_id=? AND hidden_for_sender=0) OR (sender_id<>? AND hidden_for_recipient=0)) AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC LIMIT 50) ORDER BY created_at ASC')
+        .bind(user.id,stamp,conversationId,user.id,user.id,(url.searchParams.get('before')||null),String(url.searchParams.get('before')||''),String(url.searchParams.get('before')||''),String(url.searchParams.get('beforeId')||'')).all();
       return json({ ok: true, messages: results, hasMore: results.length===50 }, 200, H);
     }
     if (request.method === 'POST') {
+      const cutoff=new Date(Date.now()-60000).toISOString();
+      const recent=await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE sender_id=? AND created_at>=?').bind(user.id,cutoff).first();
+      if(Number(recent?.n||0)>=30) return json({ok:false,error:'برای جلوگیری از ارسال انبوه، کمی بعد دوباره پیام بفرست.'},429,H);
       const x = await readBody(request);
       const kind = String(x.kind || 'text');
       const text = String(x.text || '').trim();
@@ -560,12 +575,15 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/reports' && request.method === 'POST') {
-    const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim();
-    if (!target || target === user.id || !reason) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
+    const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim(), details=String(x.details||'').trim().slice(0,1000);
+    if (!target || target === user.id || !reason || reason.length>250) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
+    const reportWindow=new Date(Date.now()-86400000).toISOString();
+    const reportCount=await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE reporter_id=? AND created_at>=?').bind(user.id,reportWindow).first();
+    if(Number(reportCount?.n||0)>=20) return json({ok:false,error:'سقف گزارش روزانه تکمیل شده است؛ در صورت خطر فوری از مسیرهای رسمی کمک بگیر.'},429,H);
     const targetUser = await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(target).first();
     if (!targetUser) return json({ ok: false, error: 'کاربر مورد گزارش پیدا نشد.' }, 404, H);
     await env.DB.prepare('INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES(?,?,?,?,? ,\'open\',?)')
-      .bind(uid(), user.id, target, reason.slice(0, 250), '', now()).run();
+      .bind(uid(), user.id, target, reason, details, now()).run();
     return json({ ok: true }, 200, H);
   }
 
@@ -590,6 +608,21 @@ async function route(request, env, url) {
   const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
     String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
   if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
+  if (url.pathname === '/api/admin/payments' && request.method === 'GET') {
+    const {results}=await env.DB.prepare('SELECT p.id,p.amount_irr,p.status,p.ref_id,p.created_at,u.display_name AS user_name FROM payments p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50').all();
+    return json({ok:true,payments:results},200,H);
+  }
+  if (url.pathname === '/api/admin/users/action' && request.method === 'POST') {
+    const x=await readBody(request), target=String(x.userId||''), action=String(x.action||'');
+    if(!target||target===user.id||!['suspend','restore'].includes(action)) return json({ok:false,error:'درخواست مدیریت حساب معتبر نیست.'},400,H);
+    const targetUser=await env.DB.prepare('SELECT id,role,status FROM users WHERE id=?').bind(target).first();
+    if(!targetUser||targetUser.role==='owner') return json({ok:false,error:'این حساب قابل تغییر نیست.'},403,H);
+    const next=action==='suspend'?'suspended':'active',stamp=now();
+    await env.DB.prepare('UPDATE users SET status=?,updated_at=? WHERE id=?').bind(next,stamp,target).run();
+    if(action==='suspend') await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(target).run();
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,target_id,metadata,created_at) VALUES(?,?,?,?,?,?)').bind(uid(),user.id,'user_'+action,target,JSON.stringify({previous_status:targetUser.status,next_status:next}),stamp).run();
+    return json({ok:true,status:next},200,H);
+  }
   if (url.pathname === '/api/admin/settings' && request.method === 'GET') {
     return json({ ok: true, settings: await readAppSettings(env) }, 200, H);
   }
@@ -622,8 +655,14 @@ async function route(request, env, url) {
   }
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
     const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
-    const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
-    return json({ ok: true, users: users.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
+    const [day,week,month,paid,reports] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at>=?').bind(new Date(Date.now()-86400000).toISOString()).first(),
+      env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at>=?').bind(new Date(Date.now()-7*86400000).toISOString()).first(),
+      env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at>=?').bind(new Date(Date.now()-30*86400000).toISOString()).first(),
+      env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first(),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE status='open'").first()
+    ]);
+    return json({ ok: true, users: users.n, new_users_day:day.n, new_users_week:week.n, new_users_month:month.n, open_reports:reports.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
   }
   if (url.pathname === '/api/admin/reports' && request.method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
