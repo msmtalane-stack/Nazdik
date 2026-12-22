@@ -347,21 +347,26 @@ async function route(request, env, url) {
     if(interestTerms.length){sql+=' AND ('+interestTerms.map(()=> 'LOWER(mp.interests) LIKE ?').join(' OR ')+')';for(const term of interestTerms)args.push('%'+term+'%');}
     sql += ' ORDER BY u.created_at DESC LIMIT 100';
     const { results } = await env.DB.prepare(sql).bind(...args).all();
-    const ownTerms=String(myPref.interests||'').toLowerCase().split(/[،,؛;]+/).map(x=>x.trim()).filter(Boolean);
-    const norm=s=>String(s||'').toLocaleLowerCase('fa').replace(/[\u200c\s]+/g,' ').trim();
+    const norm=s=>String(s||'').toLocaleLowerCase('fa').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\s]+/g,' ').trim();
+    const terms=s=>[...new Set(String(s||'').split(/[،,؛;|/]+/).map(norm).filter(Boolean))];
+    const ownTerms=terms(myPref.interests);
     const people = results.map(p => {
-      const out={...p}, theirs=String(p.interests||'').split(/[،,؛;|]+/).map(norm).filter(Boolean);
-      out.shared_interests=ownTerms.map(norm).filter(x=>x&&theirs.some(y=>y===x||y.includes(x)||x.includes(y)));
-      let score=Math.min(60,out.shared_interests.length*15);
-      if(myPref.personality&&myPref.personality===p.personality)score+=12;
-      if(myPref.chat_style&&myPref.chat_style===p.chat_style)score+=8;
-      if(myPref.intent===p.seeking_intent)score+=10;
+      const out={...p}, theirs=terms(p.interests), reasons=[];
+      out.shared_interests=ownTerms.filter(x=>theirs.includes(x));
+      let score=Math.min(40,out.shared_interests.length*10);
+      if(out.shared_interests.length) reasons.push('علایق مشترک');
+      if(myPref.personality&&myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
+      if(myPref.chat_style&&myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
+      if(myPref.intent===p.seeking_intent){score+=15;reasons.push('هدف آشنایی یکسان');}
+      if(user.city&&p.city&&user.city===p.city){score+=5;reasons.push('هم‌شهری');}
       if(near&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)){
         const r=n=>n*Math.PI/180,dLat=r(p.latitude-ownLocation.latitude),dLon=r(p.longitude-ownLocation.longitude);
-        const a=Math.sin(dLat/2)**2+Math.cos(r(ownLocation.latitude))*Math.cos(r(p.latitude))*Math.sin(dLon/2)**2;
-        out.distance_km=Math.round(6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*10)/10;
-        score+=Math.max(0,10-Math.floor(out.distance_km/5));
+        const h=Math.sin(dLat/2)**2+Math.cos(r(ownLocation.latitude))*Math.cos(r(p.latitude))*Math.sin(dLon/2)**2;
+        out.distance_km=Math.round(6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))*10)/10;
+        const proximity=Math.max(0,10-Math.min(10,Math.floor(out.distance_km/10)));
+        score+=proximity;if(proximity>=5)reasons.push('فاصله مکانی مناسب');
       }
+      out.match_reasons=reasons;
       out.match_score=Math.min(100,score);
       delete out.latitude;delete out.longitude;delete out.created_at;return out;
     }).filter(p=>!near||(Number.isFinite(p.distance_km)&&p.distance_km<=radiusKm))
