@@ -129,6 +129,9 @@ CREATE TABLE reports (
  reason TEXT NOT NULL,
  details TEXT NOT NULL DEFAULT '',
  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','reviewed','dismissed','actioned')),
+ category TEXT NOT NULL DEFAULT 'other',
+ severity TEXT NOT NULL DEFAULT 'normal',
+ automation_action TEXT NOT NULL DEFAULT 'none',
  created_at TEXT NOT NULL
 );
 
@@ -165,6 +168,11 @@ CREATE TABLE users (
  photo_key TEXT,
  role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user','owner','moderator')),
  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','suspended','deleted')),
+ suspended_until TEXT,
+ moderation_reset_at TEXT,
+ moderation_warning_count INTEGER NOT NULL DEFAULT 0,
+ moderation_notice TEXT NOT NULL DEFAULT '',
+ moderation_review_required INTEGER NOT NULL DEFAULT 0,
  created_at TEXT NOT NULL,
  updated_at TEXT NOT NULL
 );
