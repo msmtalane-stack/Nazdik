@@ -154,8 +154,10 @@ async function route(request, env, url) {
     const limited = await enforceRateLimit(request, env, url);
     if (limited) return new Response(limited.body, { status: limited.status, headers: { ...Object.fromEntries(limited.headers), ...H, 'Retry-After': limited.headers.get('Retry-After') || '60' } });
   }
-  await env.DB.prepare("UPDATE users SET status='active',suspended_until=NULL WHERE status='suspended' AND suspended_until IS NOT NULL AND suspended_until<=?").bind(now()).run();
-  await env.DB.prepare("UPDATE users SET moderation_warning_count=0,moderation_reset_at=NULL,moderation_notice='' WHERE moderation_reset_at IS NOT NULL AND moderation_reset_at<=?").bind(now()).run();
+  const moderationResetTime=now();
+  await env.DB.prepare("UPDATE reports SET status='dismissed' WHERE severity='low' AND status<>'dismissed' AND target_user_id IN (SELECT id FROM users WHERE moderation_reset_at IS NOT NULL AND moderation_reset_at<=?)").bind(moderationResetTime).run();
+  await env.DB.prepare("UPDATE users SET status='active',suspended_until=NULL WHERE status='suspended' AND suspended_until IS NOT NULL AND suspended_until<=?").bind(moderationResetTime).run();
+  await env.DB.prepare("UPDATE users SET moderation_warning_count=0,moderation_reset_at=NULL,moderation_notice='' WHERE moderation_reset_at IS NOT NULL AND moderation_reset_at<=?").bind(moderationResetTime).run();
 
   // Email OTP endpoints used by the current NAZDIK frontend.
   if (url.pathname === '/api/auth/email/send' && request.method === 'POST') {
