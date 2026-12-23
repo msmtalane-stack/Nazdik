@@ -373,7 +373,7 @@ async function sendMedia(file,kind) {
   } catch(e){notify(e.message);}
 }
 let mediaRecorder=null,voiceChunks=[],voiceStream=null,voiceAnalyser=null,voiceAudioContext=null,voiceWaveFrame=0,voiceStartedAt=0,voiceHoldPending=false,voiceHoldReleased=false;
-let voicePointerId=null,voiceStartX=0,voiceCancelGesture=false;
+let voicePointerId=null,voiceStartX=0,voiceCancelGesture=false,voiceDiscardRecording=false;
 async function startVoiceHold(button){
  if(mediaRecorder?.state==='recording'||voiceHoldPending)return;
  voiceHoldPending=true;voiceHoldReleased=false;
@@ -392,7 +392,8 @@ async function startVoiceHold(button){
    if(voiceWaveFrame)cancelAnimationFrame(voiceWaveFrame);voiceWaveFrame=0;voiceAnalyser=null;
    $('#voiceHoldIndicator')?.classList.add('hidden');$('#recordVoice')?.classList.remove('recording');
    voiceHoldPending=false;voiceHoldReleased=false;
-   if(blob.size)await sendMedia(new File([blob],'voice.webm',{type:blob.type}),'audio');
+   const discard=voiceDiscardRecording;voiceDiscardRecording=false;
+   if(blob.size&&!discard)await sendMedia(new File([blob],'voice.webm',{type:blob.type}),'audio');
   };
   mediaRecorder.start(100);voiceStartedAt=Date.now();button?.classList.add('recording');
   $('#voiceHoldIndicator')?.classList.remove('hidden');
@@ -411,7 +412,7 @@ function updateVoiceDuration(){
 }
 function stopVoiceHold(cancelled=false){
  if(voiceHoldPending&&!mediaRecorder){voiceHoldReleased=true;voiceCancelGesture=cancelled;return;}
- if(mediaRecorder?.state==='recording'){if(cancelled)voiceChunks=[];mediaRecorder.stop();}
+ if(mediaRecorder?.state==='recording'){voiceDiscardRecording=cancelled;mediaRecorder.stop();}
 }
 function updateVoiceCancelHint(cancel){
  const label=$('#voiceHoldLabel');
