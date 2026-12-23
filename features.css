@@ -171,3 +171,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .photo-duration-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .photo-duration-options button,.photo-duration-cancel{border:1px solid rgba(216,180,91,.38);border-radius:12px;background:rgba(216,180,91,.09);color:#e4c477;padding:11px 5px;font-size:13px}
 .photo-duration-cancel{width:100%;margin-top:10px;background:transparent;color:#ddd}
+
+
+/* Chat subtabs are docked above the global bottom navigation by tab-fixes CSS. */
+#chatConnectionTools .chat-tab-panel{scroll-margin-bottom:160px}
