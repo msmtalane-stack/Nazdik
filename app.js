@@ -571,9 +571,9 @@ async function goPage(page) {
   } catch(e) { notify(e.message); }
 }
 if(app) app.addEventListener('pointerdown',event=>{const b=event.target.closest('#recordVoice');if(!b)return;event.preventDefault();try{b.setPointerCapture(event.pointerId)}catch(_){}startVoiceHold(b);});
-app.addEventListener('pointerup',event=>{if(event.target.closest('#recordVoice')||$('#recordVoice')?.classList.contains('recording')){event.preventDefault();stopVoiceHold(false);}});
-app.addEventListener('pointercancel',event=>{if(event.target.closest('#recordVoice'))stopVoiceHold(true);});
-app.addEventListener('contextmenu',event=>{if(event.target.closest('#recordVoice'))event.preventDefault();});
+if(app) app.addEventListener('pointerup',event=>{if(event.target.closest('#recordVoice')||$('#recordVoice')?.classList.contains('recording')){event.preventDefault();stopVoiceHold(false);}});
+if(app) app.addEventListener('pointercancel',event=>{if(event.target.closest('#recordVoice'))stopVoiceHold(true);});
+if(app) app.addEventListener('contextmenu',event=>{if(event.target.closest('#recordVoice'))event.preventDefault();});
 app.addEventListener('click', async event => {
   const target=event.target.closest('[data-action]'); if(!target)return;
   const action=target.dataset.action;
