@@ -598,7 +598,7 @@ async function report(userId) {
  const menu='دلیل گزارش را انتخاب کن:\n'+options.map((x,i)=>(i+1)+'. '+x[1]).join('\n')+'\n\nشماره گزینه را وارد کن:';
  const choice=Number(window.prompt(menu)||0),selected=options[choice-1];
  if(!selected)return;
- const details=window.prompt('توضیح تکمیلی (اختیاری):')||'';
+ const details=selected[0]==='harassment'?(window.prompt('شرح دقیق تهدید یا آزار را بنویس. اگر متن تهدید در گفت‌وگو وجود دارد، عین عبارت را داخل «گیومه» قرار بده تا ربات بتواند آن را با پیام ثبت‌شده تطبیق دهد:')||''): (window.prompt('توضیح تکمیلی (اختیاری):')||''); if(selected[0]==='harassment'&&details.trim().length<12){notify('برای بررسی تهدید، شرح دقیق‌تری بنویس.');return;}
  try{const d=await api('/api/reports',{userId,category:selected[0],details});notify(d.message||'گزارش ثبت شد.');}
  catch(e){notify(e.message);}
 }
