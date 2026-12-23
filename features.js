@@ -27,7 +27,7 @@ function prefsCard(){
  '<div class="grid2"><div class="field"><label for="mpMinAge">حداقل سن موردنظر</label><input id="mpMinAge" type="number" min="18" max="99" value="'+esc(p.min_age??18)+'"></div><div class="field"><label for="mpMaxAge">حداکثر سن موردنظر</label><input id="mpMaxAge" type="number" min="18" max="99" value="'+esc(p.max_age??99)+'"></div></div>'+
  '<div class="field"><label for="mpInterests">علایق و موضوعات موردعلاقه</label><input id="mpInterests" maxlength="500" placeholder="مثلاً کتاب، سفر، موسیقی، کوهنوردی، بازی" value="'+esc(p.interests||'')+'"><small>چند علاقه را با ویرگول جدا کن؛ علایق واقعی در رتبه‌بندی اثر دارند.</small></div>'+
  '<div class="grid2"><div class="field"><label for="mpPersonality">سبک شخصیتی نزدیک به تو</label><select id="mpPersonality">'+selectOptions([["متعادل","متعادل"],["آرام","آرام و صبور"],["اجتماعی","اجتماعی و پرانرژی"],["ماجراجو","ماجراجو و تجربه‌گرا"],["خلاق","خلاق و هنردوست"],["تحلیل‌گر","تحلیل‌گر و اهل فکر"]],p.personality||"متعادل")+'</select></div><div class="field"><label for="mpChatStyle">سبک گفت‌وگوی دلخواه</label><select id="mpChatStyle">'+selectOptions([["متعادل","متعادل"],["صمیمی","صمیمی و خودمانی"],["عمیق","عمیق و جدی"],["شوخ","شوخ و پرانرژی"],["آرام","آرام و کم‌تنش"]],p.chat_style||"متعادل")+'</select></div></div>'+
- '<button type="button" class="match-save" data-feature="savePrefs">ذخیره انتخاب‌ها و جست‌وجوی دقیق</button>'+
+ '<button type="button" class="match-save" data-feature="savePrefs">ذخیره انتخاب‌ها و ادامه به جست‌وجوی افراد</button>'+
  '<p class="match-note">برای تطبیق دوطرفه، طرف مقابل هم باید ترجیحاتش را تکمیل کرده باشد. هیچ گرایش یا سلیقه‌ای از روی جنسیت حدس زده نمی‌شود.</p></section>';
 }
 async function loadPrefs(){
@@ -38,7 +38,10 @@ async function loadPrefs(){
  }catch(e){loadedToken='';console.warn('NAZDIK preferences:',e.message)}
 }
 function injectDiscover(){
- if(!document.querySelector('.discover-head')||document.getElementById('matchPreferences'))return;
+ if(document.getElementById('matchPreferences'))return;
+ const precision=document.getElementById('precisionPreferences');
+ if(precision){precision.insertAdjacentHTML('beforeend',prefsCard());loadPrefs();return;}
+ if(!document.querySelector('.discover-head'))return;
  const filters=document.querySelector('.discover-filters');
  if(filters)filters.insertAdjacentHTML('beforebegin',prefsCard());
  loadPrefs();
@@ -113,11 +116,11 @@ document.addEventListener('click',async e=>{
    if(!Number.isInteger(min_age)||!Number.isInteger(max_age)||min_age<18||max_age>99||min_age>max_age)throw new Error('بازه سنی باید از ۱۸ تا ۹۹ و حداقل کمتر از حداکثر باشد.');
    const payload={seeking_gender,intent,min_age,max_age,interests,personality,chat_style};
    const s=readSession();
-   if(s.demo===true||s.token==='nazdik-local-demo'){prefs=payload;localStorage.setItem(PREFS,JSON.stringify(prefs));notice('انتخاب‌ها در حالت آزمایشی همین دستگاه ذخیره شد؛ پروفایل‌های نمایشی داده واقعی کاربران نیستند.');return}
+   if(s.demo===true||s.token==='nazdik-local-demo'){prefs=payload;localStorage.setItem(PREFS,JSON.stringify(prefs));notice('انتخاب‌ها در حالت آزمایشی همین دستگاه ذخیره شد. اکنون فیلترهای جست‌وجوی افراد را تنظیم کن.');window.NAZDIK_OPEN_PEOPLE_SEARCH?.();return}
    const d=await request('/api/preferences',payload,'PUT');prefs=d.preferences||payload;localStorage.setItem(PREFS,JSON.stringify(prefs));
    const min=document.getElementById('minAge'),max=document.getElementById('maxAge');if(min)min.value=String(min_age);if(max)max.value=String(max_age);
-   notice('ترجیحات ذخیره شد. اکنون جست‌وجوی دوطرفه انجام می‌شود.');
-   document.querySelector('[data-action="searchProfiles"]')?.click();
+   notice('ترجیحات ذخیره شد. اکنون فیلترهای جست‌وجوی افراد را تنظیم کن.');
+   window.NAZDIK_OPEN_PEOPLE_SEARCH?.();
   }catch(err){notice(err.message)}finally{busy=false;t.disabled=false}
  }
 });
