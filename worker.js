@@ -276,7 +276,7 @@ async function route(request, env, url) {
         .bind(id, registration.age, registration.gender === 'other' ? 'دیگر' : registration.gender, registration.city, '', stamp).run();
       user = await env.DB.prepare('SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio FROM users WHERE id=?').bind(id).first();
     } else {
-      user = await env.DB.prepare("SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio FROM users WHERE identifier=? AND identifier_type='email' AND status='active'").bind(email).first();
+      user = await env.DB.prepare("SELECT id,identifier,identifier_type,display_name,gender,city,age,role,bio,status,suspended_until,moderation_review_required,moderation_notice FROM users WHERE identifier=? AND identifier_type='email' AND status IN ('active','suspended')").bind(email).first();
       if (!user) return json({ ok: false, error: 'حساب فعالی با این ایمیل پیدا نشد.' }, 404, H);
     }
     return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 200, H);
