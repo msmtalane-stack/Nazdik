@@ -148,3 +148,31 @@ body:has(#chatConnectionTools) .main{padding-bottom:calc(150px + env(safe-area-i
   direction:rtl!important;unicode-bidi:plaintext!important;
 }
 #searchSettings .filters-head-actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}
+
+
+/* Viewport-level bottom navigation: nav is moved directly under body by app.js */
+body > #nav.bottom-nav:not(.hidden){
+  position:fixed!important;
+  inset-inline:0!important;
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:0!important;
+  transform:translateX(-50%)!important;
+  width:min(820px,100vw)!important;
+  margin:0!important;
+  z-index:99999!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  padding:8px 5px calc(9px + env(safe-area-inset-bottom))!important;
+  border-radius:22px 22px 0 0!important;
+}
+body > #nav.bottom-nav:not(.hidden) button{
+  flex:1 1 0!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+}
+body > .shell #app.main{
+  padding-bottom:calc(132px + env(safe-area-inset-bottom))!important;
+}
