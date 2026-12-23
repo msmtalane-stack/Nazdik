@@ -373,6 +373,7 @@ async function sendMedia(file,kind) {
   } catch(e){notify(e.message);}
 }
 let mediaRecorder=null,voiceChunks=[],voiceStream=null,voiceAnalyser=null,voiceAudioContext=null,voiceWaveFrame=0,voiceStartedAt=0,voiceHoldPending=false,voiceHoldReleased=false;
+let voicePointerId=null,voiceStartX=0,voiceCancelGesture=false;
 async function startVoiceHold(button){
  if(mediaRecorder?.state==='recording'||voiceHoldPending)return;
  voiceHoldPending=true;voiceHoldReleased=false;
@@ -409,8 +410,14 @@ function updateVoiceDuration(){
  if(seconds>=60){notify('حداکثر زمان هر ویس ۶۰ ثانیه است.');stopVoiceHold();return;}setTimeout(updateVoiceDuration,250);
 }
 function stopVoiceHold(cancelled=false){
- if(voiceHoldPending&&!mediaRecorder){voiceHoldReleased=true;return;}
+ if(voiceHoldPending&&!mediaRecorder){voiceHoldReleased=true;voiceCancelGesture=cancelled;return;}
  if(mediaRecorder?.state==='recording'){if(cancelled)voiceChunks=[];mediaRecorder.stop();}
+}
+function updateVoiceCancelHint(cancel){
+ const label=$('#voiceHoldLabel');
+ if(label)label.textContent=cancel?'← رها کن تا ویس لغو شود':'برای لغو، انگشت را به چپ بکش';
+ $('#voiceHoldIndicator')?.classList.toggle('voice-cancel-mode',cancel);
+ $('#recordVoice')?.classList.toggle('voice-cancel-mode',cancel);
 }
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
 async function loadAdmin() {
@@ -570,9 +577,25 @@ async function goPage(page) {
     S.page=page;render();scrollScreenTop();
   } catch(e) { notify(e.message); }
 }
-if(app) app.addEventListener('pointerdown',event=>{const b=event.target.closest('#recordVoice');if(!b)return;event.preventDefault();try{b.setPointerCapture(event.pointerId)}catch(_){}startVoiceHold(b);});
-if(app) app.addEventListener('pointerup',event=>{if(event.target.closest('#recordVoice')||$('#recordVoice')?.classList.contains('recording')){event.preventDefault();stopVoiceHold(false);}});
-if(app) app.addEventListener('pointercancel',event=>{if(event.target.closest('#recordVoice'))stopVoiceHold(true);});
+if(app) app.addEventListener('pointerdown',event=>{
+ const b=event.target.closest('#recordVoice');if(!b||voicePointerId!==null)return;
+ event.preventDefault();voicePointerId=event.pointerId;voiceStartX=event.clientX;voiceCancelGesture=false;
+ try{b.setPointerCapture(event.pointerId)}catch(_){}updateVoiceCancelHint(false);startVoiceHold(b);
+});
+if(app) app.addEventListener('pointermove',event=>{
+ if(voicePointerId===null||event.pointerId!==voicePointerId)return;
+ const cancel=voiceStartX-event.clientX>=90;
+ if(cancel!==voiceCancelGesture){voiceCancelGesture=cancel;updateVoiceCancelHint(cancel);}
+});
+if(app) app.addEventListener('pointerup',event=>{
+ if(voicePointerId===null||event.pointerId!==voicePointerId)return;
+ event.preventDefault();const cancel=voiceCancelGesture;voicePointerId=null;voiceCancelGesture=false;
+ stopVoiceHold(cancel);updateVoiceCancelHint(false);
+});
+if(app) app.addEventListener('pointercancel',event=>{
+ if(voicePointerId===null||event.pointerId!==voicePointerId)return;
+ voicePointerId=null;voiceCancelGesture=false;stopVoiceHold(true);updateVoiceCancelHint(false);
+});
 if(app) app.addEventListener('contextmenu',event=>{if(event.target.closest('#recordVoice'))event.preventDefault();});
 app.addEventListener('click', async event => {
   const target=event.target.closest('[data-action]'); if(!target)return;
