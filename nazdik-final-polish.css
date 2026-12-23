@@ -36,3 +36,21 @@
  .topbar-msm{font-size:29px!important}
  .search-settings-heading h2{font-size:16px}
 }
+
+
+/* Compact registration screen: remove unused space around the phone field and below the form. */
+#app:has(.auth-panel-wide){min-height:0!important}
+.main:has(.auth-panel-wide){padding-bottom:0!important}
+.auth-panel-wide{margin-top:0!important;margin-bottom:0!important;padding-bottom:12px!important}
+.auth-panel-wide .field:has(#identifier){margin-top:6px!important;margin-bottom:0!important}
+.auth-panel-wide .auth-legal{margin-bottom:0!important;padding-bottom:0!important}
+@media(max-width:420px){
+ .auth-panel-wide{padding:14px 13px 9px!important}
+ .auth-panel-wide .field:has(#identifier){margin-top:4px!important}
+}
+
+/* Restore the moving legal notice on the welcome screen. */
+.welcome-legal-ticker{height:32px;margin:0 0 8px;border-radius:10px}
+.welcome-legal-ticker .promo-track{animation:promo-marquee 24s linear infinite}
+.welcome-legal-ticker .promo-track span{font-size:10px;font-weight:700;padding-block:4px}
+@media(max-width:390px){.welcome-legal-ticker{height:30px}.welcome-legal-ticker .promo-track span{font-size:9px}}
