@@ -115,3 +115,36 @@ html,body{overflow-x:hidden!important}
 #chatConnectionTools .chat-subtabs [data-tab="talk"]{display:block!important}
 #chatConnectionTools .chat-subtabs button{font-size:11px!important;padding:10px 5px!important}
 body:has(#chatConnectionTools) .main{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+
+
+/* Final navigation and precise-acquaintance flow corrections */
+#nav.bottom-nav:not(.hidden){
+  position:fixed!important;
+  top:auto!important;
+  bottom:0!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  width:min(820px,100vw)!important;
+  margin:0!important;
+  z-index:100000!important;
+  padding:8px 5px calc(9px + env(safe-area-inset-bottom))!important;
+}
+#nav.bottom-nav button{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important}
+.discover-precision{display:flex;flex-direction:column;gap:14px}
+.discover-precision-heading{padding:22px 19px;border-radius:24px;background:linear-gradient(125deg,#f8e2eb,#eee9fb 55%,#e1f4ef);border:1px solid #fff;box-shadow:0 12px 30px rgba(66,48,82,.07)}
+.discover-precision-heading h2{margin:8px 0;font-size:23px}
+.discover-precision-heading p{margin:0;line-height:1.9}
+#precisionPreferences .match-preferences{margin:0}
+.discover-stage-back{display:flex;justify-content:flex-start;margin:0 0 12px}
+.precision-return-button{font-family:Tahoma,Arial,sans-serif!important;font-size:12px!important;font-weight:700!important;white-space:nowrap!important;line-height:1.7!important}
+.filters-reset{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:max-content!important;white-space:nowrap!important;word-break:keep-all!important;
+  overflow-wrap:normal!important;letter-spacing:0!important;font-family:Tahoma,Arial,sans-serif!important;
+  direction:rtl!important;unicode-bidi:plaintext!important;
+}
+#searchSettings .filters-head-actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}
