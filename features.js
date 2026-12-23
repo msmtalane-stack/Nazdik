@@ -294,7 +294,7 @@ function currentNeedleRotation(){
 function throwNeedle(){
  if(needleBusy||needleGameOver)return;needleBusy=true;
  const angle=(180-currentNeedleRotation()+360)%360;
- const tolerance=Math.min(34,18+needleLevel*.55);
+ const tolerance=Math.max(5.5,18-(needleLevel-1)*0.35);
  const hit=needlePins.some(a=>{let d=Math.abs(a-angle);d=Math.min(d,360-d);return d<tolerance});
  const launch=document.getElementById('needleLaunch');if(launch){launch.classList.remove('needle-fire');void launch.offsetWidth;launch.classList.add('needle-fire')}
  setTimeout(()=>{
