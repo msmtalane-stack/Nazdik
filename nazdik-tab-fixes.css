@@ -79,3 +79,21 @@ html,body{overflow-x:hidden!important}
 .search-return-button{font-size:12px!important;white-space:nowrap}
 #searchSettings{scroll-margin-top:82px}
 .nearby-results-head{scroll-margin-top:82px}
+
+
+/* Remove the redundant top-level Talk tab; keep its default panel visible. */
+.chat-subtabs [data-tab="talk"]{
+  display:none!important;
+}
+
+/* MSM decorative English lettering */
+.topbar-msm{
+  font-family:"Ballet","Great Vibes",cursive!important;
+  font-size:43px!important;
+  font-weight:400!important;
+  letter-spacing:1.8px!important;
+  transform:skewX(-13deg) rotate(-5deg) scaleX(1.08)!important;
+  -webkit-text-stroke:.18px currentColor!important;
+  opacity:.88;
+}
+@media(max-width:380px){.topbar-msm{font-size:38px!important}}
