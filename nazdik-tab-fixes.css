@@ -238,3 +238,14 @@ body:has(#chatConnectionTools) .main{padding-bottom:calc(132px + env(safe-area-i
 .chat-compose-area .composer textarea{order:2!important}
 .chat-compose-area .composer .composer-attach{order:1!important}
 .chat-compose-area .composer .send-button{order:4!important}
+
+/* Telegram-style press-and-hold voice recording with live waveform */
+.voice-hold-indicator{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:8;min-height:54px;padding:8px 12px;border:1px solid #ead6e0;border-radius:16px;background:rgba(255,250,252,.98);box-shadow:0 5px 22px rgba(80,50,70,.12);display:flex;align-items:center;gap:10px;color:#8e4169}
+.voice-hold-indicator.hidden{display:none!important}
+.voice-hold-label{font-size:12px;flex:1;line-height:1.5}
+.voice-hold-time{font-size:12px;font-variant-numeric:tabular-nums;direction:ltr}
+.voice-live-wave{height:32px;display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.voice-live-wave i{display:block;width:2px;height:5px;border-radius:3px;background:#c35b8b;transition:height .07s linear}
+.composer-voice{touch-action:none;user-select:none;-webkit-user-select:none}
+.composer-voice.recording{background:#c94e7f!important;color:#fff!important;transform:scale(1.06)}
+.chat-compose-area .composer{position:relative}
