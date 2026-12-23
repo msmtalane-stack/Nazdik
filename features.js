@@ -239,7 +239,7 @@ function initDinoCanvas(){
 function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawDinoScene(){
  if(!gameCtx||!gameCanvas)return;
- const ctx=gameCtx,w=gameCanvas.width,h=gameCanvas.height,ground=246;
+ const ctx=gameCtx,w=gameCanvas.width,h=gameCanvas.height,ground=330;
  ctx.clearRect(0,0,w,h);
  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#a9ddfa');sky.addColorStop(.38,'#d7efff');sky.addColorStop(.72,'#ffe5d7');sky.addColorStop(1,'#fff0d9');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
  const glow=ctx.createRadialGradient(555,82,5,555,82,190);glow.addColorStop(0,'rgba(255,235,174,.95)');glow.addColorStop(.38,'rgba(255,190,166,.25)');glow.addColorStop(1,'rgba(255,190,170,0)');ctx.fillStyle=glow;ctx.fillRect(330,0,390,250);
