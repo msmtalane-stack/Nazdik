@@ -655,10 +655,10 @@ async function route(request, env, url) {
     if(meta.severity!=='low'){
       const count=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND severity<>'low' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
       reportCount=Number(count?.n||0);
-      if(reportCount<=10){
-        const warningText='اخطار '+reportCount+' از ۱۰: درباره حساب تو گزارش مستقل ثبت شده است. اگر تخلف ادامه پیدا کند، در گزارش بیستم حساب تا بررسی پشتیبانی مسدود می‌شود.';
-        await env.DB.prepare("UPDATE users SET moderation_warning_count=?,moderation_notice=? WHERE id=?").bind(reportCount,warningText,target).run();
-        action='warning';message='گزارش ثبت شد؛ اخطار '+reportCount+' از ۱۰ برای حساب موردنظر ثبت شد.';
+      if(reportCount===10){
+        const warningText='هشدار نهایی: ۱۰ گزارش مستقل درباره حساب تو ثبت شده است. اگر تعداد گزارش‌ها به ۲۰ برسد، حساب مسدود می‌شود و برای رفع مسدودی باید موضوع را با پشتیبانی پیگیری کنی.';
+        await env.DB.prepare("UPDATE users SET moderation_warning_count=10,moderation_notice=? WHERE id=?").bind(warningText,target).run();
+        action='threshold_warning';message='۱۰ گزارش مستقل ثبت شد؛ هشدار نهایی برای حساب ارسال شد.';
       }
       if(reportCount>=20){
         await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='حساب به دلیل ۲۰ گزارش مستقل تا بررسی پشتیبانی مسدود شده است.',updated_at=? WHERE id=?").bind(stamp,target).run();
