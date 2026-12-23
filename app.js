@@ -211,6 +211,7 @@ function render() {
       <div class="settings-group"><h3>حساب کاربری</h3><button class="settings-item" data-action="profile"><span class="settings-icon">◉</span><span class="grow"><b>اطلاعات شخصی</b><small>نام، سن، شهر و عکس پروفایل</small></span><span>‹</span></button></div>
       <div class="settings-group"><h3>حریم خصوصی و اعلان‌ها</h3><div class="settings-item"><label for="presenceMode"><b>وضعیت حضور</b><small>در حالت آفلاین نشان آنلاین برای دیگران نمایش داده نمی‌شود.</small></label><select id="presenceMode"><option value="online" ${S.presenceMode==='online'?'selected':''}>آنلاین</option><option value="offline" ${S.presenceMode==='offline'?'selected':''}>آفلاین</option></select></div><div class="settings-toggle"><span><b>اعلان‌های برنامه</b><small>ترجیحات اعلان روی همین دستگاه</small></span><input id="notifSetting" type="checkbox" ${localStorage.getItem('nazdik-notifications')!=='off'?'checked':''}></div><div class="settings-toggle"><span><b>پیش‌نمایش پیام‌ها</b><small>نمایش متن پیام در اعلان‌ها (تنظیم محلی)</small></span><input id="previewSetting" type="checkbox" ${localStorage.getItem('nazdik-message-preview')!=='off'?'checked':''}></div><div class="settings-item static"><span class="settings-icon">⛨</span><span class="grow"><b>ایمنی و حریم خصوصی</b><small>هر زمان می‌توانی کاربران را مسدود یا گزارش کنی.</small></span></div></div>
       <div class="settings-group"><h3>پشتیبانی و درباره</h3><div class="settings-item static"><span class="settings-icon">؟</span><span class="grow"><b>راهنمای نزدیک</b><small>برای افراد بالای ۱۸ سال؛ احترام و رضایت متقابل الزامی است.</small></span></div><div class="settings-item static"><span class="settings-icon">✦</span><span class="grow"><b>نسخه برنامه</b><small>NAZDIK · نسخه آزمایشی در حال توسعه</small></span></div></div>
+      <div class="settings-group feedback-panel"><h3>پیشنهادات و نظرات</h3><p class="tiny muted">ایده‌ها، مشکلات و پیشنهادهایت را برای بهترشدن نزدیک بفرست.</p><div class="field"><label for="feedbackTopic">موضوع پیام</label><select id="feedbackTopic"><option value="پیشنهاد جدید">پیشنهاد جدید</option><option value="گزارش مشکل">گزارش مشکل</option><option value="نظر درباره برنامه">نظر درباره برنامه</option><option value="امنیت و حریم خصوصی">امنیت و حریم خصوصی</option></select></div><div class="field"><label for="feedbackMessage">متن پیشنهاد یا نظر</label><textarea id="feedbackMessage" maxlength="1800" rows="4" placeholder="نظرت را اینجا بنویس..."></textarea></div><button type="button" data-action="sendFeedback">ارسال به پشتیبانی</button><small class="tiny muted">برنامه ایمیل گوشی را برای ارسال پیام باز می‌کند.</small></div>
       ${isOwner?`<div class="settings-group owner-settings"><h3>ابزارهای مالک</h3><button class="settings-item" data-action="admin"><span class="settings-icon">⚙</span><span class="grow"><b>پنل مدیریت نزدیک</b><small>آمار کاربران، پرداخت‌ها و کنترل‌های مدیریتی</small></span><span>‹</span></button></div>`:''}
       <div class="settings-group danger-zone"><button class="settings-item" data-action="deleteAccount"><span class="settings-icon">⌫</span><span class="grow"><b>حذف کامل حساب و اطلاعات</b><small>حذف دائمی حساب؛ این کار قابل بازگشت نیست.</small></span><span>‹</span></button></div>
       <div class="settings-group"><button class="settings-item logout-item" data-action="logout"><span class="settings-icon">⇥</span><span class="grow"><b>خروج از حساب</b><small>خروج امن از این دستگاه</small></span><span>‹</span></button></div>`;
@@ -227,7 +228,7 @@ function render() {
         <div class="actions">${btn('ذخیره تنظیمات اشتراک','saveAdminSettings')}</div>
       </section>
       <h3 class="section-title">درخواست‌های تأیید حساب</h3>${S.adminVerifications.length?S.adminVerifications.map(v=>`<div class="card stack"><b>${esc(v.display_name||"کاربر")} · ${esc(v.identifier||"")}</b><p class="tiny">وضعیت: ${esc(v.status)} · ${esc(v.created_at||"")} ${v.reference_note? " · "+esc(v.reference_note):""}</p>${v.status==="pending"?`<div class="actions"><button data-action="reviewVerification" data-id="${esc(v.id)}" data-status="verified">تأیید حساب</button><button class="danger" data-action="reviewVerification" data-id="${esc(v.id)}" data-status="rejected">رد درخواست</button></div>`:""}</div>`).join(""):'<div class="empty">درخواست تأییدی ثبت نشده است.</div>'}
-      <h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button>${r.target_status==='suspended'?'<button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="restore" class="secondary">رفع تعلیق</button>':'<button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="suspend" class="danger">تعلیق حساب</button>'}</div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}
+      <h3 class="section-title">گزارش‌ها و ربات مدیریت تخلف</h3><p class="tiny muted">۱۰ گزارش مستقل در ۳۰ روز: اخطار؛ ۲۰ گزارش مستقل: مسدودی تا بررسی مالک. موارد زیر ۱۸ سال فوراً به بررسی فوری می‌روند. گزینه‌های عدم علاقه فقط محدودیت کوتاه‌مدت دارند.</p>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack moderation-report-card"><b>${esc(r.target_name||'کاربر')} · ${Number(r.report_count||0).toLocaleString('fa-IR')} گزارش مستقل</b><p class="tiny">از طرف: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · دسته: ${esc(r.category||'other')} · سطح: ${esc(r.severity||'normal')}</p><p class="tiny">اقدام خودکار: ${esc(r.automation_action||'در صف بررسی')} · وضعیت: ${esc(r.status)} · حساب: ${esc(r.target_status||'—')}</p>${r.details?'<p class="tiny">توضیح: '+esc(r.details)+'</p>':''}<div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button>${r.target_status==='suspended'?'<button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="restore" class="secondary">رفع تعلیق</button>':'<button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="suspend" class="danger">تعلیق حساب</button>'}</div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}
       <div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
     const p = S.profile || {};
@@ -241,9 +242,17 @@ function render() {
   }
 }
 function armViewOnceImages(){document.querySelectorAll('.viewonce-wrap[data-expires]').forEach(w=>{if(w.dataset.armed==='1')return;w.dataset.armed='1';const expiry=Date.parse(w.dataset.expires||'');const ms=Number.isFinite(expiry)?Math.max(0,expiry-Date.now()):10000;setTimeout(()=>{const img=w.querySelector('img');if(img){img.removeAttribute('src');img.replaceWith(document.createTextNode('عکس زمان‌دار منقضی شد'));}w.removeAttribute('data-expires');},ms);});}
+function sendFeedback(){
+ const topic=$('#feedbackTopic')?.value||'نظر درباره برنامه';
+ const message=($('#feedbackMessage')?.value||'').trim();
+ if(!message){notify('متن پیشنهاد یا نظر را بنویس.');return;}
+ const subject=encodeURIComponent('NAZDIK · '+topic);
+ const body=encodeURIComponent(message+'\n\nنسخه برنامه: NAZDIK');
+ window.location.href='mailto:Msmtalane@gmail.com?subject='+subject+'&body='+body;
+}
 async function savePresence(mode){try{if(!['online','offline'].includes(mode))return;const d=await api('/api/presence',{mode},'PUT');S.presenceMode=d.presence_mode;notify(mode==='offline'?'وضعیت آفلاین ذخیره شد.':'وضعیت آنلاین ذخیره شد.');}catch(e){notify(e.message);}}
 async function loadMe() {
-  const d = await api('/api/me'); S.user = d.user; S.profile = d.profile || null; S.freeChats = d.freeChats || null; S.subscription = d.subscription || null; persist();
+  const d = await api('/api/me'); S.user = d.user; S.profile = d.profile || null; S.freeChats = d.freeChats || null; S.subscription = d.subscription || null; persist(); if(d.user?.moderation_notice) notify(d.user.moderation_notice);
 }
 let pendingPhoneOtp = { phone:'', purpose:'' };
 function normalizeIranPhone(value) {
@@ -574,7 +583,25 @@ async function openDuoRoom(){
  }catch(e){notify(e.message);}
 }
 
-async function report(userId) {if(S.demo){notify('گزارش در نسخه آزمایشی به سرور ارسال نمی‌شود.');return;}const reason=window.prompt('دلیل گزارش را بنویس:'); if(!reason)return; try { await api('/api/reports',{userId,reason}); notify('گزارش ثبت شد.'); } catch(e) { notify(e.message); } }
+async function report(userId) {
+ if(S.demo){notify('گزارش در نسخه آزمایشی به سرور ارسال نمی‌شود.');return;}
+ const options=[
+  ['sexual_content','ارسال محتوای جنسی یا پورنوگرافی'],
+  ['impersonation','جعل هویت یا جا زدن خود به‌جای شخص دیگر'],
+  ['underage','احتمال زیر ۱۸ سال بودن'],
+  ['harassment','مزاحمت، تهدید یا آزار'],
+  ['abuse','توهین و فحاشی'],
+  ['inappropriate','محتوای نامناسب دیگر'],
+  ['dislike','خوشم نیامد'],
+  ['no_interest','علاقه‌ای نداشتم']
+ ];
+ const menu='دلیل گزارش را انتخاب کن:\n'+options.map((x,i)=>(i+1)+'. '+x[1]).join('\n')+'\n\nشماره گزینه را وارد کن:';
+ const choice=Number(window.prompt(menu)||0),selected=options[choice-1];
+ if(!selected)return;
+ const details=window.prompt('توضیح تکمیلی (اختیاری):')||'';
+ try{const d=await api('/api/reports',{userId,category:selected[0],details});notify(d.message||'گزارش ثبت شد.');}
+ catch(e){notify(e.message);}
+}
 async function blockUser() {
   if(!S.selectedOtherId) { notify('شناسه طرف گفت‌وگو پیدا نشد.'); return; }
   if(!window.confirm('این کاربر مسدود شود؟')) return;
@@ -689,6 +716,7 @@ app.addEventListener('click', async event => {
   if(action==='pay') return pay(target.dataset.plan);
   if(action==='favorite') return favorite(target.dataset.id);
   if(action==='report') return report(target.dataset.id);
+  if(action==='sendFeedback') return sendFeedback();
   if(action==='proposeSafeDate') return proposeSafeDate();
   if(action==='openDuoRoom') return openDuoRoom();
   if(action==='requestProfileVerification') return requestProfileVerification();
