@@ -39,6 +39,7 @@ const btn = (label, action, cls='') => `<button type="button" class="${cls}" dat
 const field = (label, id, placeholder='', type='text', value='') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}" ${type==='number'?'min="0"':''}></div>`;
 const select = (label, id, values, value='') => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
 function notify(message) { if (typeof window.showToast === 'function') window.showToast(message); else window.alert(message); }
+if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',event=>{const d=event.data||{};if(d.type==='OPEN_NAZDIK_CHAT'&&d.chatId)openChat(d.chatId,d.otherId,d.name);});}
 let notificationBaselineReady=false, notificationPollBusy=false;
 const knownLatestMessages=new Map();
 function notificationsSupported(){return 'Notification' in window && window.isSecureContext;}
@@ -56,10 +57,10 @@ function sendMessageNotification(chat){
   if(S.page==='chat'&&String(S.selected)===String(chat.id)&&document.visibilityState==='visible')return;
   const title='پیام جدید از '+(chat.name||'کاربر نزدیک');
   const body=String(chat.last_message||'یک پیام جدید دریافت کردی').slice(0,120);
-  try{
-    const n=new Notification(title,{body,tag:'nazdik-message-'+chat.id,renotify:true});
-    n.onclick=()=>{window.focus();openChat(chat.id,chat.other_id,chat.name);n.close();};
-  }catch(_){}
+  const options={body,tag:'nazdik-message-'+chat.id,renotify:true,data:{chatId:String(chat.id),otherId:String(chat.other_id||''),name:String(chat.name||'گفت‌وگو')}};
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>{try{new Notification(title,options);}catch(_){}});
+  }else{try{new Notification(title,options);}catch(_){}}
 }
 async function pollIncomingMessages(forceBaseline=false){
   if(notificationPollBusy||!S.token||S.demo||!navigator.onLine)return;
@@ -77,11 +78,7 @@ async function pollIncomingMessages(forceBaseline=false){
         knownLatestMessages.set(id,latest);
       }
     }
-    if(S.page==='chats'){
-      S.chats=chats;S.freeChats=d.freeChats||S.freeChats;
-      const current=app?.querySelector('.chat-row');
-      if(current)render();
-    }
+    if(S.page==='chats'){S.chats=chats;S.freeChats=d.freeChats||S.freeChats;render();}
   }catch(_){}
   finally{notificationPollBusy=false;}
 }
