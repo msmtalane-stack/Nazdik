@@ -234,9 +234,9 @@ body:has(#chatConnectionTools) .main{padding-bottom:calc(132px + env(safe-area-i
 #chatConnectionTools .connection-tools-head{display:none!important}
 .chat-preview-tools{display:none!important}
 .chat-compose-area .composer{display:flex!important;align-items:flex-end!important;gap:6px!important}
-.chat-compose-area .composer .composer-voice{order:3!important}
-.chat-compose-area .composer textarea{order:2!important}
-.chat-compose-area .composer .composer-attach{order:1!important}
+.chat-compose-area .composer .composer-voice{order:1!important}
+.chat-compose-area .composer textarea{order:3!important}
+.chat-compose-area .composer .composer-attach{order:2!important}
 .chat-compose-area .composer .send-button{order:4!important}
 
 /* Telegram-style press-and-hold voice recording with live waveform */
@@ -253,3 +253,40 @@ body:has(#chatConnectionTools) .main{padding-bottom:calc(132px + env(safe-area-i
 .voice-hold-indicator.voice-cancel-mode{background:#fff0f1!important;border-color:#e7a1aa!important;color:#bd354d!important}
 .voice-hold-indicator.voice-cancel-mode .voice-live-wave i{background:#d34b5d!important}
 .composer-voice.voice-cancel-mode{background:#c83e55!important;color:#fff!important}
+
+
+/* Voice control on the right in RTL composer + live glowing audio halo. */
+.chat-compose-area .composer{direction:rtl!important}
+.chat-compose-area .composer .composer-voice{order:1!important;position:relative!important;isolation:isolate!important}
+.chat-compose-area .composer .composer-attach{order:2!important}
+.chat-compose-area .composer textarea{order:3!important}
+.chat-compose-area .composer .send-button{order:4!important}
+.composer-voice.recording{
+ background:radial-gradient(circle at 50% 45%,#f18ab0 0%,#c83e78 62%,#a92d68 100%)!important;
+ box-shadow:0 0 0 5px rgba(207,67,126,.14),0 0 18px 5px rgba(207,67,126,.42)!important;
+ animation:voice-button-glow 1.15s ease-in-out infinite!important;
+}
+.composer-voice.recording:before,.composer-voice.recording:after{
+ content:"";position:absolute;inset:-6px;border:1px solid rgba(204,67,126,.45);
+ border-radius:50%;z-index:-1;animation:voice-halo 1.35s ease-out infinite;
+}
+.composer-voice.recording:after{animation-delay:.65s}
+.voice-hold-indicator:not(.hidden){
+ background:linear-gradient(110deg,rgba(255,247,251,.99),rgba(247,240,255,.99))!important;
+ border-color:#e7b4ce!important;
+ box-shadow:0 0 0 2px rgba(211,103,157,.08),0 8px 26px rgba(170,76,127,.18),0 0 22px rgba(211,103,157,.16)!important;
+}
+.voice-live-wave i{
+ min-height:4px;box-shadow:0 0 7px rgba(195,91,139,.42);
+ transition:height .055s linear,background .12s ease,box-shadow .12s ease!important;
+}
+.voice-hold-indicator:not(.hidden) .voice-live-wave i{
+ background:linear-gradient(180deg,#e58ab2,#b94e88)!important;
+ box-shadow:0 0 8px rgba(196,76,137,.58),0 0 14px rgba(196,76,137,.2)!important;
+}
+.voice-hold-indicator.voice-cancel-mode{
+ background:linear-gradient(110deg,#fff0f1,#ffe5ec)!important;
+ box-shadow:0 0 0 2px rgba(211,75,93,.1),0 8px 26px rgba(190,53,77,.18)!important;
+}
+@keyframes voice-button-glow{50%{box-shadow:0 0 0 8px rgba(207,67,126,.1),0 0 24px 8px rgba(207,67,126,.55)}}
+@keyframes voice-halo{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.55);opacity:0}}
