@@ -9,3 +9,45 @@
 #app{scroll-margin-top:0}
 .main{scroll-margin-top:0}
 @media(max-width:380px){.topbar-msm{font-size:34px}.connection-state{left:8px!important;padding:6px 8px;font-size:9px}.topbar{padding-inline:10px}.brand{max-width:38%}}
+
+/* Consistent page origin and bottom-tab placement on every screen, including chat */
+html,body{overflow-x:hidden!important}
+.shell{overflow:visible!important}
+.main{overflow:visible!important}
+#app{overflow:visible!important;min-height:0!important}
+.main:has(.chat-screen){
+  display:block!important;
+  overflow:visible!important;
+  min-height:0!important;
+  padding:16px 12px calc(118px + env(safe-area-inset-bottom))!important;
+}
+.chat-screen{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:10px!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:visible!important;
+  margin:0!important;
+}
+.chat-topbar{
+  position:relative!important;
+  top:auto!important;
+  inset:auto!important;
+  margin:0 0 2px!important;
+  width:100%!important;
+}
+#nav.bottom-nav{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:0!important;
+  top:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(820px,100%)!important;
+  margin:0!important;
+  z-index:99999!important;
+}
+@media(max-width:520px){
+ .main:has(.chat-screen){padding:16px 12px calc(118px + env(safe-area-inset-bottom))!important}
+}
