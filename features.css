@@ -236,3 +236,6 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 
 #memoryTimer{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 #memoryTimer.memory-time-low{color:#d34c4c}
+
+.needle-count-bottom{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 10px;padding:8px 18px;border:1px solid #dcd3ee;border-radius:999px;background:linear-gradient(135deg,#fff,#f1ecfa);color:#554775;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(65,48,105,.08)}
+.needle-count-bottom b{font-size:19px;color:#8a65b7;font-variant-numeric:tabular-nums}
