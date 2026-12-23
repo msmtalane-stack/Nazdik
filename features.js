@@ -201,7 +201,7 @@ function startMemoryGame(level=memoryLevel){
  const status=document.getElementById('memoryStatus');if(status)status.textContent='۶۰ ثانیه فرصت داری؛ سریع جفت‌ها را پیدا کن.';
  renderMemoryGame();updateMemoryTimer();memoryTimerInterval=setInterval(()=>{if(memoryComplete)return;memoryTimeLeft--;updateMemoryTimer();if(memoryTimeLeft<=0){clearInterval(memoryTimerInterval);memoryTimerInterval=null;memoryLock=true;memoryOpen=[];renderMemoryGame();const st=document.getElementById('memoryStatus');if(st)st.textContent='زمان تمام شد! برای تلاش دوباره، شروع مجدد را بزن.'}},1000);
 }
-function updateMemoryTimer(){const el=document.getElementById('memoryTimer');if(el)el.textContent='۰:'+String(Math.max(0,memoryTimeLeft)).padStart(2,'0').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);}
+function updateMemoryTimer(){const el=document.getElementById('memoryTimer');if(el){el.textContent='۰:'+String(Math.max(0,memoryTimeLeft)).padStart(2,'0').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);el.classList.toggle('memory-time-low',memoryTimeLeft<=10)}}
 function renderMemoryGame(){
  const grid=document.getElementById('memoryGrid');if(!grid)return;
  const moves=document.getElementById('memoryMoves');if(moves)moves.textContent=memoryMoves.toLocaleString('fa-IR');
