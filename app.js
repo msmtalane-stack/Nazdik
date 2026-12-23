@@ -43,11 +43,11 @@ function setStatus(message) { if (status) status.textContent = message; }
 function updateConnectionState(state) {
   const el=document.getElementById('connectionState');
   if(!el)return;
-  const labels={online:'آنلاین',connecting:'در حال اتصال',offline:'آفلاین'};
+  const labels={online:'آنلاین',connecting:'در حال اتصال',reconnecting:'قطع اتصال · تلاش مجدد…',offline:'قطع اینترنت · در انتظار اتصال'};
   el.textContent=labels[state]||labels.connecting;
   el.dataset.state=state;
   el.setAttribute('aria-label','وضعیت اتصال: '+el.textContent);
-  el.title=state==='offline'?'اتصال اینترنت قطع است':state==='connecting'?'در حال بررسی اتصال اینترنت':'اتصال اینترنت برقرار است';
+  el.title=state==='offline'?'اینترنت قطع است؛ از حساب خارج نمی‌شوی.':state==='reconnecting'?'سرور در دسترس نیست؛ برنامه خودکار دوباره تلاش می‌کند.':state==='connecting'?'در حال بررسی اتصال به سرور':'اتصال به سرور برقرار است';
 }
 
 function persist() { try { localStorage.setItem(STORE, JSON.stringify({token:S.token,user:S.user,demo:S.demo===true})); } catch (_) {} }
@@ -60,7 +60,8 @@ async function api(path, body, method, extraHeaders = {}) {
   Object.assign(headers, extraHeaders || {});
   let response;
   try { response = await fetch(API + path, { method:verb, headers, body:body === undefined ? undefined : JSON.stringify(body) }); }
-  catch (_) { throw new Error('ارتباط با سرور برقرار نشد. اتصال اینترنت و آدرس API را بررسی کن.'); }
+  catch (_) { updateConnectionState(navigator.onLine?'reconnecting':'offline'); throw new Error('اتصال به سرور قطع است؛ برنامه باز می‌ماند و دوباره تلاش می‌کند.'); }
+  updateConnectionState(response.status>=500?'reconnecting':'online');
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.ok === false) {
     const error = new Error(data.error || `درخواست ناموفق بود (${response.status})`);
@@ -729,9 +730,24 @@ async function pollCall(){
 setInterval(()=>{if(document.visibilityState==='visible')pollCall();},6000);
 setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages(true);const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html){box.innerHTML=html;armViewOnceImages();}box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
 
-window.addEventListener('online',()=>updateConnectionState('online'));
+let connectionProbeRunning=false;
+async function probeServerConnection(){
+  if(connectionProbeRunning||!S.token||S.demo||!navigator.onLine)return;
+  connectionProbeRunning=true;
+  updateConnectionState('connecting');
+  try{
+    await api('/api/me');
+    updateConnectionState('online');
+    if(status && /اتصال|همگام‌سازی/.test(status.textContent||''))setStatus('اتصال برقرار است');
+  }catch(e){
+    if(e.status===401){updateConnectionState('online');setStatus('نشست منقضی شده؛ برای ادامه دوباره وارد شو.');}
+    else updateConnectionState(navigator.onLine?'reconnecting':'offline');
+  }finally{connectionProbeRunning=false;}
+}
+window.addEventListener('online',()=>{updateConnectionState('connecting');probeServerConnection();});
 window.addEventListener('offline',()=>updateConnectionState('offline'));
-updateConnectionState(navigator.onLine?'online':'offline');
+updateConnectionState(navigator.onLine?'connecting':'offline');
+setInterval(()=>{if(document.visibilityState==='visible')probeServerConnection();},15000);
 
 (async function boot() {
   try { if ('scrollRestoration' in history) history.scrollRestoration='manual'; } catch (_) {}
