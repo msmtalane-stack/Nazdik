@@ -98,7 +98,8 @@ document.addEventListener('click',async e=>{
  if(action==='chooseRunner'){selectArcadeGame('runner');return}
  if(action==='chooseMemory'){selectArcadeGame('memory');return}
  if(action==='memoryPick'){pickMemoryCard(Number(t.dataset.index));return}
- if(action==='memoryRestart'){startMemoryGame();return}
+ if(action==='memoryRestart'){startMemoryGame(memoryLevel);return}
+ if(action==='memoryNext'){nextMemoryLevel();return}
  if(action==='toggleDaily'){showAllDaily=!showAllDaily;dailyPicks();return}
  if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
  if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=nextContextPrompt();input.focus()}return}
@@ -167,43 +168,65 @@ let currentTarot=null,gameFrame=0,gameRunning=false,gameScore=0,gameBest=Number(
 function entertainmentPage(){
  app.innerHTML='<section class="guide-hero entertainment-hero"><span class="eyebrow">NAZDIK · PLAY & DISCOVER</span><h2>باشگاه نزدیک</h2><p>برای لحظه‌های سرگرم‌کننده بین آشنایی‌ها؛ بازی، فال نمادین و تجربه‌های کوچک.</p></section>'+
  '<section class="guide-section tarot-card"><div class="fun-head"><span>✧</span><div><h3>فال تاروت سرگرمی</h3><small>یک برداشت نمادین برای فکرکردن و گفت‌وگو؛ نه پیش‌بینی آینده.</small></div></div><div class="tarot-stage" id="tarotStage"><div class="tarot-back">✦<small>NAZDIK</small></div><div class="tarot-back">☾<small>NAZDIK</small></div><div class="tarot-back">♡<small>NAZDIK</small></div></div><div class="actions"><button type="button" data-feature="tarotDraw">گرفتن فال سه‌کارتی</button><button type="button" class="secondary" data-feature="tarotDownload" id="tarotDownload" disabled>گزارش و چاپ PDF</button></div><p class="tiny" id="tarotDisclaimer">فال صرفاً محتوای سرگرمی است و مبنای تصمیم عاطفی، مالی یا پزشکی نیست.</p></section>'+
- '<section class="guide-section game-card"><div class="fun-head"><span>🏃</span><div><h3 id="activeGameTitle">فرار نزدیک · نسخه آرکید</h3><small id="activeGameHint">از موانع عبور کن، ستاره جمع کن، سپر بگیر و رکورد بساز.</small></div></div><button type="button" class="game-picker-trigger" data-feature="openGamePicker">◈ انتخاب بازی</button><div id="runnerGamePanel"><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>✦ ستاره <b id="dinoCoins">۰</b></span><span>رکورد <b id="dinoBest">'+gameBest.toLocaleString("fa-IR")+'</b></span></div><div class="game-level-row"><span id="dinoLevel">مرحله ۱</span><span id="dinoShield">سپر: خاموش</span><span id="dinoSpeed">سرعت: عادی</span></div><canvas id="dinoCanvas" width="720" height="390" aria-label="بازی آرکید فرار نزدیک؛ پرش و جمع‌آوری ستاره"></canvas><div class="game-controls"><button type="button" data-feature="gameStart" id="dinoStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameJump">پرش</button></div><div class="game-help"><span>● لمس صفحه یا دکمه پرش</span><span>✦ ستاره = امتیاز اضافه</span><span>◇ سپر = یک برخورد امن</span></div><p class="game-message" id="dinoMessage">برای شروع آماده‌ای؟ ستاره‌ها را جمع کن و از موانع دوری کن.</p></div><div id="memoryGamePanel" class="memory-game-panel hidden"><div class="memory-top"><span>جفت‌های یکسان را پیدا کن</span><b id="memoryMoves">حرکت‌ها: ۰</b></div><div id="memoryGrid" class="memory-grid"></div><p id="memoryStatus" class="game-message">برای شروع، کارت‌ها را انتخاب کن.</p><button type="button" class="secondary" data-feature="memoryRestart">شروع دوباره</button></div><div class="game-picker-overlay hidden" id="gamePicker"><div class="game-picker-glass"><button type="button" class="game-picker-close" data-feature="closeGamePicker">×</button><span class="eyebrow">NAZDIK ARCADE</span><h3>یک بازی انتخاب کن</h3><button type="button" class="game-choice" data-feature="chooseRunner"><span class="game-choice-icon">🏃</span><span><b>فرار نزدیک</b><small>پرش از موانع و جمع‌آوری ستاره</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseMemory"><span class="game-choice-icon">🧩</span><span><b>جفت‌یابی حافظه</b><small>کارت‌های یکسان را پیدا کن</small></span><span>‹</span></button></div></div></section>'+
+ '<section class="guide-section game-card"><div class="fun-head"><span>🃏</span><div><h3 id="activeGameTitle">پیدا کردن کارت</h3><small id="activeGameHint">کارت‌های هم‌شکل را پیدا کن؛ هر جفت درست ناپدید می‌شود و مرحله بعد باز می‌شود.</small></div></div><div id="runnerGamePanel" class="hidden"></div><div id="memoryGamePanel" class="memory-game-panel"><div class="game-scorebar"><span>مرحله <b id="memoryLevel">۱ / ۱۰۰۰</b></span><span>حرکت‌ها <b id="memoryMoves">۰</b></span><span>باقی‌مانده <b id="memoryRemaining">۰</b></span></div><div class="memory-top"><span id="memoryTheme">تصاویر متنوع</span><span id="memoryProgress">جفت‌ها: ۰</span></div><div id="memoryGrid" class="memory-grid"></div><p id="memoryStatus" class="game-message">برای شروع، دو کارت را انتخاب کن.</p><div class="memory-actions"><button type="button" class="secondary" data-feature="memoryRestart">شروع مجدد</button><button type="button" data-feature="memoryNext" id="memoryNext" disabled>مرحله بعد</button></div></div><div class="game-picker-overlay hidden" id="gamePicker"></div></section>'+
  '<section class="guide-section leaderboard-card"><h3>🏆 رکوردهای برتر نزدیک</h3><div id="dinoLeaderboard" class="leaderboard-list"><small>برای دیدن رتبه‌بندی، وارد حساب واقعی شو.</small></div></section>'+
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
- initDinoCanvas();loadDinoLeaderboard();
+ startMemoryGame(1);loadDinoLeaderboard();
 }
-let memoryDeck=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false;
-function selectArcadeGame(mode){
- document.getElementById('gamePicker')?.classList.add('hidden');
- const runner=document.getElementById('runnerGamePanel'),memory=document.getElementById('memoryGamePanel');
- const title=document.getElementById('activeGameTitle'),hint=document.getElementById('activeGameHint');
- if(!runner||!memory)return;
- const isMemory=mode==='memory';
- runner.classList.toggle('hidden',isMemory);memory.classList.toggle('hidden',!isMemory);
- if(title)title.textContent=isMemory?'جفت‌یابی حافظه':'فرار نزدیک · نسخه آرکید';
- if(hint)hint.textContent=isMemory?'کارت‌های هم‌شکل را با کمترین حرکت پیدا کن.':'از موانع عبور کن، ستاره جمع کن و رکورد بساز.';
- if(isMemory)startMemoryGame();else initDinoCanvas();
-}
-function startMemoryGame(){
- const icons=['🌙','⭐','🌸','🎧','🍀','💎','🦋','🎈'];
- memoryDeck=[...icons,...icons].sort(()=>Math.random()-.5);
- memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;renderMemoryGame();
+let memoryDeck=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false,memoryLevel=1,memoryComplete=false,memoryFlipTimer=null;
+const memoryThemes=[
+ {name:'آسمان و فضا',cards:['🌙','⭐','☀️','🪐','☄️','🌍','🌈','🌟','🌌','🛰️','🚀','🌠']},
+ {name:'طبیعت و گل‌ها',cards:['🌸','🌺','🌻','🌼','🌷','🍀','🌿','🌵','🌴','🍁','🍄','🌹']},
+ {name:'جانوران',cards:['🦋','🐬','🦊','🐼','🦁','🐸','🐧','🦉','🐢','🦄','🐙','🦜']},
+ {name:'خوراکی‌ها',cards:['🍓','🍉','🍒','🍍','🥝','🍋','🍇','🥑','🍑','🥥','🍊','🫐']},
+ {name:'هنر و موسیقی',cards:['🎸','🎹','🎻','🎺','🥁','🎨','🎭','🎬','🎧','🎤','🎼','🪇']},
+ {name:'سفر و شهر',cards:['🚗','🚲','🚂','✈️','🚀','⛵','🏰','🗼','🌉','🏝️','🗻','🎡']},
+ {name:'اشیای رنگی',cards:['💎','🎈','🎁','🧸','🪁','🪄','🔮','🧩','🎲','🪀','🪩','🪅']},
+ {name:'ورزش و بازی',cards:['⚽','🏀','🎾','🏐','🏓','🥇','🏆','🎯','🛹','🏄','🚴','⛸️']}
+];
+function startMemoryGame(level=memoryLevel){
+ if(memoryFlipTimer){clearTimeout(memoryFlipTimer);memoryFlipTimer=null}
+ memoryLevel=Math.max(1,Math.min(1000,Number(level)||1));
+ const theme=memoryThemes[Math.floor((memoryLevel-1)/8)%memoryThemes.length];
+ const pairs=Math.min(12,4+Math.floor((memoryLevel-1)/25));
+ const chosen=[...theme.cards].sort(()=>Math.random()-.5).slice(0,pairs);
+ memoryDeck=[...chosen,...chosen].map((v,i)=>({id:i,value:v})).sort(()=>Math.random()-.5);
+ memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;memoryComplete=false;
+ const next=document.getElementById('memoryNext');if(next)next.disabled=true;
+ const themeEl=document.getElementById('memoryTheme');if(themeEl)themeEl.textContent=theme.name;
+ const status=document.getElementById('memoryStatus');if(status)status.textContent='دو کارت را باز کن و جفت‌های مشابه را پیدا کن.';
+ renderMemoryGame();
 }
 function renderMemoryGame(){
  const grid=document.getElementById('memoryGrid');if(!grid)return;
- const moves=document.getElementById('memoryMoves');if(moves)moves.textContent='حرکت‌ها: '+memoryMoves.toLocaleString('fa-IR');
- grid.innerHTML=memoryDeck.map((v,i)=>'<button type="button" class="memory-tile '+(memoryOpen.includes(i)||memoryMatched.includes(i)?'revealed':'')+'" data-feature="memoryPick" data-index="'+i+'" '+(memoryMatched.includes(i)?'disabled':'')+'>'+(memoryOpen.includes(i)||memoryMatched.includes(i)?v:'✦')+'</button>').join('');
+ const moves=document.getElementById('memoryMoves');if(moves)moves.textContent=memoryMoves.toLocaleString('fa-IR');
+ const level=document.getElementById('memoryLevel');if(level)level.textContent=memoryLevel.toLocaleString('fa-IR')+' / ۱۰۰۰';
+ const remaining=document.getElementById('memoryRemaining');if(remaining)remaining.textContent=Math.max(0,memoryDeck.length/2-memoryMatched.length/2).toLocaleString('fa-IR');
+ const progress=document.getElementById('memoryProgress');if(progress)progress.textContent='جفت‌ها: '+(memoryMatched.length/2).toLocaleString('fa-IR')+' از '+(memoryDeck.length/2).toLocaleString('fa-IR');
+ grid.innerHTML=memoryDeck.filter(c=>!memoryMatched.includes(c.id)).map(c=>'<button type="button" class="memory-tile '+(memoryOpen.includes(c.id)?'revealed':'')+'" data-feature="memoryPick" data-index="'+c.id+'" aria-label="کارت '+(memoryOpen.includes(c.id)?c.value:'پنهان')+'">'+(memoryOpen.includes(c.id)?c.value:'✦')+'</button>').join('');
 }
 function pickMemoryCard(i){
- if(memoryLock||memoryOpen.includes(i)||memoryMatched.includes(i)||!memoryDeck[i])return;
+ if(memoryLock||memoryOpen.includes(i)||memoryMatched.includes(i)||memoryComplete)return;
+ const card=memoryDeck.find(c=>c.id===i);if(!card)return;
  memoryOpen.push(i);renderMemoryGame();
  if(memoryOpen.length===2){
   memoryMoves++;memoryLock=true;
-  if(memoryDeck[memoryOpen[0]]===memoryDeck[memoryOpen[1]]){
-   memoryMatched.push(...memoryOpen);memoryOpen=[];memoryLock=false;renderMemoryGame();
-   if(memoryMatched.length===memoryDeck.length){const s=document.getElementById('memoryStatus');if(s)s.textContent='آفرین! همه جفت‌ها را در '+memoryMoves.toLocaleString('fa-IR')+' حرکت پیدا کردی.'}
-  }else setTimeout(()=>{memoryOpen=[];memoryLock=false;renderMemoryGame()},750);
+  const [a,b]=memoryOpen.map(id=>memoryDeck.find(c=>c.id===id));
+  if(a&&b&&a.value===b.value){
+   memoryMatched.push(a.id,b.id);memoryOpen=[];memoryLock=false;renderMemoryGame();
+   if(memoryMatched.length===memoryDeck.length){
+    memoryComplete=true;
+    const status=document.getElementById('memoryStatus');if(status)status.textContent='مرحله '+memoryLevel.toLocaleString('fa-IR')+' کامل شد؛ همه کارت‌ها پیدا شدند.';
+    const next=document.getElementById('memoryNext');if(next){next.disabled=false;next.textContent=memoryLevel===1000?'پایان بازی':'مرحله بعد';}
+   }
+  }else{
+   memoryFlipTimer=setTimeout(()=>{memoryOpen=[];memoryLock=false;memoryFlipTimer=null;renderMemoryGame()},800);
+  }
  }
+}
+function nextMemoryLevel(){
+ if(!memoryComplete||memoryLevel>=1000)return;
+ startMemoryGame(memoryLevel+1);
 }
 function drawTarot(){
  const chosen=[];while(chosen.length<3){const x=tarotCards[Math.floor(Math.random()*tarotCards.length)];if(!chosen.includes(x))chosen.push(x)}
