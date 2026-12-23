@@ -410,8 +410,15 @@ async function route(request, env, url) {
       const interestFit=(precision+recall)>0?2*precision*recall/(precision+recall):0;
       let score=Math.round(interestFit*40);
       if(pairs.length) reasons.push('علایق مشترک یا نزدیک');
-      if(myPref.personality&&p.personality&&myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
-      if(myPref.chat_style&&p.chat_style&&myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
+      const personalityPairs={'آرام':['تحلیل‌گر','متعادل'],'اجتماعی':['خلاق','متعادل'],'ماجراجو':['خلاق','اجتماعی'],'خلاق':['ماجراجو','اجتماعی'],'تحلیل‌گر':['آرام','متعادل'],'متعادل':['آرام','اجتماعی','تحلیل‌گر']};
+      if(myPref.personality&&p.personality){
+        if(myPref.personality===p.personality){score+=15;reasons.push('شخصیت مشابه');}
+        else if((personalityPairs[myPref.personality]||[]).includes(p.personality)){score+=10;reasons.push('شخصیت‌های مکمل');}
+      }
+      if(myPref.chat_style&&p.chat_style){
+        if(myPref.chat_style===p.chat_style){score+=15;reasons.push('سبک گفت‌وگوی مشابه');}
+        else if((myPref.chat_style==='عمیق'&&p.chat_style==='آرام')||(myPref.chat_style==='آرام'&&p.chat_style==='عمیق')){score+=8;reasons.push('سبک گفت‌وگوی سازگار');}
+      }
       if(myPref.intent===p.seeking_intent){score+=15;reasons.push('هدف آشنایی سازگار');}
       if(user.city&&p.city&&norm(user.city)===norm(p.city)){score+=5;reasons.push('هم‌شهری');}
       if(near&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)){
@@ -623,6 +630,89 @@ async function route(request, env, url) {
     return json({ ok: true }, 200, H);
   }
 
+
+  // Private profile verification workflow. A badge is never self-awarded.
+  if (url.pathname === '/api/verification' && request.method === 'GET') {
+    const row = await env.DB.prepare("SELECT status,method,created_at,reviewed_at FROM verification_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    return json({ok:true,verification:row||{status:'unverified'}},200,H);
+  }
+  if (url.pathname === '/api/verification' && request.method === 'POST') {
+    const x=await readBody(request), note=String(x.note||'').trim().slice(0,300);
+    const pending=await env.DB.prepare("SELECT id FROM verification_requests WHERE user_id=? AND status='pending' LIMIT 1").bind(user.id).first();
+    if(pending) return json({ok:true,status:'pending',message:'درخواست قبلی در حال بررسی است.'},200,H);
+    const id=uid(),stamp=now();
+    await env.DB.prepare("INSERT INTO verification_requests(id,user_id,method,reference_note,status,created_at) VALUES(?,?,'manual',?,'pending',?)").bind(id,user.id,note,stamp).run();
+    return json({ok:true,status:'pending',message:'درخواست بررسی ثبت شد؛ نشان تأیید پس از بررسی مالک فعال می‌شود.'},201,H);
+  }
+
+  // Safe-date planning is restricted to members of the existing conversation.
+  if (url.pathname === '/api/date-plans' && request.method === 'GET') {
+    const conversationId=String(url.searchParams.get('conversationId')||'');
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const {results}=await env.DB.prepare("SELECT id,created_by,place_name,city,scheduled_at,notes,status,public_place,created_at FROM date_plans WHERE conversation_id=? ORDER BY created_at DESC LIMIT 10").bind(conversationId).all();
+    return json({ok:true,plans:results},200,H);
+  }
+  if (url.pathname === '/api/date-plans' && request.method === 'POST') {
+    const x=await readBody(request),conversationId=String(x.conversationId||''),place=String(x.place_name||'').trim().slice(0,120),city=String(x.city||'').trim().slice(0,60),scheduled=String(x.scheduled_at||''),notes=String(x.notes||'').trim().slice(0,500);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const blocked=await env.DB.prepare('SELECT 1 FROM conversation_members other JOIN blocks b ON (b.user_id=? AND b.target_user_id=other.user_id) OR (b.user_id=other.user_id AND b.target_user_id=?) WHERE other.conversation_id=? AND other.user_id<>?').bind(user.id,user.id,conversationId,user.id).first();
+    if(blocked) return json({ok:false,error:'برای این گفت‌وگو امکان برنامه‌ریزی وجود ندارد.'},403,H);
+    const time=Date.parse(scheduled);
+    if(!place||!city||x.public_place!==true||!Number.isFinite(time)||time<Date.now()+30*60*1000||time>Date.now()+90*864e5)
+      return json({ok:false,error:'مکان عمومی، شهر و زمان معتبر (۳۰ دقیقه تا ۹۰ روز آینده) الزامی است.'},400,H);
+    const id=uid(),stamp=now();
+    await env.DB.prepare("INSERT INTO date_plans(id,conversation_id,created_by,place_name,city,scheduled_at,notes,status,created_at,updated_at,public_place) VALUES(?,?,?,?,?,?,?,'proposed',?,?,1)")
+      .bind(id,conversationId,user.id,place,city,new Date(time).toISOString(),notes,stamp,stamp).run();
+    return json({ok:true,plan:{id,place_name:place,city,scheduled_at:new Date(time).toISOString(),status:'proposed',public_place:true}},201,H);
+  }
+  const dateResponse=url.pathname.match(/^\/api\/date-plans\/([^/]+)\/respond$/);
+  if(dateResponse&&request.method==='POST'){
+    const id=decodeURIComponent(dateResponse[1]),x=await readBody(request),status=String(x.status||'');
+    if(!['accepted','declined'].includes(status)) return json({ok:false,error:'پاسخ معتبر نیست.'},400,H);
+    const plan=await env.DB.prepare('SELECT conversation_id,created_by,status FROM date_plans WHERE id=?').bind(id).first();
+    if(!plan) return json({ok:false,error:'پیشنهاد قرار پیدا نشد.'},404,H);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(plan.conversation_id,user.id).first();
+    if(!member) return json({ok:false,error:'دسترسی غیرمجاز.'},403,H);
+    if(plan.created_by===user.id) return json({ok:false,error:'سازنده پیشنهاد نمی‌تواند پیشنهاد خودش را تأیید کند.'},403,H);
+    await env.DB.prepare("UPDATE date_plans SET status=?,updated_at=? WHERE id=? AND status='proposed'").bind(status,now(),id).run();
+    return json({ok:true,status},200,H);
+  }
+
+  // Persistent two-person room; one answer per participant, editable until room closes.
+  if (url.pathname === '/api/duo-rooms' && request.method === 'POST') {
+    const x=await readBody(request),conversationId=String(x.conversationId||''),questionIndex=Number(x.question_index);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    if(!Number.isInteger(questionIndex)||questionIndex<0||questionIndex>30) return json({ok:false,error:'پرسش انتخابی معتبر نیست.'},400,H);
+    let room=await env.DB.prepare("SELECT id,question_index,status,created_at FROM duo_rooms WHERE conversation_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(conversationId).first();
+    if(!room){const id=uid(),stamp=now();await env.DB.prepare("INSERT INTO duo_rooms(id,conversation_id,created_by,question_index,status,created_at,updated_at) VALUES(?,?,?,?,'active',?,?)").bind(id,conversationId,user.id,questionIndex,stamp,stamp).run();room={id,question_index:questionIndex,status:'active',created_at:stamp};}
+    const {results:answers}=await env.DB.prepare('SELECT user_id,answer,created_at FROM duo_room_answers WHERE room_id=? ORDER BY created_at').bind(room.id).all();
+    return json({ok:true,room,answers},200,H);
+  }
+  if (url.pathname === '/api/duo-rooms' && request.method === 'GET') {
+    const conversationId=String(url.searchParams.get('conversationId')||'');
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(conversationId,user.id).first();
+    if(!member) return json({ok:false,error:'گفت‌وگو پیدا نشد.'},404,H);
+    const room=await env.DB.prepare("SELECT id,question_index,status,created_at FROM duo_rooms WHERE conversation_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(conversationId).first();
+    if(!room) return json({ok:true,room:null,answers:[]},200,H);
+    const {results:answers}=await env.DB.prepare('SELECT user_id,answer,created_at FROM duo_room_answers WHERE room_id=? ORDER BY created_at').bind(room.id).all();
+    return json({ok:true,room,answers},200,H);
+  }
+  const duoAnswer=url.pathname.match(/^\/api\/duo-rooms\/([^/]+)\/answer$/);
+  if(duoAnswer&&request.method==='POST'){
+    const id=decodeURIComponent(duoAnswer[1]),x=await readBody(request),answer=String(x.answer||'').trim().slice(0,1000);
+    if(!answer) return json({ok:false,error:'پاسخ خالی است.'},400,H);
+    const room=await env.DB.prepare("SELECT conversation_id FROM duo_rooms WHERE id=? AND status='active'").bind(id).first();
+    if(!room) return json({ok:false,error:'اتاق دونفره فعال پیدا نشد.'},404,H);
+    const member=await env.DB.prepare('SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?').bind(room.conversation_id,user.id).first();
+    if(!member) return json({ok:false,error:'دسترسی غیرمجاز.'},403,H);
+    await env.DB.prepare("INSERT INTO duo_room_answers(id,room_id,user_id,answer,created_at) VALUES(?,?,?,?,?) ON CONFLICT(room_id,user_id) DO UPDATE SET answer=excluded.answer,created_at=excluded.created_at").bind(uid(),id,user.id,answer,now()).run();
+    const {results:answers}=await env.DB.prepare('SELECT user_id,answer,created_at FROM duo_room_answers WHERE room_id=? ORDER BY created_at').bind(id).all();
+    return json({ok:true,answers},200,H);
+  }
+
   if (url.pathname === '/api/plans' && request.method === 'GET') {
     const { results } = await env.DB.prepare('SELECT id,title,duration_days,price_irr FROM plans WHERE active=1 ORDER BY duration_days').all();
     return json({ ok: true, plans: results }, 200, H);
@@ -635,6 +725,19 @@ async function route(request, env, url) {
   const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
     String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
   if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
+
+  if (url.pathname === '/api/admin/verifications' && request.method === 'GET') {
+    const {results}=await env.DB.prepare("SELECT v.id,v.method,v.reference_note,v.status,v.created_at,u.display_name,u.identifier FROM verification_requests v JOIN users u ON u.id=v.user_id ORDER BY CASE v.status WHEN 'pending' THEN 0 ELSE 1 END,v.created_at DESC LIMIT 100").all();
+    return json({ok:true,requests:results},200,H);
+  }
+  if (url.pathname === '/api/admin/verifications/action' && request.method === 'POST') {
+    const x=await readBody(request),id=String(x.requestId||''),status=String(x.status||'');
+    if(!id||!['verified','rejected'].includes(status)) return json({ok:false,error:'وضعیت بررسی معتبر نیست.'},400,H);
+    const result=await env.DB.prepare("UPDATE verification_requests SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending'").bind(status,now(),user.id,id).run();
+    if(!result.meta?.changes) return json({ok:false,error:'درخواست در انتظار بررسی پیدا نشد.'},404,H);
+    return json({ok:true,status},200,H);
+  }
+
   if (url.pathname === '/api/admin/settings' && request.method === 'GET') {
     return json({ ok: true, settings: await readAppSettings(env) }, 200, H);
   }
