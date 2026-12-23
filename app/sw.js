@@ -1,4 +1,4 @@
-const CACHE='nazdik-pwa-v4';
+const CACHE='nazdik-pwa-v5';
 const SHELL=[
  './','./manifest.webmanifest','./icons/nazdik.svg',
  '../styles.css?v=20261223-20','../features.css?v=20261223-3',
