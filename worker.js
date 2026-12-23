@@ -536,13 +536,13 @@ async function route(request, env, url) {
       const mediaMime = String(x.mediaMime || '');
       const mediaName = String(x.mediaName || '').slice(0,120);
       if (kind === 'text' && (!text || text.length > 4000)) return json({ ok: false, error: 'متن پیام معتبر نیست.' }, 400, H);
-      if (kind !== 'text' && !['image','audio'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
+      if (kind !== 'text' && !['image','audio','gif'].includes(kind)) return json({ ok: false, error: 'نوع فایل پشتیبانی نمی‌شود.' }, 400, H);
       if (kind !== 'text' && (!mediaData.startsWith('data:') || mediaData.length > 520000 ||
           (kind === 'image' && !/^data:image\/(jpeg|png|webp);base64,/.test(mediaData)) ||
           (kind === 'audio' && !/^data:audio\/(webm|ogg|mp4|mpeg)(?:;codecs=opus)?;base64,/.test(mediaData)))) {
         return json({ ok: false, error: 'فایل نامعتبر یا بزرگ است؛ تصویر را تا ۴۰۰ کیلوبایت و ویس را کوتاه نگه دار.' }, 413, H);
       }
-      const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : '[پیام صوتی]');
+      const stamp = now(), id = uid(), body = kind === 'text' ? text : (kind === 'image' ? '[تصویر]' : kind === 'gif' ? '[گیف متحرک]' : '[پیام صوتی]');
       const viewOnce = kind === 'image' && x.viewOnce === true;
       const viewOnceDuration = viewOnce && [3,10,30].includes(Number(x.viewOnceDuration)) ? Number(x.viewOnceDuration) : 10;
       await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,kind,media_data,media_mime,media_name,created_at,view_once,view_once_duration) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
