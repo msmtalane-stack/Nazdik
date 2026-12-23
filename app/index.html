@@ -26,6 +26,17 @@ body{min-height:100dvh;background:linear-gradient(145deg,#fff8fb,#f2fbff 65%,#f8
 #install-app.visible{display:block}
 #install-app button{width:100%;box-shadow:0 8px 24px #ef6f9b38}
 </style>
+<style>
+/* App-only layout: remove artificial empty area below every screen. */
+html,body{height:auto!important;min-height:0!important}
+body{padding-bottom:0!important}
+.shell{height:auto!important;min-height:0!important}
+.main{flex:0 0 auto!important;padding-bottom:8px!important;margin-bottom:0!important}
+#app{padding-bottom:0!important;margin-bottom:0!important}
+#app>*:last-child{margin-bottom:0!important}
+.bottom-nav{position:relative!important;inset:auto!important;margin:0!important;flex:0 0 auto!important}
+@supports(padding:max(0px)){.main{padding-bottom:max(8px,env(safe-area-inset-bottom))!important}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -37,7 +48,7 @@ body{min-height:100dvh;background:linear-gradient(145deg,#fff8fb,#f2fbff 65%,#f8
 </div>
 <div id="install-app"><button type="button" id="install-button">نصب اپلیکیشن NAZDIK</button></div>
 <script src="../config.js?v=20261222-4"></script>
-<script src="../app.js?v=20261223-12" defer></script>
+<script src="../app.js?v=20261223-13" defer></script>
 <script src="../features.js?v=20261223-2" defer></script>
 <script>
 let installPrompt=null;
