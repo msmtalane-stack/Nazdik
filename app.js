@@ -119,8 +119,8 @@ function renderDiscoverPage() {
     '<div class="nearby-panel gps-nearby-panel"><div><b><span class="gps-mark">⌖ GPS</span> جست‌وجوی افراد اطراف</b><small>فقط پس از اجازه تو؛ مختصات دقیق در نتایج دیگران نمایش داده نمی‌شود.</small></div><label class="switch"><input id="nearbyEnabled" type="checkbox"><span></span></label></div>'+
     '<div class="field"><label for="radiusKm">شعاع جست‌وجو</label><select id="radiusKm"><option value="5">۵ کیلومتر</option><option value="10">۱۰ کیلومتر</option><option value="25" selected>۲۵ کیلومتر</option><option value="50">۵۰ کیلومتر</option><option value="100">۱۰۰ کیلومتر</option></select></div></section>';
   const backTab='<div class="discover-stage-back"><button type="button" class="secondary precision-return-button" data-action="backToPrecision">↩ بازگشت به آشنایی دقیق</button></div>';
-  if(S.searchHasRun) return backTab+results+(S.searchFiltersOpen?filters:'');
-  return backTab+results+filters+'<div class="empty search-start"><b>هنوز جست‌وجویی انجام نشده</b><p>فیلترها را انتخاب کن و دکمه جست‌وجو را بزن.</p></div>';
+  if(S.searchHasRun) return '<section class="discovery-results-only">'+backTab+results+'</section>';
+  return '<section class="discovery-search-only">'+backTab+results+filters+'</section>';
 }
 function render() {
   if (!app) return;
@@ -554,7 +554,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='verifyLoginCode') return verifyPhoneCode('login');
   if(action==='acceptTerms'){S.discoveryStage='precision';if(!$('#termsAccepted')?.checked){notify('برای ادامه، پذیرش قوانین را تأیید کن.');return;}try{localStorage.setItem(termsStorageKey(),'accepted');}catch(_){notify('ذخیره پذیرش قوانین ممکن نیست؛ فضای مرورگر را بررسی کن.');return;}S.page='discover';render();return;}
   if(action==='loginSubmit') return loginSubmit();
-  if(action==='searchProfiles'){S.discoveryStage='search';return searchProfiles();}
+  if(action==='searchProfiles'){S.discoveryStage='search';S.searchHasRun=false;S.profiles=[];return searchProfiles();}
   if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;render();if(S.searchFiltersOpen)requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
   if(action==='backToSearch'){S.searchHasRun=false;S.searchFiltersOpen=true;S.discoveryStage='search';render();requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
   if(action==='backToPrecision'){S.discoveryStage='precision';S.searchHasRun=false;S.searchFiltersOpen=false;S.profiles=[];render();scrollScreenTop();return;}
