@@ -184,3 +184,8 @@ html,body{height:auto!important;min-height:0!important}
   width:min(100%,260px)!important;
   margin:8px auto 0!important;
 }
+
+/* Discovery landing: keep the result area out of the way until a search is run. */
+#app .search-start{margin:18px 0 8px;padding:24px 16px;border:1px dashed rgba(181,138,61,.35);border-radius:18px;background:rgba(255,255,255,.52);text-align:center;color:#6d7186;box-shadow:none!important}
+#app .search-start b{display:block;color:#9b7540;font-size:13px;margin-bottom:7px}
+#app .search-start p{font-size:11px;line-height:1.9;margin:0;color:#778096}
