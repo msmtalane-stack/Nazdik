@@ -39,6 +39,52 @@ const btn = (label, action, cls='') => `<button type="button" class="${cls}" dat
 const field = (label, id, placeholder='', type='text', value='') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}" ${type==='number'?'min="0"':''}></div>`;
 const select = (label, id, values, value='') => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
 function notify(message) { if (typeof window.showToast === 'function') window.showToast(message); else window.alert(message); }
+let notificationBaselineReady=false, notificationPollBusy=false;
+const knownLatestMessages=new Map();
+function notificationsSupported(){return 'Notification' in window && window.isSecureContext;}
+async function enableNotifications(){
+  if(!notificationsSupported()){notify('اعلان مرورگر در این محیط پشتیبانی نمی‌شود؛ نزدیک را از مرورگر به‌روز و در اتصال امن باز کن.');return;}
+  try{
+    const permission=await Notification.requestPermission();
+    if(permission==='granted'){notify('اعلان پیام‌های نزدیک فعال شد.');pollIncomingMessages(true);}
+    else notify('اجازه اعلان داده نشد. از تنظیمات مرورگر، اعلان‌های نزدیک را فعال کن.');
+    if(S.page==='chats')render();
+  }catch(_){notify('فعال‌سازی اعلان‌ها در این مرورگر ممکن نشد.');}
+}
+function sendMessageNotification(chat){
+  if(!notificationsSupported()||Notification.permission!=='granted')return;
+  if(S.page==='chat'&&String(S.selected)===String(chat.id)&&document.visibilityState==='visible')return;
+  const title='پیام جدید از '+(chat.name||'کاربر نزدیک');
+  const body=String(chat.last_message||'یک پیام جدید دریافت کردی').slice(0,120);
+  try{
+    const n=new Notification(title,{body,tag:'nazdik-message-'+chat.id,renotify:true});
+    n.onclick=()=>{window.focus();openChat(chat.id,chat.other_id,chat.name);n.close();};
+  }catch(_){}
+}
+async function pollIncomingMessages(forceBaseline=false){
+  if(notificationPollBusy||!S.token||S.demo||!navigator.onLine)return;
+  notificationPollBusy=true;
+  try{
+    const d=await api('/api/chats'), chats=d.chats||[];
+    if(!notificationBaselineReady||forceBaseline){
+      knownLatestMessages.clear();
+      chats.forEach(c=>knownLatestMessages.set(String(c.id),String(c.last_message_id||'')));
+      notificationBaselineReady=true;
+    }else{
+      for(const chat of chats){
+        const id=String(chat.id),latest=String(chat.last_message_id||''),previous=knownLatestMessages.get(id);
+        if(previous!==undefined&&latest&&latest!==previous&&String(chat.last_sender_id)!==String(S.user?.id))sendMessageNotification(chat);
+        knownLatestMessages.set(id,latest);
+      }
+    }
+    if(S.page==='chats'){
+      S.chats=chats;S.freeChats=d.freeChats||S.freeChats;
+      const current=app?.querySelector('.chat-row');
+      if(current)render();
+    }
+  }catch(_){}
+  finally{notificationPollBusy=false;}
+}
 function setStatus(message) { if (status) status.textContent = message; }
 function updateConnectionState(state) {
   const el=document.getElementById('connectionState');
@@ -156,7 +202,7 @@ function render() {
   } else if (S.page === 'discover') {
      app.innerHTML = renderDiscoverPage();
   } else if (S.page === 'chats') {
-    app.innerHTML = `${S.incomingCall?`<div class="incoming-call"><div><b>تماس ورودی از ${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</b><small>برای پاسخ وارد گفت‌وگو شو.</small></div><button data-action="openIncomingCall">مشاهده</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<h2>گفت‌وگوها</h2>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">${esc(c.last_message||'برای شروع گفت‌وگو وارد شو')}</div>${Number(c.unread_count)>0?`<span class="unread-count">${Number(c.unread_count).toLocaleString('fa-IR')}</span>`:''}</div>‹</button>`).join('') : `<div class="empty">هنوز گفت‌وگویی نداری. وقتی با یک کاربر واقعی گفت‌وگو را شروع کنی، پیام‌ها اینجا نمایش داده می‌شوند.</div>`}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
+    app.innerHTML = `${S.incomingCall?`<div class="incoming-call"><div><b>تماس ورودی از ${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</b><small>برای پاسخ وارد گفت‌وگو شو.</small></div><button data-action="openIncomingCall">مشاهده</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<div class="chats-heading"><h2>گفت‌وگوها</h2><button type="button" class="notification-enable" data-action="enableNotifications">فعال‌سازی اعلان پیام‌ها</button></div>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">${esc(c.last_message||'برای شروع گفت‌وگو وارد شو')}</div>${Number(c.unread_count)>0?`<span class="unread-count">${Number(c.unread_count).toLocaleString('fa-IR')}</span>`:''}</div>‹</button>`).join('') : `<div class="empty">هنوز گفت‌وگویی نداری. وقتی با یک کاربر واقعی گفت‌وگو را شروع کنی، پیام‌ها اینجا نمایش داده می‌شوند.</div>`}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
   } else if (S.page === 'chat') {
     app.innerHTML = `<section class="chat-screen"><header class="chat-topbar"><button class="ghost back-chat" data-action="goChats" aria-label="بازگشت">‹</button><div class="avatar small-avatar">♡</div><div class="grow"><b>${esc(S.selectedName||'گفت‌وگو')}</b><small>آخرین وضعیت · گفت‌وگوی خصوصی</small></div><button type="button" class="chat-head-call" data-action="startVideoCall" aria-label="تماس تصویری" title="تماس تصویری">▣</button><details class="chat-more"><summary aria-label="گزینه‌های بیشتر">⋮</summary><div class="chat-more-menu"><button type="button" data-action="startAudioCall">☎ تماس صوتی</button><button type="button" data-action="proposeSafeDate">قرار امن</button><button type="button" data-action="openDuoRoom">اتاق دونفره</button><button type="button" data-action="requestProfileVerification">درخواست تأیید حساب</button><button type="button" class="danger" data-action="blockUser">مسدود کردن کاربر</button></div></details></header>${S.preview?`<div class="notice">${S.demo?'پیام‌ها فقط روی همین دستگاه ذخیره می‌شوند.':'این فقط پیش‌نمایش ظاهری است؛ پیام‌ها ارسال نمی‌شوند.'}</div>`:''}${S.incomingCall && S.incomingCall.conversation_id===S.selected?`<div class="incoming-call"><div><b>تماس ${S.incomingCall.kind==='video'?'تصویری':'صوتی'} ورودی</b><small>${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</small></div><button data-action="answerCall">پاسخ</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<div class="chatbox" id="chatMessages">${S.messages.map(renderMessage).join('') || '<div class="empty">هنوز پیامی وجود ندارد. گفت‌وگو را شروع کن.</div>'}</div>${S.preview&&!S.demo?'<div class="chat-preview-tools"><span>＋ عکس</span><span>🎙 ویس</span><span>تماس</span></div>' : `<div class="chat-compose-area"><div class="composer"><button type="button" class="composer-attach" data-action="chooseImage" aria-label="ارسال عکس" title="ارسال عکس">＋</button><button type="button" class="composer-voice" data-action="recordVoice" id="recordVoice" aria-label="برای ضبط ویس نگه دار" title="برای ضبط ویس نگه دار">🎙</button><div class="voice-hold-indicator hidden" id="voiceHoldIndicator" aria-live="polite"><span class="voice-hold-label" id="voiceHoldLabel">در حال ضبط… با رها کردن ارسال می‌شود</span><span class="voice-hold-time" id="voiceHoldTime">۰:۰۰</span><span class="voice-live-wave" id="voiceLiveWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><textarea id="messageText" rows="1" maxlength="4000" placeholder="پیام بنویس..."></textarea><button class="send-button" data-action="sendMessage" aria-label="ارسال پیام">➤</button></div></div><div class="photo-duration-picker hidden" id="photoDurationPicker" role="dialog" aria-label="مدت نمایش عکس"><div class="photo-duration-sheet"><b>مدت نمایش عکس</b><small>عکس پس از باز شدن توسط گیرنده ناپدید می‌شود.</small><div class="photo-duration-options"><button type="button" data-action="photoDuration" data-seconds="0">عادی</button><button type="button" data-action="photoDuration" data-seconds="3">۳ ثانیه</button><button type="button" data-action="photoDuration" data-seconds="10">۱۰ ثانیه</button><button type="button" data-action="photoDuration" data-seconds="30">۳۰ ثانیه</button></div><button type="button" class="photo-duration-cancel" data-action="cancelPhoto">انصراف</button></div></div><input id="chatImageFile" type="file" accept="image/*" hidden>`}</section>${S.callActive?`<div class="call-panel"><div class="call-videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><p id="callStatus">در حال برقراری تماس…</p><button class="danger" data-action="hangup">پایان تماس</button></div>`:''}`;
   } else if (S.page === 'plans') {
@@ -621,6 +667,7 @@ app.addEventListener('click', async event => {
   if(action==='suspendReportedUser') return suspendReportedUser(target.dataset.id,target.dataset.status);
   if(action==='startChat') return startChat(target.dataset.id);
   if(action==='openChat') return openChat(target.dataset.id,target.dataset.other,target.dataset.name);
+  if(action==='enableNotifications') return enableNotifications();
   if(action==='sendMessage') return sendMessage();
   if(action==='useStarter'){const s=conversationStarters()[Number(target.dataset.index)];const input=$('#messageText');if(s&&input){input.value=s.text;input.focus();input.dispatchEvent(new Event('input',{bubbles:true}));}return;}
   if(action==='openViewOnce') return openViewOnce(target.dataset.id);
@@ -728,6 +775,8 @@ async function pollCall(){
   }catch(_){}
 }
 setInterval(()=>{if(document.visibilityState==='visible')pollCall();},6000);
+setInterval(()=>{if(document.visibilityState==='visible'||document.visibilityState==='hidden')pollIncomingMessages();},7000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollIncomingMessages();});
 setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages(true);const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html){box.innerHTML=html;armViewOnceImages();}box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
 
 let connectionProbeRunning=false;
