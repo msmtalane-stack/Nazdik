@@ -54,3 +54,30 @@
 .welcome-legal-ticker .promo-track{animation:promo-marquee 24s linear infinite}
 .welcome-legal-ticker .promo-track span{font-size:10px;font-weight:700;padding-block:4px}
 @media(max-width:390px){.welcome-legal-ticker{height:30px}.welcome-legal-ticker .promo-track span{font-size:9px}}
+
+
+/* Registration: eliminate unused blank areas around the phone input and at the bottom. */
+body:has(.auth-panel-wide) .shell > .main#app,
+body:has(.auth-panel-wide) .main:has(.auth-panel-wide){
+  padding-top:0!important;
+  padding-bottom:0!important;
+  min-height:0!important;
+}
+body:has(.auth-panel-wide) .auth-panel-wide{
+  margin:0!important;
+  padding-top:12px!important;
+  padding-bottom:0!important;
+  min-height:0!important;
+  height:auto!important;
+}
+body:has(.auth-panel-wide) .auth-panel-wide .field:has(#identifier){
+  margin:0!important;
+  padding:0!important;
+}
+body:has(.auth-panel-wide) .auth-panel-wide .field:has(#identifier) label{
+  margin-top:0!important;
+}
+body:has(.auth-panel-wide) .auth-panel-wide .auth-legal{
+  margin-bottom:0!important;
+  padding-bottom:0!important;
+}
