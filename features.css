@@ -239,3 +239,19 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 
 .needle-count-bottom{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 10px;padding:8px 18px;border:1px solid #dcd3ee;border-radius:999px;background:linear-gradient(135deg,#fff,#f1ecfa);color:#554775;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(65,48,105,.08)}
 .needle-count-bottom b{font-size:19px;color:#8a65b7;font-variant-numeric:tabular-nums}
+
+/* Arcade refresh: larger play areas and a clearer AA needle board */
+.runner-game-panel{padding-top:8px}
+#dinoCanvas{width:100%;max-width:100%;height:auto;min-height:210px;max-height:48vh;object-fit:contain;background:#dff0fb;border-radius:18px;touch-action:manipulation;cursor:pointer}
+.dino-stats{display:flex;justify-content:space-around;gap:8px;margin:8px 0;color:#758096;font-size:11px}
+.needle-game-panel{padding-top:4px}
+.needle-arena{height:clamp(390px,55vh,520px);width:100%;max-width:520px;margin:10px auto 14px;cursor:pointer;touch-action:manipulation;background:radial-gradient(circle at 50% 48%,#fff 0,#f4f0ff 52%,#e6e0f4 100%);border:1px solid #e2dcf0;box-shadow:inset 0 0 35px rgba(125,103,174,.12)}
+.needle-wheel{width:min(58vw,238px);height:min(58vw,238px);border-width:10px;background:radial-gradient(circle at 32% 28%,#fff,#ddd5f0 56%,#9587bd);box-shadow:0 12px 34px rgba(65,48,105,.25),inset 0 0 0 7px rgba(255,255,255,.88)}
+.needle-wheel-core{inset:29%;font-size:clamp(25px,6vw,36px)}
+.needle-stuck{position:absolute;left:50%;top:50%;width:5px;height:105px;transform-origin:50% 100%;border-radius:5px;background:linear-gradient(90deg,#596578,#fff 48%,#68758a);box-shadow:0 1px 5px #4c476855}
+.needle-stuck:before{top:-10px;left:-4px;border-left-width:6px;border-right-width:6px;border-bottom-width:12px;border-bottom-color:#58647b}
+.needle-launch{height:98px;bottom:18px;width:7px;z-index:5}
+.needle-launch.needle-fire{transform:translateY(-145px)}
+.needle-count-bottom{font-size:14px;font-weight:700;color:#4f456f}
+.needle-throw-btn{min-width:150px;margin:5px 6px 8px}
+@media(max-width:420px){.needle-arena{height:420px}.needle-wheel{width:210px;height:210px}.needle-stuck{height:112px}.needle-launch.needle-fire{transform:translateY(-150px)}#dinoCanvas{min-height:190px}}
