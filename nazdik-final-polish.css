@@ -168,3 +168,15 @@ body:has(#app .chat-screen) body>#nav.bottom-nav:not(.hidden){
 .chats-heading h2{margin:0}
 .notification-enable{flex:0 0 auto;max-width:58%;padding:9px 12px!important;border:1px solid #e9cbd8!important;border-radius:13px!important;background:#fff0f5!important;color:#9b4568!important;font-size:10px!important;font-weight:700!important;box-shadow:none!important}
 @media(max-width:380px){.notification-enable{font-size:9px!important;padding:8px 9px!important}}
+
+/* Emoji and GIF controls */
+.chat-compose-area{position:relative}
+.emoji-picker{position:absolute;z-index:40;left:8px;right:8px;bottom:calc(100% + 8px);max-height:min(48vh,360px);overflow:hidden;border:1px solid #ead6e0;border-radius:18px;background:#fffdfd;box-shadow:0 12px 38px rgba(76,35,54,.16);padding:10px}
+.emoji-picker-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 9px;color:#75445b;font-size:12px}
+.emoji-picker-head button{border:0;background:#f8eaf0;border-radius:9px;width:30px;height:30px;font-size:20px;color:#92516e}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:calc(min(48vh,360px) - 52px);overflow-y:auto;overscroll-behavior:contain}
+.emoji-choice{border:0!important;background:transparent!important;border-radius:9px!important;min-width:0;padding:6px 1px!important;font-size:23px!important;line-height:1.35;box-shadow:none!important}
+.emoji-choice:active{background:#f8e8ef!important}
+.composer-emoji,.composer-gif{flex:0 0 auto;width:34px;height:38px;border:0;border-radius:11px;background:#f8edf2;color:#96516f;font-size:20px;padding:0}
+.composer-gif{font-size:11px;font-weight:900;letter-spacing:.5px;background:#f0eaff;color:#7054a2}
+.chat-gif{max-width:min(260px,72vw);height:auto;object-fit:contain}
