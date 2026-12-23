@@ -175,3 +175,22 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 
 /* Chat subtabs are docked above the global bottom navigation by tab-fixes CSS. */
 #chatConnectionTools .chat-tab-panel{scroll-margin-bottom:160px}
+
+/* Arcade selection and expanded play area */
+.game-card{position:relative}
+#dinoCanvas{aspect-ratio:12/6!important;max-height:none!important}
+.game-picker-trigger{display:block;width:100%;margin:8px 0 12px;padding:11px 14px!important;border:1px solid rgba(151,139,202,.28)!important;border-radius:15px!important;background:linear-gradient(110deg,rgba(236,231,255,.88),rgba(225,246,241,.9))!important;color:#61578c!important;box-shadow:0 7px 18px rgba(67,63,110,.08)!important;font-weight:800}
+.game-picker-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,25,43,.42);backdrop-filter:blur(9px)}
+.game-picker-overlay.hidden,.memory-game-panel.hidden{display:none!important}
+.game-picker-glass{position:relative;width:min(100%,390px);padding:25px 18px 19px;border:1px solid rgba(255,255,255,.68);border-radius:25px;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(240,239,255,.76));box-shadow:0 25px 75px rgba(16,24,48,.28);backdrop-filter:blur(25px) saturate(1.4)}
+.game-picker-glass h3{margin:8px 0 18px;color:#303752;font-size:18px}
+.game-picker-close{position:absolute;top:10px;left:12px;width:32px;height:32px;border-radius:50%!important;background:rgba(105,99,143,.12)!important;color:#4f4a70!important;box-shadow:none!important;font-size:22px}
+.game-choice{display:flex;align-items:center;gap:12px;width:100%;margin:9px 0;padding:13px!important;border:1px solid rgba(130,133,174,.16)!important;border-radius:17px!important;background:rgba(255,255,255,.72)!important;color:#343d58!important;text-align:right;box-shadow:0 8px 20px rgba(56,62,100,.07)!important}
+.game-choice>span:nth-child(2){display:grid;gap:4px;flex:1}.game-choice small{font-size:10px;color:#81889b}.game-choice-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#eee8ff,#e4f7f0);font-size:23px}
+.memory-game-panel{padding:8px 0 2px}
+.memory-top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 13px;color:#707b91;font-size:11px}
+.memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.memory-tile{aspect-ratio:1;min-width:0;padding:0!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:16px!important;background:linear-gradient(145deg,#6e689f,#403e69)!important;color:#fff!important;font-size:25px!important;box-shadow:0 8px 17px rgba(47,47,85,.15)!important}
+.memory-tile.revealed{background:linear-gradient(145deg,#fff,#e9f4f1)!important;color:#5b557d!important;border-color:#dedaf0!important}
+.memory-tile:disabled{opacity:1!important}
+@media(max-width:420px){.memory-grid{gap:7px}.memory-tile{border-radius:13px!important}}
