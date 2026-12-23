@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fff9fb"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Ballet&display=swap" rel="stylesheet"><title>نزدیک | آشنایی واقعی</title>
+<meta name="theme-color" content="#fff9fb"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet"><title>نزدیک | آشنایی واقعی</title>
 <link rel="stylesheet" href="styles.css?v=20261223-21"><link rel="stylesheet" href="features.css?v=20261224-4"><link rel="stylesheet" href="nazdik-light-restore.css?v=20261223-1"><link rel="stylesheet" href="chat-layout.css?v=20261221-1"><link rel="stylesheet" href="nazdik-immersive.css?v=20261223-2"><link rel="stylesheet" href="gold-controls.css?v=20261222-4"><link rel="stylesheet" href="nazdik-polish.css?v=20261223-6">
 <link rel="stylesheet" href="nazdik-tab-fixes.css?v=20261224-8">
 <link rel="stylesheet" href="nazdik-final-polish.css?v=20261224-6">
@@ -12,8 +12,8 @@
 <header class="topbar"><a class="brand" href="#home"><span class="brand-copy"><b class="brand-script">Nazdik</b><small>آشنایی محترمانه، نزدیک‌تر</small></span></a><span class="topbar-center"><span class="topbar-msm" aria-label="MSM">MSM</span></span><span id="connectionState" class="connection-state" data-state="connecting">در حال اتصال</span><span id="status" class="status">آماده</span></header>
 <style>
 .topbar{position:sticky}
-.topbar-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;white-space:nowrap}
-.topbar-msm{font-family:'Ballet',cursive;font-size:41px;font-weight:400;letter-spacing:1.5px;line-height:.95;color:#c04f83;text-shadow:0 2px 10px #eaa2bf70,0 0 1px #c04f83;transform:skewX(-9deg) rotate(-3deg) scaleX(1.04);transform-origin:center;display:inline-block;-webkit-text-stroke:.3px currentColor;font-style:italic}
+.topbar-center{position:absolute;left:47%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;white-space:nowrap}
+.topbar-msm{font-family:'Great Vibes',cursive;font-size:39px;font-weight:400;letter-spacing:1.2px;line-height:1;background:linear-gradient(115deg,#8c651d 0%,#d9b65c 34%,#fff0b0 50%,#b4872c 72%,#745018 100%);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 2px 9px rgba(196,154,59,.28);transform:rotate(-3deg) scaleX(1.02);transform-origin:center;display:inline-block;-webkit-text-stroke:.2px #b58b2d;font-style:normal}
 .connection-state{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:700;line-height:1.2;color:#399b82}
 .connection-state:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #399b8222}
 .connection-state[data-state="connecting"]{color:#c28a45}
@@ -22,13 +22,13 @@
 .connection-state[data-state="offline"]{color:#a16b73}
 .topbar .brand{max-width:42%}
 @keyframes connection-pulse{50%{opacity:.35;transform:scale(.75)}}
-@media(max-width:380px){.topbar-msm{font-size:36px}.connection-state{font-size:8px}}
+@media(max-width:380px){.topbar-msm{font-size:34px}.connection-state{font-size:8px}}
 </style>
 
 <main id="app" class="main" aria-live="polite"></main>
 <nav id="nav" class="bottom-nav hidden"><button data-page="discover">⌕<small>افراد نزدیک</small></button><button data-page="chats">♡<small>گفت‌وگوها</small></button><button data-page="plans">✦<small>اشتراک</small></button><button data-page="profile">◉<small>پروفایل من</small></button><button data-page="settings">⚙<small>تنظیمات</small></button></nav>
 </div>
 <script src="config.js?v=20261222-4"></script>
-<script src="app.js?v=20261224-15" defer></script>
+<script src="app.js?v=20261224-16" defer></script>
 <script src="features.js?v=20261224-11" defer></script>
 </body></html>
