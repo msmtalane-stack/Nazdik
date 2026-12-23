@@ -73,7 +73,7 @@ async function pollIncomingMessages(forceBaseline=false){
     }else{
       for(const chat of chats){
         const id=String(chat.id),latest=String(chat.last_message_id||''),previous=knownLatestMessages.get(id);
-        if(previous!==undefined&&latest&&latest!==previous&&String(chat.last_sender_id)!==String(S.user?.id))sendMessageNotification(chat);
+        if(latest&&(previous===undefined||latest!==previous)&&String(chat.last_sender_id)!==String(S.user?.id))sendMessageNotification(chat);
         knownLatestMessages.set(id,latest);
       }
     }
