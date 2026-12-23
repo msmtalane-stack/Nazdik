@@ -400,7 +400,7 @@ async function sendMedia(file,kind) {
     if(!file) return;
     if(kind==='image' && !file.type.startsWith('image/')) throw new Error('فقط تصویر انتخاب کن.');
     if(kind==='gif' && (file.type!=='image/gif'||!file.name.toLowerCase().endsWith('.gif'))) throw new Error('فقط فایل GIF معتبر انتخاب کن.');
-    if(kind==='audio' && !file.type.startsWith('audio/')) throw new Error('فقط فایل GIF معتبر انتخاب کن.');
+    if(kind==='audio' && !file.type.startsWith('audio/')) throw new Error('فایل صوتی معتبر نیست.');
     if(file.size>(kind==='gif'?350:5*1024*1024)) throw new Error(kind==='gif'?'حجم گیف باید کمتر از ۳۵۰ کیلوبایت باشد.':'حجم فایل اولیه نباید بیشتر از ۵ مگابایت باشد.');
     let dataUrl;
     if(kind==='gif') {dataUrl=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file);});}
