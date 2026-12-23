@@ -21,7 +21,7 @@ async function request(path,body,method){
 function selectOptions(items,value){return items.map(x=>'<option value="'+esc(x[0])+'" '+(x[0]===value?'selected':'')+'>'+esc(x[1])+'</option>').join('')}
 function prefsCard(){
  const p=prefs||{};
- return '<section class="card match-preferences" id="matchPreferences"><div class="match-heading"><span class="match-icon">✦</span><div><b>تنظیم دقیق آشنایی</b><small>فقط افرادی نمایش داده می‌شوند که انتخاب شما و انتخاب آن‌ها با هم سازگار باشد.</small></div></div>'+
+ return '<section class="card match-preferences" id="matchPreferences"><div class="match-heading"><span class="match-icon">✦</span><div><b>تنظیم دقیق آشنایی</b></div></div>'+
  '<div class="field"><label for="mpGender">مایل به آشنایی با</label><select id="mpGender">'+selectOptions([['','انتخاب کن'],['زن','زن'],['مرد','مرد'],['دیگر','دیگر'],['همه','همه جنسیت‌ها']],p.seeking_gender||'')+'</select></div>'+
  '<div class="field"><label for="mpIntent">هدف آشنایی</label><select id="mpIntent">'+selectOptions([['دوستی','دوستی'],['ازدواج','ازدواج و رابطه جدی'],['آشنایی','آشنایی و شناخت اولیه']],p.intent||'آشنایی')+'</select></div>'+
  '<div class="grid2"><div class="field"><label for="mpMinAge">حداقل سن موردنظر</label><input id="mpMinAge" type="number" min="18" max="99" value="'+esc(p.min_age??18)+'"></div><div class="field"><label for="mpMaxAge">حداکثر سن موردنظر</label><input id="mpMaxAge" type="number" min="18" max="99" value="'+esc(p.max_age??99)+'"></div></div>'+
