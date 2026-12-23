@@ -111,7 +111,7 @@ function render() {
   } else if (S.page === 'chats') {
     app.innerHTML = `${S.incomingCall?`<div class="incoming-call"><div><b>تماس ورودی از ${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</b><small>برای پاسخ وارد گفت‌وگو شو.</small></div><button data-action="openIncomingCall">مشاهده</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<h2>گفت‌وگوها</h2>${S.freeChats ? `<div class="notice">گفت‌وگوهای جدید رایگان باقی‌مانده: ${esc(S.freeChats.unlimited?'نامحدود':S.freeChats.remaining)}</div>` : ''}${S.chats.length ? S.chats.map(c=>`<button type="button" class="card profile-card chat-row" data-action="openChat" data-id="${esc(c.id)}" data-other="${esc(c.other_id)}" data-name="${esc(c.name)}"><div class="avatar">♡</div><div class="grow"><b>${esc(c.name||'کاربر')}</b><div class="tiny">${esc(c.last_message||'برای شروع گفت‌وگو وارد شو')}</div>${Number(c.unread_count)>0?`<span class="unread-count">${Number(c.unread_count).toLocaleString('fa-IR')}</span>`:''}</div>‹</button>`).join('') : `<div class="empty">هنوز گفت‌وگویی نداری. وقتی با یک کاربر واقعی گفت‌وگو را شروع کنی، پیام‌ها اینجا نمایش داده می‌شوند.</div>`}<div class="notice">اطلاعات مالی، رمزها و نشانی منزل را برای افراد ناشناس ارسال نکن.</div>`;
   } else if (S.page === 'chat') {
-    app.innerHTML = `<section class="chat-screen"><header class="chat-topbar"><button class="ghost back-chat" data-action="goChats" aria-label="بازگشت">‹</button><div class="avatar small-avatar">♡</div><div class="grow"><b>${esc(S.selectedName||'گفت‌وگو')}</b><small>آخرین وضعیت · گفت‌وگوی خصوصی</small></div><button type="button" class="chat-head-call" data-action="startVideoCall" aria-label="تماس تصویری" title="تماس تصویری">▣</button><details class="chat-more"><summary aria-label="گزینه‌های بیشتر">⋮</summary><div class="chat-more-menu"><button type="button" data-action="startAudioCall">☎ تماس صوتی</button><button type="button" class="danger" data-action="blockUser">مسدود کردن کاربر</button></div></details></header>${S.preview?`<div class="notice">${S.demo?'پیام‌ها فقط روی همین دستگاه ذخیره می‌شوند.':'این فقط پیش‌نمایش ظاهری است؛ پیام‌ها ارسال نمی‌شوند.'}</div>`:''}${S.incomingCall && S.incomingCall.conversation_id===S.selected?`<div class="incoming-call"><div><b>تماس ${S.incomingCall.kind==='video'?'تصویری':'صوتی'} ورودی</b><small>${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</small></div><button data-action="answerCall">پاسخ</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<div class="chatbox" id="chatMessages">${S.messages.map(renderMessage).join('') || '<div class="empty">هنوز پیامی وجود ندارد. گفت‌وگو را شروع کن.</div>'}</div>${S.preview&&!S.demo?'<div class="chat-preview-tools"><span>＋ عکس</span><span>🎙 ویس</span><span>تماس</span></div>' : `<div class="chat-compose-area"><div class="conversation-starters"><small>پیشنهاد شروع گفت‌وگو</small>${conversationStarters().map((s,i)=>`<button type="button" class="starter-chip" data-action="useStarter" data-index="${i}">${esc(s.label)}</button>`).join("")}</div><div class="chat-quick-actions"><button type="button" data-action="chooseImage" title="ارسال عکس">＋ عکس</button><button type="button" data-action="recordVoice" id="recordVoice">🎙 ویس</button></div><div class="composer"><textarea id="messageText" rows="1" maxlength="4000" placeholder="پیام بنویس..."></textarea><button class="send-button" data-action="sendMessage" aria-label="ارسال پیام">➤</button></div></div><div class="photo-duration-picker hidden" id="photoDurationPicker" role="dialog" aria-label="مدت نمایش عکس"><div class="photo-duration-sheet"><b>مدت نمایش عکس</b><small>عکس پس از باز شدن توسط گیرنده ناپدید می‌شود.</small><div class="photo-duration-options"><button type="button" data-action="photoDuration" data-seconds="0">عادی</button><button type="button" data-action="photoDuration" data-seconds="3">۳ ثانیه</button><button type="button" data-action="photoDuration" data-seconds="10">۱۰ ثانیه</button><button type="button" data-action="photoDuration" data-seconds="30">۳۰ ثانیه</button></div><button type="button" class="photo-duration-cancel" data-action="cancelPhoto">انصراف</button></div></div><input id="chatImageFile" type="file" accept="image/*" hidden>`}</section>${S.callActive?`<div class="call-panel"><div class="call-videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><p id="callStatus">در حال برقراری تماس…</p><button class="danger" data-action="hangup">پایان تماس</button></div>`:''}`;
+    app.innerHTML = `<section class="chat-screen"><header class="chat-topbar"><button class="ghost back-chat" data-action="goChats" aria-label="بازگشت">‹</button><div class="avatar small-avatar">♡</div><div class="grow"><b>${esc(S.selectedName||'گفت‌وگو')}</b><small>آخرین وضعیت · گفت‌وگوی خصوصی</small></div><button type="button" class="chat-head-call" data-action="startVideoCall" aria-label="تماس تصویری" title="تماس تصویری">▣</button><details class="chat-more"><summary aria-label="گزینه‌های بیشتر">⋮</summary><div class="chat-more-menu"><button type="button" data-action="startAudioCall">☎ تماس صوتی</button><button type="button" data-action="proposeSafeDate">قرار امن</button><button type="button" data-action="openDuoRoom">اتاق دونفره</button><button type="button" data-action="requestProfileVerification">درخواست تأیید حساب</button><button type="button" class="danger" data-action="blockUser">مسدود کردن کاربر</button></div></details></header>${S.preview?`<div class="notice">${S.demo?'پیام‌ها فقط روی همین دستگاه ذخیره می‌شوند.':'این فقط پیش‌نمایش ظاهری است؛ پیام‌ها ارسال نمی‌شوند.'}</div>`:''}${S.incomingCall && S.incomingCall.conversation_id===S.selected?`<div class="incoming-call"><div><b>تماس ${S.incomingCall.kind==='video'?'تصویری':'صوتی'} ورودی</b><small>${esc(S.incomingCall.caller_name||'کاربر نزدیک')}</small></div><button data-action="answerCall">پاسخ</button><button class="danger" data-action="rejectCall">رد</button></div>`:''}<div class="chatbox" id="chatMessages">${S.messages.map(renderMessage).join('') || '<div class="empty">هنوز پیامی وجود ندارد. گفت‌وگو را شروع کن.</div>'}</div>${S.preview&&!S.demo?'<div class="chat-preview-tools"><span>＋ عکس</span><span>🎙 ویس</span><span>تماس</span></div>' : `<div class="chat-compose-area"><div class="conversation-starters"><small>پیشنهاد شروع گفت‌وگو</small>${conversationStarters().map((s,i)=>`<button type="button" class="starter-chip" data-action="useStarter" data-index="${i}">${esc(s.label)}</button>`).join("")}</div><div class="chat-quick-actions"><button type="button" data-action="chooseImage" title="ارسال عکس">＋ عکس</button><button type="button" data-action="recordVoice" id="recordVoice">🎙 ویس</button></div><div class="composer"><textarea id="messageText" rows="1" maxlength="4000" placeholder="پیام بنویس..."></textarea><button class="send-button" data-action="sendMessage" aria-label="ارسال پیام">➤</button></div></div><div class="photo-duration-picker hidden" id="photoDurationPicker" role="dialog" aria-label="مدت نمایش عکس"><div class="photo-duration-sheet"><b>مدت نمایش عکس</b><small>عکس پس از باز شدن توسط گیرنده ناپدید می‌شود.</small><div class="photo-duration-options"><button type="button" data-action="photoDuration" data-seconds="0">عادی</button><button type="button" data-action="photoDuration" data-seconds="3">۳ ثانیه</button><button type="button" data-action="photoDuration" data-seconds="10">۱۰ ثانیه</button><button type="button" data-action="photoDuration" data-seconds="30">۳۰ ثانیه</button></div><button type="button" class="photo-duration-cancel" data-action="cancelPhoto">انصراف</button></div></div><input id="chatImageFile" type="file" accept="image/*" hidden>`}</section>${S.callActive?`<div class="call-panel"><div class="call-videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><p id="callStatus">در حال برقراری تماس…</p><button class="danger" data-action="hangup">پایان تماس</button></div>`:''}`;
   } else if (S.page === 'plans') {
     app.innerHTML = `<section class="hero"><span class="eyebrow">عضویت ویژه</span><h2>اشتراک نزدیک</h2><p>برای ادامه گفت‌وگوهای جدید پس از پایان سهمیه، اشتراک تهیه کن.</p></section>${S.plans.map(p=>`<div class="card"><b>${esc(p.title)}</b><h2>${(Number(p.price_irr||0)/10).toLocaleString('fa-IR')} تومان</h2><p class="tiny">${esc(p.duration_days)} روز</p><button type="button" data-action="pay" data-plan="${esc(p.id)}">درخواست پرداخت</button></div>`).join('') || '<div class="empty">در حال حاضر پلن فعالی دریافت نشد.</div>'}<div class="notice">درگاه پرداخت فقط پس از تنظیم کلید پذیرنده در سرور فعال می‌شود.</div>`;
   } else if (S.page === 'settings') {
@@ -366,6 +366,65 @@ async function reviewReport(reportId,nextStatus) {
 }
 async function pay(planId) {if(S.demo){notify('پیش‌نمایش اشتراک است؛ پرداخت واقعی در حالت آزمایشی انجام نمی‌شود.');return;}try { const d=await api('/api/payments/zarinpal/request',{planId:planId||'premium-30'}); if(d.paymentUrl) window.location.href=d.paymentUrl; else notify('درگاه پرداخت آماده نیست.'); } catch(e) { notify(e.message); } }
 async function favorite(userId) {if(S.demo){notify('علاقه‌مندی در نسخه آزمایشی فقط نمایشی است.');return;}try { await api('/api/favorites',{userId}); notify('به علاقه‌مندی‌ها اضافه شد.'); } catch(e) { notify(e.message); } }
+
+const duoQuestions = [
+ 'یک روز ایده‌آل برای تو چه شکلی است؟',
+ 'در یک رابطه سالم، چه چیزی برایت از همه مهم‌تر است؟',
+ 'دوست داری در چند سال آینده چه تجربه‌ای داشته باشی؟',
+ 'وقتی روز سختی داری، چه نوع حمایتی کمکت می‌کند؟',
+ 'کدام خاطره ساده هنوز لبخند به لبت می‌آورد؟',
+ 'ترجیح می‌دهی وقت آزاد را در طبیعت بگذرانی یا شهر؟',
+ 'چه مهارتی را دوست داری یاد بگیری؟',
+ 'از نظر تو اعتماد چطور ساخته می‌شود؟',
+ 'چه چیزی باعث می‌شود در گفت‌وگو احساس راحتی کنی؟',
+ 'اگر بتوانی یک سفر کوتاه بروی، کجا را انتخاب می‌کنی؟',
+ 'چه ارزش‌هایی در زندگی برایت غیرقابل‌چشم‌پوشی هستند؟',
+ 'یک سرگرمی تازه که دوست داری دونفره امتحان کنی چیست؟'
+];
+async function requestProfileVerification(){
+ try{
+  const note=window.prompt('درخواست بررسی حساب ثبت می‌شود. اگر توضیحی برای بررسی داری بنویس (اختیاری):')||'';
+  const d=await api('/api/verification',{note},'POST');
+  notify(d.message||'درخواست بررسی ثبت شد. نشان تأیید پس از بررسی مالک فعال می‌شود.');
+ }catch(e){notify(e.message);}
+}
+async function proposeSafeDate(){
+ if(!S.selected||S.preview){notify('ابتدا وارد یک گفت‌وگوی واقعی شو.');return;}
+ try{
+  const place_name=(window.prompt('نام یک مکان عمومی و امن (مثلاً کافه یا مرکز فرهنگی):')||'').trim();
+  if(!place_name)return;
+  const city=(window.prompt('شهر محل قرار:')||S.profile?.city||S.user?.city||'').trim();
+  if(!city)return;
+  const localTime=(window.prompt('زمان قرار را به شکل YYYY-MM-DDTHH:mm وارد کن (مثلاً 2026-12-25T18:00):')||'').trim();
+  const time=new Date(localTime);
+  if(!localTime||!Number.isFinite(time.getTime()))throw new Error('قالب زمان معتبر نیست.');
+  const notes=(window.prompt('توضیح کوتاه (اختیاری):')||'').trim();
+  const d=await api('/api/date-plans',{conversationId:S.selected,place_name,city,scheduled_at:time.toISOString(),notes,public_place:true},'POST');
+  const input=$('#messageText');
+  if(input){input.value='پیشنهاد قرار امن در مکان عمومی: '+place_name+'، '+city+'؛ زمان پیشنهادی: '+time.toLocaleString('fa-IR')+' . اگر موافقی درباره جزئیات هماهنگ کنیم.';input.focus();}
+  notify('پیشنهاد در سرور ثبت شد. متن آن هم در کادر پیام آماده ارسال است؛ برای طرف مقابل خودکار ارسال نمی‌شود.');
+ }catch(e){notify(e.message);}
+}
+async function openDuoRoom(){
+ if(!S.selected||S.preview){notify('ابتدا وارد یک گفت‌وگوی واقعی شو.');return;}
+ try{
+  let d=await api('/api/duo-rooms?conversationId='+encodeURIComponent(S.selected));
+  if(!d.room){const question_index=Math.floor(Math.random()*duoQuestions.length);d=await api('/api/duo-rooms',{conversationId:S.selected,question_index},'POST');}
+  const index=Math.max(0,Math.min(duoQuestions.length-1,Number(d.room.question_index)||0));
+  const question=duoQuestions[index];
+  const answer=(window.prompt('چالش شناخت دونفره:\n'+question+'\n\nپاسخت را بنویس:')||'').trim();
+  if(answer){
+   const saved=await api('/api/duo-rooms/'+encodeURIComponent(d.room.id)+'/answer',{answer},'POST');
+   const other=(saved.answers||[]).find(x=>x.user_id!==S.user?.id);
+   const input=$('#messageText');
+   if(input){input.value='✦ چالش شناخت دونفره: '+question+'\nپاسخ من: '+answer;input.focus();}
+   notify(other?'پاسخ هر دو نفر ثبت شده؛ می‌توانید درباره آن گفت‌وگو کنید.':'پاسخت ثبت شد. طرف مقابل هم می‌تواند همین چالش را باز کند و پاسخ بدهد.');
+  }else{
+   const input=$('#messageText');if(input){input.value='✦ چالش دونفره: '+question;input.focus();}
+  }
+ }catch(e){notify(e.message);}
+}
+
 async function report(userId) {if(S.demo){notify('گزارش در نسخه آزمایشی به سرور ارسال نمی‌شود.');return;}const reason=window.prompt('دلیل گزارش را بنویس:'); if(!reason)return; try { await api('/api/reports',{userId,reason}); notify('گزارش ثبت شد.'); } catch(e) { notify(e.message); } }
 async function blockUser() {
   if(!S.selectedOtherId) { notify('شناسه طرف گفت‌وگو پیدا نشد.'); return; }
@@ -434,6 +493,9 @@ if(app) app.addEventListener('click', async event => {
   if(action==='pay') return pay(target.dataset.plan);
   if(action==='favorite') return favorite(target.dataset.id);
   if(action==='report') return report(target.dataset.id);
+  if(action==='proposeSafeDate') return proposeSafeDate();
+  if(action==='openDuoRoom') return openDuoRoom();
+  if(action==='requestProfileVerification') return requestProfileVerification();
   if(action==='blockUser') return blockUser();
   if(action==='saveProfile') return saveProfile();
   if(action==='previewChat') { S.preview=true; S.selectedName='پیش‌نمایش محیط چت'; S.messages=[{sender_id:'demo-other',body:'سلام! خوش اومدی به نزدیک 👋'},{sender_id:S.user?.id,body:'سلام، ممنون. این محیط گفت‌وگوست؟'},{sender_id:'demo-other',body:'بله؛ اینجا پیام‌ها به‌صورت حباب‌های جدا نمایش داده می‌شن.'}]; S.page='chat'; render(); return; }
