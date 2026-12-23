@@ -119,3 +119,12 @@ body:has(.auth-panel-wide) .auth-panel-wide .auth-legal{
     padding:8px 10px 0!important;
   }
 }
+
+
+/* Reliable registration layout: explicit page class, no :has() dependency. */
+.main.register-view{flex:0 0 auto!important;min-height:0!important;height:auto!important;padding:0 10px 0!important;margin:0!important}
+.main.register-view>.auth-panel-wide{width:100%!important;max-width:600px!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:10px 12px 0!important;box-sizing:border-box!important}
+.main.register-view>.auth-panel-wide>.field:has(#identifier){margin:0!important;padding:0!important}
+.main.register-view>.auth-panel-wide>.field:has(#identifier) label{margin:0 0 4px!important}
+.main.register-view>.auth-panel-wide>.field:has(#identifier) input{margin:0!important}
+.main.register-view>.auth-panel-wide .auth-legal{margin:7px 0 0!important;padding:7px 0 0!important}
