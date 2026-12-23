@@ -1,0 +1,35 @@
+/* NAZDIK final requested refinements — light gold accents only */
+.topbar{isolation:isolate;overflow:visible}
+.topbar-center{isolation:isolate}
+.topbar-center::before{
+ content:"";position:absolute;z-index:-1;left:50%;top:50%;width:190px;height:58px;
+ transform:translate(-50%,-50%);border-radius:50%;
+ background:radial-gradient(ellipse,rgba(226,181,75,.34) 0%,rgba(244,220,157,.20) 42%,rgba(255,255,255,0) 76%);
+ filter:blur(7px);pointer-events:none;
+}
+.topbar-msm{position:relative;z-index:1}
+.brand-script{color:#bd8a24!important;text-shadow:0 1px 9px rgba(211,166,61,.20)}
+.brand small{color:#b48a36!important;animation:nazdik-soft-heartbeat 2.8s ease-in-out infinite;transform-origin:center}
+.connection-state{font-size:12px!important;padding:8px 12px!important;min-height:34px!important;gap:7px!important}
+.connection-state:before{width:8px!important;height:8px!important}
+.connection-state[data-state="online"]{font-size:13px!important}
+@keyframes nazdik-soft-heartbeat{
+ 0%,100%{transform:scale(1);text-shadow:0 0 0 rgba(206,160,52,0)}
+ 14%{transform:scale(1.035);text-shadow:0 0 9px rgba(206,160,52,.28)}
+ 28%{transform:scale(1)}
+ 42%{transform:scale(1.02)}
+ 56%{transform:scale(1)}
+}
+.match-note{display:none!important}
+.discover-precision-heading p{display:none!important}
+.discovery-results-only{display:flex;flex-direction:column;gap:10px}
+.discovery-results-only .discover-stage-back{order:0;margin:0 0 2px}
+.discovery-results-only .nearby-results-head{order:1}
+.discovery-search-only{display:flex;flex-direction:column;gap:10px}
+.discovery-search-only .discover-stage-back{margin:0 0 2px}
+@media(max-width:380px){
+ .connection-state{font-size:11px!important;padding:7px 9px!important}
+ .connection-state[data-state="online"]{font-size:12px!important}
+ .topbar-center::before{width:160px;height:52px}
+}
+@media(prefers-reduced-motion:reduce){.brand small{animation:none!important}}
