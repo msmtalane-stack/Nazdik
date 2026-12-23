@@ -27,8 +27,8 @@ function prefsCard(){
  '<div class="grid2"><div class="field"><label for="mpMinAge">حداقل سن موردنظر</label><input id="mpMinAge" type="number" min="18" max="99" value="'+esc(p.min_age??18)+'"></div><div class="field"><label for="mpMaxAge">حداکثر سن موردنظر</label><input id="mpMaxAge" type="number" min="18" max="99" value="'+esc(p.max_age??99)+'"></div></div>'+
  '<div class="field"><label for="mpInterests">علایق و موضوعات موردعلاقه</label><input id="mpInterests" maxlength="500" placeholder="مثلاً کتاب، سفر، موسیقی، کوهنوردی، بازی" value="'+esc(p.interests||'')+'"><small>چند علاقه را با ویرگول جدا کن؛ علایق واقعی در رتبه‌بندی اثر دارند.</small></div>'+
  '<div class="grid2"><div class="field"><label for="mpPersonality">سبک شخصیتی نزدیک به تو</label><select id="mpPersonality">'+selectOptions([["متعادل","متعادل"],["آرام","آرام و صبور"],["اجتماعی","اجتماعی و پرانرژی"],["ماجراجو","ماجراجو و تجربه‌گرا"],["خلاق","خلاق و هنردوست"],["تحلیل‌گر","تحلیل‌گر و اهل فکر"]],p.personality||"متعادل")+'</select></div><div class="field"><label for="mpChatStyle">سبک گفت‌وگوی دلخواه</label><select id="mpChatStyle">'+selectOptions([["متعادل","متعادل"],["صمیمی","صمیمی و خودمانی"],["عمیق","عمیق و جدی"],["شوخ","شوخ و پرانرژی"],["آرام","آرام و کم‌تنش"]],p.chat_style||"متعادل")+'</select></div></div>'+
- '<button type="button" class="match-save" data-feature="savePrefs">ذخیره انتخاب‌ها و ادامه به جست‌وجوی افراد</button>'+
- '<p class="match-note">برای تطبیق دوطرفه، طرف مقابل هم باید ترجیحاتش را تکمیل کرده باشد. هیچ گرایش یا سلیقه‌ای از روی جنسیت حدس زده نمی‌شود.</p></section>';
+ '<button type="button" class="match-save" data-feature="savePrefs">ذخیره انتخاب‌ها</button>'+
+ '</section>';
 }
 async function loadPrefs(){
  const s=readSession(); if(!s.token||s.demo===true||s.token==='nazdik-local-demo')return;
@@ -41,10 +41,8 @@ function injectDiscover(){
  if(document.getElementById('matchPreferences'))return;
  const precision=document.getElementById('precisionPreferences');
  if(precision){precision.insertAdjacentHTML('beforeend',prefsCard());loadPrefs();return;}
- if(!document.querySelector('.discover-head'))return;
- const filters=document.querySelector('.discover-filters');
- if(filters)filters.insertAdjacentHTML('beforebegin',prefsCard());
- loadPrefs();
+ // آشنایی دقیق فقط در مرحله اختصاصی خودش نمایش داده می‌شود؛ هرگز در صفحه نتایج/جست‌وجو تکرار نشود.
+ return;
 }
 const promptSets={
  friendship:['چه چیزی در یک دوستی برایت از همه مهم‌تر است؟','دوست داری آخر هفته را چطور بگذرانی؟','چه تجربه‌ای دوست داری امسال امتحان کنی؟','چه چیزی معمولاً سریع حالت را بهتر می‌کند؟','از نظر تو یک دوست قابل‌اعتماد چه ویژگی‌ای دارد؟'],
