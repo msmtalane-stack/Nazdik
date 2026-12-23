@@ -30,6 +30,7 @@ let S = {
   subscription: null, freeChats: null, adminReports: [], adminSettings: null, adminPayments: [], adminVerifications: [], presenceMode:'online', city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null, registerStep:1, demoPhone:'', searchInterests:localStorage.getItem('nazdik-search-interests')||'', minAge:18, maxAge:99, minHeightFilter:'', maxHeightFilter:'', searchFiltersOpen:false, searchHasRun:false, searchLoading:false
 };
+let lastRenderedPage = null;
 const normalizeIdentifier = value => String(value || '').trim().toLowerCase().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (label, action, cls='') => `<button type="button" class="${cls}" data-action="${action}">${label}</button>`;
@@ -183,6 +184,11 @@ function render() {
     app.innerHTML = `<h2>پروفایل و حریم خصوصی</h2><div class="card profile-photo-card"><div class="avatar profile-avatar">${avatarData?`<img src="${avatarData}" alt="عکس پروفایل">`:'♡'}</div><div class="grow"><b>عکس پروفایل</b><p class="tiny">انتخاب عکس از گوشی؛ فعلاً روی همین دستگاه ذخیره می‌شود.</p><input id="profilePhoto" type="file" accept="image/*"></div></div><div class="card"><b>${esc(S.user?.name||'کاربر')}</b><p class="tiny">${esc(S.user?.identifier||'')}</p>${S.freeChats?`<p class="tiny">گفت‌وگوهای جدید استفاده‌شده: ${esc(S.freeChats.used)} از ${S.freeChats.unlimited?'نامحدود':(S.freeChats.limit ?? 3)}</p>`:''}</div><div class="card stack"><b>ویرایش اطلاعات پروفایل</b>${field('سن','profileAge','سن','number',p.age||S.user?.age||'')}${select('جنسیت','profileGender',['زن','مرد','دیگر'],p.gender|| (S.user?.gender==='other'?'دیگر':S.user?.gender)||'زن')}${select('شهر','profileCity',cities,p.city||S.user?.city||'ارومیه')}<div class="grid2">${field('قد (سانتی‌متر)','profileHeight','مثلاً ۱۷۵','number',p.height_cm||'')}${field('وزن (کیلوگرم)','profileWeight','مثلاً ۷۰','number',p.weight_kg||localStorage.getItem('nazdik-weight')||'')}</div><div class="field"><label for="profileInterests">علاقه‌های من</label><input id="profileInterests" maxlength="180" placeholder="موسیقی، ورزش، سفر..." value="${esc(p.interests||localStorage.getItem('nazdik-profile-interests')||'')}"></div><div class="field"><label for="profileBio">درباره من</label><textarea id="profileBio" maxlength="500" placeholder="چند خط درباره خودت...">${esc(p.bio||'')}</textarea></div><div class="field"><label for="profileVisibility">نمایش پروفایل در جست‌وجو</label><select id="profileVisibility"><option value="public" ${ (p.visibility||"public")==="public" ? "selected" : "" }>نمایش برای افراد سازگار</option><option value="hidden" ${ p.visibility==="hidden" ? "selected" : "" }>مخفی کردن پروفایل</option></select><small>با مخفی‌کردن پروفایل، در پیشنهادهای جدید نمایش داده نمی‌شوی.</small></div>${btn('ذخیره پروفایل','saveProfile')}</div><div class="card stack"><b>کنترل‌های حساب</b>${btn('خروج از حساب','logout','ghost')}</div>`;
   }
   if(S.page==='chat'){armViewOnceImages();bindChatHistory();}
+  // Reset the viewport only when changing pages, not during message refreshes.
+  if(lastRenderedPage !== S.page){
+    lastRenderedPage = S.page;
+    scrollScreenTop();
+  }
 }
 function armViewOnceImages(){document.querySelectorAll('.viewonce-wrap[data-expires]').forEach(w=>{if(w.dataset.armed==='1')return;w.dataset.armed='1';const expiry=Date.parse(w.dataset.expires||'');const ms=Number.isFinite(expiry)?Math.max(0,expiry-Date.now()):10000;setTimeout(()=>{const img=w.querySelector('img');if(img){img.removeAttribute('src');img.replaceWith(document.createTextNode('عکس زمان‌دار منقضی شد'));}w.removeAttribute('data-expires');},ms);});}
 async function savePresence(mode){try{if(!['online','offline'].includes(mode))return;const d=await api('/api/presence',{mode},'PUT');S.presenceMode=d.presence_mode;notify(mode==='offline'?'وضعیت آفلاین ذخیره شد.':'وضعیت آنلاین ذخیره شد.');}catch(e){notify(e.message);}}
@@ -505,7 +511,9 @@ function scrollScreenTop() {
     document.documentElement.scrollTop=0;
     document.body.scrollTop=0;
     const main=document.querySelector('.main');
+    const root=document.getElementById('app');
     if(main) main.scrollTop=0;
+    if(root) root.scrollTop=0;
   };
   jump();
   requestAnimationFrame(jump);
