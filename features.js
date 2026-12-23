@@ -103,7 +103,7 @@ document.addEventListener('click',async e=>{
  if(action==='memoryPick'){pickMemoryCard(Number(t.dataset.index));return}
  if(action==='memoryRestart'){startMemoryGame(memoryLevel);return}
  if(action==='memoryNext'){nextMemoryLevel();return}
- if(action==='shareMemory'){shareGameRecord('پیدا کردن کارت','مرحله '+memoryLevel+'، تعداد حرکت: '+memoryMoves+'، زمان باقی‌مانده: '+memoryTimeLeft+' ثانیه');return}
+ if(action==='shareMemory'){shareGameRecord('پیدا کردن کارت','رکورد شخصی: مرحله '+memoryBest+'، مرحله فعلی: '+memoryLevel+'، تعداد حرکت این مرحله: '+memoryMoves);return}
  if(action==='shareNeedle'){shareGameRecord('سوزن','رکورد شخصی: مرحله '+needleBest+'، مرحله فعلی: '+needleLevel);return}
  if(action==='toggleDaily'){showAllDaily=!showAllDaily;dailyPicks();return}
  if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
@@ -179,7 +179,7 @@ function entertainmentPage(){
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
  startMemoryGame(1);loadDinoLeaderboard();
 }
-let memoryDeck=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false,memoryLevel=1,memoryComplete=false,memoryFlipTimer=null,memoryTimeLeft=60,memoryTimerInterval=null;
+let memoryDeck=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false,memoryLevel=1,memoryBest=Math.max(1,Number(localStorage.getItem('nazdik-memory-best-level')||1)),memoryComplete=false,memoryFlipTimer=null,memoryTimeLeft=60,memoryTimerInterval=null;
 const memoryThemes=[
  {name:'آسمان و فضا',cards:['🌙','⭐','☀️','🪐','☄️','🌍','🌈','🌟','🌌','🛰️','🚀','🌠']},
  {name:'طبیعت و گل‌ها',cards:['🌸','🌺','🌻','🌼','🌷','🍀','🌿','🌵','🌴','🍁','🍄','🌹']},
@@ -222,7 +222,7 @@ function pickMemoryCard(i){
   if(a&&b&&a.value===b.value){
    memoryMatched.push(a.id,b.id);memoryOpen=[];memoryLock=false;renderMemoryGame();
    if(memoryMatched.length===memoryDeck.length){
-    memoryComplete=true;if(memoryTimerInterval){clearInterval(memoryTimerInterval);memoryTimerInterval=null}
+    memoryComplete=true;if(memoryLevel>memoryBest){memoryBest=memoryLevel;localStorage.setItem('nazdik-memory-best-level',String(memoryBest))}if(memoryTimerInterval){clearInterval(memoryTimerInterval);memoryTimerInterval=null}
     const status=document.getElementById('memoryStatus');if(status)status.textContent='آفرین! همه کارت‌ها پیدا شدند؛ مرحله بعد آماده است.';
     const next=document.getElementById('memoryNext');if(next){next.disabled=false;next.textContent=memoryLevel===1000?'پایان بازی':'مرحله بعد';}
    }
