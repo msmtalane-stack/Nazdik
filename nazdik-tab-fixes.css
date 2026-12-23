@@ -249,3 +249,7 @@ body:has(#chatConnectionTools) .main{padding-bottom:calc(132px + env(safe-area-i
 .composer-voice{touch-action:none;user-select:none;-webkit-user-select:none}
 .composer-voice.recording{background:#c94e7f!important;color:#fff!important;transform:scale(1.06)}
 .chat-compose-area .composer{position:relative}
+
+.voice-hold-indicator.voice-cancel-mode{background:#fff0f1!important;border-color:#e7a1aa!important;color:#bd354d!important}
+.voice-hold-indicator.voice-cancel-mode .voice-live-wave i{background:#d34b5d!important}
+.composer-voice.voice-cancel-mode{background:#c83e55!important;color:#fff!important}
