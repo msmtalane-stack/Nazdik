@@ -284,7 +284,7 @@ function renderNeedleGame(){
  if(!wheel||!pins)return;
  const base=Math.max(.62,3.6-needleLevel*.11);
  wheel.style.animationDuration=base.toFixed(2)+'s';wheel.style.animationDirection=needleDirection<0?'reverse':'normal';wheel.style.animationPlayState='running';
- pins.innerHTML=needlePins.map(a=>'<span class="needle-stuck" style="transform:translate(-50%,-100%) rotate('+a+'deg)"></span>').join('');
+ pins.innerHTML=needlePins.map(a=>'<span class="needle-stuck" style="transform:rotate('+a+'deg)"></span>').join('');
  const level=document.getElementById('needleLevel'),count=document.getElementById('needleCount'),best=document.getElementById('needleBest');
  if(level)level.textContent=needleLevel.toLocaleString('fa-IR');
  if(count)count.textContent=Math.max(0,needleLevel*5-needlePins.length).toLocaleString('fa-IR');
