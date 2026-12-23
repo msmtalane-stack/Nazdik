@@ -255,3 +255,26 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .needle-count-bottom{font-size:14px;font-weight:700;color:#4f456f}
 .needle-throw-btn{min-width:150px;margin:5px 6px 8px}
 @media(max-width:420px){.needle-arena{height:420px}.needle-wheel{width:210px;height:210px}.needle-stuck{height:112px}.needle-launch.needle-fire{transform:translateY(-150px)}#dinoCanvas{min-height:190px}}
+
+
+/* NAZDIK arcade refinement: fixed card slots and a complete needle board */
+.memory-scorebar{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.memory-scorebar span{min-width:0;font-size:9px!important}
+.memory-scorebar b{font-size:14px!important;overflow-wrap:anywhere}
+.memory-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+.memory-tile{width:100%;min-width:0;min-height:0!important;aspect-ratio:1!important;display:grid;place-items:center}
+.memory-tile.memory-empty{visibility:hidden!important;pointer-events:none!important;background:transparent!important;border:1px dashed transparent!important;box-shadow:none!important}
+.memory-actions{direction:rtl!important;justify-content:center!important;flex-wrap:wrap}
+.memory-actions button{flex:1 1 130px;min-width:0!important}
+.needle-game-panel{padding:12px!important;border:1px solid #e8e4f1;border-radius:22px;background:linear-gradient(155deg,#fff,#f8f6ff 58%,#f0faf8);box-shadow:0 12px 30px rgba(48,48,82,.08)}
+.needle-game-panel .game-scorebar{margin-bottom:12px}
+.needle-arena{height:clamp(245px,62vw,310px)!important;width:100%;max-width:100%!important;margin:8px auto 12px!important;border:1px solid #e7e1f1;touch-action:manipulation}
+.needle-wheel{width:clamp(150px,43vw,184px)!important;height:clamp(150px,43vw,184px)!important}
+.needle-wheel-core{inset:30%!important}
+.needle-stuck{height:calc(clamp(150px,43vw,184px)/2 + 5px)!important}
+.needle-launch{bottom:16px!important;height:68px!important}
+.needle-count-bottom{font-weight:700}
+.needle-game-panel #needleStatus{min-height:48px;display:grid;place-items:center;margin:10px 0 12px;padding:10px 12px;border:1px solid #e8e3f1;border-radius:14px;background:#fff;color:#5d6178}
+.needle-game-panel .needle-throw-btn{width:100%;min-height:48px;margin:4px 0 8px!important}
+.needle-game-panel>[data-feature="shareNeedle"],.needle-game-panel>[data-feature="needleRestart"]{width:calc(50% - 5px);margin:0 2px}
+@media(max-width:380px){.memory-grid{gap:6px!important}.memory-scorebar{gap:3px!important}.memory-scorebar span{font-size:8px!important}.memory-scorebar b{font-size:12px!important}}
