@@ -37,6 +37,16 @@ const field = (label, id, placeholder='', type='text', value='') => `<div class=
 const select = (label, id, values, value='') => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
 function notify(message) { if (typeof window.showToast === 'function') window.showToast(message); else window.alert(message); }
 function setStatus(message) { if (status) status.textContent = message; }
+function updateConnectionState(state) {
+  const el=document.getElementById('connectionState');
+  if(!el)return;
+  const labels={online:'آنلاین',connecting:'در حال اتصال',offline:'آفلاین'};
+  el.textContent=labels[state]||labels.connecting;
+  el.dataset.state=state;
+  el.setAttribute('aria-label','وضعیت اتصال: '+el.textContent);
+  el.title=state==='offline'?'اتصال اینترنت قطع است':state==='connecting'?'در حال بررسی اتصال اینترنت':'اتصال اینترنت برقرار است';
+}
+
 function persist() { try { localStorage.setItem(STORE, JSON.stringify({token:S.token,user:S.user,demo:S.demo===true})); } catch (_) {} }
 async function api(path, body, method, extraHeaders = {}) {
   if (!API) throw new Error('آدرس سرور در config.js تنظیم نشده است.');
@@ -488,18 +498,35 @@ async function logout() {
   try { await api('/api/auth/logout',{}); } catch(_) {}
   S.token=''; S.user=null; S.demo=false; S.profile=null; S.freeChats=null; S.chats=[]; S.profiles=[]; S.messages=[]; S.page='home'; persist(); render(); setStatus('از حساب خارج شدی');
 }
+function scrollScreenTop() {
+  const jump=()=> {
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+    const main=document.querySelector('.main');
+    if(main) main.scrollTop=0;
+  };
+  jump();
+  requestAnimationFrame(jump);
+}
 async function goPage(page) {
   S.preview=false;
   if(!requireLogin()) return;
-  if(S.demo){if(page==='chats')await loadChats();if(page==='plans')S.plans=[{id:'demo-month',title:'اشتراک یک‌ماهه آزمایشی',price_irr:0,duration_days:30},{id:'demo-plus',title:'اشتراک سه‌ماهه آزمایشی',price_irr:0,duration_days:90}];if(page==='profile')S.profile=S.profile||{age:S.user?.age||18,city:S.user?.city||'ارومیه',gender:S.user?.gender||'زن'};S.page=page;render();return;}
-  if(page==='admin' && S.user?.role!=='owner') { notify('این بخش فقط برای مالک نزدیک فعال است.'); return; }
+  scrollScreenTop();
+  if(S.demo){
+    if(page==='chats')await loadChats();
+    if(page==='plans')S.plans=[{id:'demo-month',title:'اشتراک یک‌ماهه آزمایشی',price_irr:0,duration_days:30},{id:'demo-plus',title:'اشتراک سه‌ماهه آزمایشی',price_irr:0,duration_days:90}];
+    if(page==='profile')S.profile=S.profile||{age:S.user?.age||18,city:S.user?.city||'ارومیه',gender:S.user?.gender||'زن'};
+    S.page=page;render();scrollScreenTop();return;
+  }
+  if(page==='admin' && S.user?.role!=='owner') { notify('این بخش فقط برای مالک نزدیک است.'); return; }
   try {
     if(page==='chats') await loadChats();
     if(page==='plans') await loadPlans();
     if(page==='profile') await loadMe();
     if(page==='settings'){const p=await api('/api/presence');S.presenceMode=p.presence_mode||'online';}
     if(page==='admin') await loadAdmin();
-    S.page=page; render(); window.scrollTo({top:0,left:0,behavior:'instant'});
+    S.page=page;render();scrollScreenTop();
   } catch(e) { notify(e.message); }
 }
 if(app) app.addEventListener('click', async event => {
@@ -626,6 +653,10 @@ async function pollCall(){
 }
 setInterval(()=>{if(document.visibilityState==='visible')pollCall();},6000);
 setInterval(async()=>{if(document.visibilityState==='visible' && S.token && S.page==='chat' && S.selected && !S.preview && !S.callActive){try{await loadMessages(true);const box=$('#chatMessages');if(box){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;if(nearBottom){const html=S.messages.map(renderMessage).join('');if(box.innerHTML!==html){box.innerHTML=html;armViewOnceImages();}box.scrollTop=box.scrollHeight;}}}catch(_){}}},4000);
+
+window.addEventListener('online',()=>updateConnectionState('online'));
+window.addEventListener('offline',()=>updateConnectionState('offline'));
+updateConnectionState(navigator.onLine?'online':'offline');
 
 (async function boot() {
   try { if ('scrollRestoration' in history) history.scrollRestoration='manual'; } catch (_) {}
