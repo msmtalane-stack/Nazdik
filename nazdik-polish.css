@@ -148,3 +148,39 @@ html,body{height:auto!important;min-height:0!important}
 .leader-row strong{color:#d8b45b!important}
 .leader-row{border-color:rgba(216,180,91,.38)!important}
 .leader-row>span{color:#a9822f!important;background:rgba(216,180,91,.16)!important}
+
+
+/* Centered circular profile photo — layout only, preserve existing theme */
+#app .profile-photo-card{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  gap:12px!important;
+}
+#app .profile-photo-card .profile-avatar{
+  width:104px!important;
+  height:104px!important;
+  min-width:104px!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  margin:0 auto!important;
+  display:grid!important;
+  place-items:center!important;
+}
+#app .profile-photo-card .profile-avatar img{
+  width:100%!important;
+  height:100%!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
+#app .profile-photo-card .grow{
+  width:100%!important;
+  text-align:center!important;
+}
+#app .profile-photo-card input[type=file]{
+  display:block!important;
+  width:min(100%,260px)!important;
+  margin:8px auto 0!important;
+}
