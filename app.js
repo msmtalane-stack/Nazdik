@@ -107,7 +107,7 @@ function renderDiscoveryProfile(p) {
 function renderDiscoverPage() {
   const filterClass='card stack discover-filters'+(S.searchFiltersOpen?'':' hidden');
   const results=S.searchHasRun
-    ? '<section class="nearby-results-head"><div><h2>افراد نزدیک تو</h2><p class="muted">نتایج جست‌وجو · '+S.profiles.length.toLocaleString('fa-IR')+' نفر</p></div><button type="button" class="secondary" data-action="toggleSearchSettings">ویرایش فیلترها</button></section>'+(S.profiles.length?S.profiles.map(renderDiscoveryProfile).join(''):'<div class="empty">نتیجه‌ای پیدا نشد. فیلترها را تغییر بده و دوباره جست‌وجو کن.</div>')
+    ? '<section class="nearby-results-head"><div><h2>افراد نزدیک تو</h2><p class="muted">نتایج جست‌وجو · '+S.profiles.length.toLocaleString('fa-IR')+' نفر</p></div><button type="button" class="secondary search-return-button" data-action="backToSearch">↩ بازگشت به جستجو</button></section>'+(S.profiles.length?S.profiles.map(renderDiscoveryProfile).join(''):'<div class="empty">نتیجه‌ای پیدا نشد. فیلترها را تغییر بده و دوباره جست‌وجو کن.</div>')
     : '<section class="discover-head"><div><h2>افراد نزدیک تو</h2><p class="muted">پیشنهادها بر اساس علایق تو</p></div><button type="button" class="secondary" data-action="toggleSearchSettings" aria-controls="searchSettings" aria-expanded="'+(S.searchFiltersOpen?'true':'false')+'">'+(S.searchFiltersOpen?'✕ بستن جست‌وجو':'⌕ جست‌وجوی افراد')+'</button></section>';
   const filters='<section class="'+filterClass+'" id="searchSettings" aria-label="فیلترهای جست‌وجو"><div class="filters-panel-head"><b>فیلترهای جست‌وجو</b><div class="filters-head-actions"><button type="button" class="ghost filters-reset" data-action="resetSearchFilters">پاک‌کردن</button><button type="button" class="gps-search-button" data-action="searchProfiles">⌕ جست‌وجو</button></div></div>'+
     select('شهر','cityFilter',['همه شهرها',...cities],S.city)+select('جنسیت','genderFilter',['همه جنسیت‌ها','زن','مرد','دیگر'],S.gender)+
@@ -521,12 +521,13 @@ function scrollScreenTop() {
 async function goPage(page) {
   S.preview=false;
   if(!requireLogin()) return;
+  if(page==='discover') S.searchFiltersOpen=true;
   scrollScreenTop();
   if(S.demo){
     if(page==='chats')await loadChats();
     if(page==='plans')S.plans=[{id:'demo-month',title:'اشتراک یک‌ماهه آزمایشی',price_irr:0,duration_days:30},{id:'demo-plus',title:'اشتراک سه‌ماهه آزمایشی',price_irr:0,duration_days:90}];
     if(page==='profile')S.profile=S.profile||{age:S.user?.age||18,city:S.user?.city||'ارومیه',gender:S.user?.gender||'زن'};
-    S.page=page;render();scrollScreenTop();return;
+    S.page=page;render();scrollScreenTop();if(page==='discover')requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));if(page==='discover')requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;
   }
   if(page==='admin' && S.user?.role!=='owner') { notify('این بخش فقط برای مالک نزدیک است.'); return; }
   try {
@@ -549,7 +550,8 @@ if(app) app.addEventListener('click', async event => {
   if(action==='acceptTerms'){if(!$('#termsAccepted')?.checked){notify('برای ادامه، پذیرش قوانین را تأیید کن.');return;}try{localStorage.setItem(termsStorageKey(),'accepted');}catch(_){notify('ذخیره پذیرش قوانین ممکن نیست؛ فضای مرورگر را بررسی کن.');return;}S.page='discover';render();return;}
   if(action==='loginSubmit') return loginSubmit();
   if(action==='searchProfiles') return searchProfiles();
-  if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;render();if(S.searchFiltersOpen)document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;render();if(S.searchFiltersOpen)requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
+  if(action==='backToSearch'){S.searchHasRun=false;S.searchFiltersOpen=true;render();requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
   if(action==='resetSearchFilters'){S.city='همه شهرها';S.gender='همه جنسیت‌ها';S.minAge=18;S.maxAge=99;S.minHeightFilter='';S.maxHeightFilter='';S.searchInterests='';S.searchHasRun=false;S.searchFiltersOpen=true;S.profiles=[];try{localStorage.removeItem('nazdik-search-interests')}catch(_){}render();return;}
   if(action==='saveAdminSettings') return saveAdminSettings();
   if(action==='reviewVerification') return reviewVerification(target.dataset.id,target.dataset.status);
