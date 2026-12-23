@@ -1,14 +1,14 @@
 /* NAZDIK tab alignment and header refinements */
 .topbar{position:sticky;top:0;min-height:66px}
 .topbar-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;white-space:nowrap}
-.topbar-msm{font-family:"Great Vibes","URW Chancery L","Brush Script MT",cursive;font-size:39px;font-weight:400;letter-spacing:1.6px;line-height:1;color:#c04f83;text-shadow:0 2px 10px #eaa2bf70;transform:skewX(-7deg) rotate(-2deg);display:inline-block;-webkit-text-stroke:.25px currentColor}
+.topbar-msm{font-family:"Great Vibes","URW Chancery L","Segoe Script","Brush Script MT",cursive;font-size:41px;font-weight:400;letter-spacing:1.1px;line-height:1;color:#c04f83;text-shadow:0 2px 10px #eaa2bf70,0 0 1px #c04f83;transform:skewX(-10deg) rotate(-3deg) scaleX(1.035);transform-origin:center;display:inline-block;-webkit-text-stroke:.32px currentColor;font-style:italic}
 .connection-state{position:absolute!important;left:13px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #e8f1ed;border-radius:20px;background:#f2faf6;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap}
 .connection-state[data-state="offline"]{background:#fff3f3;border-color:#f3dfe2}
 .connection-state[data-state="connecting"]{background:#fff8ec;border-color:#f3e7d0}
 .chat-topbar{position:relative!important;top:auto!important;margin-top:0!important}
 #app{scroll-margin-top:0}
 .main{scroll-margin-top:0}
-@media(max-width:380px){.topbar-msm{font-size:34px}.connection-state{left:8px!important;padding:6px 8px;font-size:9px}.topbar{padding-inline:10px}.brand{max-width:38%}}
+@media(max-width:380px){.topbar-msm{font-size:36px}.connection-state{left:8px!important;padding:6px 8px;font-size:9px}.topbar{padding-inline:10px}.brand{max-width:38%}}
 
 /* Consistent page origin and bottom-tab placement on every screen, including chat */
 html,body{overflow-x:hidden!important}
