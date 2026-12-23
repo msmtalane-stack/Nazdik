@@ -269,7 +269,7 @@ function currentNeedleRotation(){
 }
 function throwNeedle(){
  if(needleBusy)return;needleBusy=true;
- const angle=(270-currentNeedleRotation()+360)%360;
+ const angle=(180-currentNeedleRotation()+360)%360;
  const hit=needlePins.some(a=>{let d=Math.abs(a-angle);d=Math.min(d,360-d);return d<19});
  const launch=document.getElementById('needleLaunch');if(launch){launch.classList.remove('needle-fire');void launch.offsetWidth;launch.classList.add('needle-fire')}
  setTimeout(()=>{
