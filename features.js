@@ -225,7 +225,8 @@ function pickMemoryCard(i){
  }
 }
 function nextMemoryLevel(){
- if(!memoryComplete||memoryLevel>=1000)return;
+ if(!memoryComplete)return;
+ if(memoryLevel>=1000){const status=document.getElementById('memoryStatus');if(status)status.textContent='تبریک! هر ۱۰۰۰ مرحله را کامل کردی.';const next=document.getElementById('memoryNext');if(next){next.disabled=true;next.textContent='پایان بازی';}return;}
  startMemoryGame(memoryLevel+1);
 }
 function drawTarot(){
