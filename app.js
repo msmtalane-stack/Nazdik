@@ -521,7 +521,7 @@ function scrollScreenTop() {
 async function goPage(page) {
   S.preview=false;
   if(!requireLogin()) return;
-  if(page==='discover') S.searchFiltersOpen=true;
+  if(page==='discover'){S.searchFiltersOpen=true;S.searchHasRun=false;}
   scrollScreenTop();
   if(S.demo){
     if(page==='chats')await loadChats();
