@@ -213,3 +213,19 @@ html,body{height:auto!important;min-height:0!important}
 #app .profile-location{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(188,151,87,.09);color:#96733d;font-size:11px;line-height:1.8;display:flex;align-items:center;gap:6px}
 @keyframes nazdikOrbit{to{transform:rotate(360deg)}}
 @keyframes nazdikPulse{50%{box-shadow:0 0 0 8px rgba(196,154,83,0)}}
+
+
+/* Nearby results are a real page; keep the bottom tabs visible during search and scrolling. */
+#app .nearby-loading-screen{
+  position:relative!important;inset:auto!important;z-index:1!important;
+  width:auto!important;height:auto!important;min-height:320px!important;
+  max-height:none!important;overflow:hidden!important;margin:10px 0 18px!important;
+}
+#nav.bottom-nav{position:fixed!important;z-index:99999!important;bottom:0!important;left:50%!important;transform:translateX(-50%)!important}
+.main{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
+#app .nearby-results-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px;padding:15px 16px;border-radius:20px;background:linear-gradient(125deg,rgba(74,49,82,.94),rgba(30,67,70,.94));border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+#app .nearby-results-head h2{margin:0 0 4px;font-size:19px;color:#fff}
+#app .nearby-results-head .muted{margin:0;font-size:11px;color:#d3c4d9}
+#app .nearby-results-head button{flex:none;padding:9px 12px;font-size:11px}
+#app .profile-card{position:relative;z-index:1}
+@media(max-width:520px){#app .nearby-results-head{padding:13px 12px}#app .nearby-results-head h2{font-size:17px}#app .nearby-results-head button{font-size:10px;padding:8px 10px}}
