@@ -542,7 +542,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='loginSubmit') return loginSubmit();
   if(action==='searchProfiles') return searchProfiles();
   if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;render();if(S.searchFiltersOpen)document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
-  if(action==='resetSearchFilters'){S.city='همه شهرها';S.gender='همه جنسیت‌ها';S.minAge=18;S.maxAge=99;S.minHeightFilter='';S.maxHeightFilter='';S.searchInterests='';try{localStorage.removeItem('nazdik-search-interests')}catch(_){}render();return;}
+  if(action==='resetSearchFilters'){S.city='همه شهرها';S.gender='همه جنسیت‌ها';S.minAge=18;S.maxAge=99;S.minHeightFilter='';S.maxHeightFilter='';S.searchInterests='';S.searchHasRun=false;S.searchFiltersOpen=true;S.profiles=[];try{localStorage.removeItem('nazdik-search-interests')}catch(_){}render();return;}
   if(action==='saveAdminSettings') return saveAdminSettings();
   if(action==='reviewVerification') return reviewVerification(target.dataset.id,target.dataset.status);
   if(action==='reportStatus') return reviewReport(target.dataset.id,target.dataset.status);
