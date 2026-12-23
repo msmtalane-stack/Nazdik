@@ -124,6 +124,7 @@ function renderDiscoverPage() {
 }
 function render() {
   if (!app) return;
+  app.classList.toggle('register-view', S.page === 'register');
   // Settings are available to all authenticated members; admin remains owner-only.
   if (S.page === 'admin' && S.user?.role !== 'owner') S.page = 'discover';
   navState();
