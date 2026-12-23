@@ -61,7 +61,7 @@ async function currentUser(request, env) {
   if (!data.sub || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
   const session = await env.DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?').bind(await sha256(raw), now()).first();
   if (!session || session.user_id !== data.sub) return null;
-  return await env.DB.prepare(`SELECT id, identifier, identifier_type, display_name, gender, city, age, height_cm, bio, role, status
+  return await env.DB.prepare(`SELECT id, identifier, identifier_type, display_name, gender, city, age, height_cm, bio, role, status, moderation_notice
     FROM users WHERE id = ? AND status = 'active'`).bind(data.sub).first();
 }
 async function readBody(request) {
@@ -116,7 +116,7 @@ function responseHeaders(origin) {
 }
 function userDto(u) {
   return { id: u.id, identifier: u.identifier, identifier_type: u.identifier_type, name: u.display_name,
-    display_name: u.display_name, age: u.age, gender: u.gender, city: u.city, role: u.role, bio: u.bio || '' };
+    display_name: u.display_name, age: u.age, gender: u.gender, city: u.city, role: u.role, bio: u.bio || '', moderation_notice: u.moderation_notice || '' };
 }
 
 async function readAppSettings(env) {
@@ -154,6 +154,8 @@ async function route(request, env, url) {
     const limited = await enforceRateLimit(request, env, url);
     if (limited) return new Response(limited.body, { status: limited.status, headers: { ...Object.fromEntries(limited.headers), ...H, 'Retry-After': limited.headers.get('Retry-After') || '60' } });
   }
+  await env.DB.prepare("UPDATE users SET status='active',suspended_until=NULL WHERE status='suspended' AND suspended_until IS NOT NULL AND suspended_until<=?").bind(now()).run();
+  await env.DB.prepare("UPDATE users SET moderation_warning_count=0,moderation_reset_at=NULL,moderation_notice='' WHERE moderation_reset_at IS NOT NULL AND moderation_reset_at<=?").bind(now()).run();
 
   // Email OTP endpoints used by the current NAZDIK frontend.
   if (url.pathname === '/api/auth/email/send' && request.method === 'POST') {
@@ -250,8 +252,10 @@ async function route(request, env, url) {
 
   if (url.pathname === '/api/auth/login' && request.method === 'POST') {
     const x = await readBody(request), identifier = String(x.identifier || '').trim().toLowerCase();
-    const user = await env.DB.prepare('SELECT * FROM users WHERE identifier=? AND status=\'active\'').bind(identifier).first();
+    const user = await env.DB.prepare('SELECT * FROM users WHERE identifier=?').bind(identifier).first();
     if (!user || !(await verifyPassword(String(x.password || ''), user.password_hash))) return json({ ok: false, error: 'شناسه یا رمز عبور اشتباه است.' }, 401, H);
+    if(user.status==='suspended') return json({ok:false,error:user.suspended_until?'حساب موقتاً محدود شده است؛ پس از پایان زمان محدودیت دوباره تلاش کن.':'حساب به دلیل گزارش‌های جدی تا بررسی پشتیبانی مسدود شده است.'},403,H);
+    if(user.status!=='active') return json({ok:false,error:'این حساب فعال نیست.'},403,H);
     return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 200, H);
   }
   if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
@@ -616,13 +620,58 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/api/reports' && request.method === 'POST') {
-    const x = await readBody(request), target = String(x.userId || ''), reason = String(x.reason || '').trim();
-    if (!target || target === user.id || !reason) return json({ ok: false, error: 'دلیل گزارش و کاربر معتبر الزامی است.' }, 400, H);
-    const targetUser = await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(target).first();
-    if (!targetUser) return json({ ok: false, error: 'کاربر مورد گزارش پیدا نشد.' }, 404, H);
-    await env.DB.prepare('INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES(?,?,?,?,? ,\'open\',?)')
-      .bind(uid(), user.id, target, reason.slice(0, 250), '', now()).run();
-    return json({ ok: true }, 200, H);
+    const x = await readBody(request), target = String(x.userId || ''), category = String(x.category || '').trim();
+    const categories = {
+      sexual_content:{label:'ارسال محتوای جنسی یا پورنوگرافی',severity:'high'},
+      impersonation:{label:'جعل هویت یا جا زدن خود به‌جای شخص دیگر',severity:'high'},
+      underage:{label:'احتمال زیر ۱۸ سال بودن',severity:'critical'},
+      harassment:{label:'مزاحمت، تهدید یا آزار',severity:'high'},
+      abuse:{label:'توهین و فحاشی',severity:'high'},
+      inappropriate:{label:'محتوای نامناسب دیگر',severity:'normal'},
+      dislike:{label:'خوشم نیامد',severity:'low'},
+      no_interest:{label:'علاقه‌ای نداشتم',severity:'low'}
+    };
+    if (!target || target === user.id || !categories[category]) return json({ok:false,error:'دلیل گزارش و کاربر معتبر را انتخاب کن.'},400,H);
+    const targetUser=await env.DB.prepare("SELECT id,status FROM users WHERE id=? AND status<>'deleted'").bind(target).first();
+    if(!targetUser)return json({ok:false,error:'کاربر مورد گزارش پیدا نشد.'},404,H);
+    const cutoff=new Date(Date.now()-30*864e5).toISOString(),stamp=now(),details=String(x.details||'').trim().slice(0,500);
+    const duplicate=await env.DB.prepare("SELECT id FROM reports WHERE reporter_id=? AND target_user_id=? AND created_at>=? AND status<>'dismissed' LIMIT 1").bind(user.id,target,cutoff).first();
+    if(duplicate)return json({ok:false,error:'برای این کاربر در ۳۰ روز گذشته گزارش ثبت کرده‌ای.'},409,H);
+    const meta=categories[category],reportId=uid();
+    await env.DB.prepare("INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at,category,severity,automation_action) VALUES(?,?,?,?,?,'open',?,?,?,?)")
+      .bind(reportId,user.id,target,meta.label,details,stamp,category,meta.severity,'queued').run();
+    let action='queued',message='گزارش ثبت شد و برای بررسی نگهداری می‌شود.';
+    if(category==='underage'){
+      await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='حساب تا بررسی پشتیبانی به‌طور موقت غیرفعال شده است.',updated_at=? WHERE id=?").bind(stamp,target).run();
+      action='urgent_review';message='گزارش حساس ثبت شد؛ حساب تا بررسی پشتیبانی موقتاً غیرفعال شد.';
+    }else if(meta.severity==='high'){
+      await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice='گزارش مهمی درباره حساب ثبت شده و در صف بررسی پشتیبانی است.' WHERE id=?").bind(target).run();
+      action='priority_review';message='گزارش مهم ثبت شد و برای بررسی پشتیبانی اولویت گرفت.';
+    }
+    let reportCount=0,lowCount=0;
+    if(meta.severity!=='low'){
+      const count=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND severity<>'low' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
+      reportCount=Number(count?.n||0);
+      if(reportCount===10){
+        await env.DB.prepare("UPDATE users SET moderation_warning_count=moderation_warning_count+1,moderation_notice='به دلیل دریافت چند گزارش مستقل، یک اخطار رسمی دریافت کرده‌ای. تکرار تخلف می‌تواند باعث مسدودی حساب شود.' WHERE id=?").bind(target).run();
+        action='warning';message='گزارش ثبت شد؛ حساب موردنظر به حد اخطار رسیده است.';
+      }
+      if(reportCount>=20){
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='حساب به دلیل ۲۰ گزارش مستقل تا بررسی پشتیبانی مسدود شده است.',updated_at=? WHERE id=?").bind(stamp,target).run();
+        action='blocked_review';message='۲۰ گزارش مستقل ثبت شد؛ حساب تا بررسی پشتیبانی مسدود شد.';
+      }
+    }else{
+      const count=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND severity='low' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
+      lowCount=Number(count?.n||0);
+      if(lowCount>=10){
+        const until=new Date(Date.now()+60*60*1000).toISOString(),resetAt=new Date(Date.now()+3*60*60*1000).toISOString();
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=?,moderation_reset_at=?,moderation_notice='به دلیل گزارش‌های متعدد عدم سازگاری، محدودیت موقت یک‌ساعته اعمال شد.' WHERE id=? AND status='active'").bind(until,resetAt,target).run();
+        action='temporary_restriction';message='بازخورد ثبت شد؛ در صورت تکرار زیاد، محدودیت کوتاه‌مدت اعمال می‌شود.';
+      }
+    }
+    await env.DB.prepare("UPDATE reports SET automation_action=? WHERE id=?").bind(action,reportId).run();
+    const total=meta.severity==='low'?lowCount:reportCount;
+    return json({ok:true,action,reportCount:total,message},200,H);
   }
 
   if (url.pathname === '/api/blocks' && request.method === 'POST') {
@@ -775,18 +824,33 @@ async function route(request, env, url) {
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
     const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
     const paid = await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(amount_irr),0) AS total FROM payments WHERE status='paid'").first();
-    return json({ ok: true, users: users.n, paid_transactions: paid.n, revenue_irr: paid.total }, 200, H);
+    const openReports=await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE status='open'").first();
+    const urgent=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE moderation_review_required=1").first();
+    return json({ok:true,users:users.n,paid_transactions:paid.n,revenue_irr:paid.total,open_reports:openReports.n,moderation_cases:urgent.n},200,H);
   }
   if (url.pathname === '/api/admin/reports' && request.method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100`).all();
-    return json({ ok: true, reports: results }, 200, H);
+    const {results}=await env.DB.prepare(`SELECT r.id,r.reason,r.details,r.category,r.severity,r.automation_action,r.status,r.created_at,reporter.display_name AS reporter_name,target.display_name AS target_name,target.id AS target_id,target.status AS target_status,target.suspended_until,target.moderation_review_required,(SELECT COUNT(DISTINCT rr.reporter_id) FROM reports rr WHERE rr.target_user_id=r.target_user_id AND rr.status<>'dismissed' AND rr.created_at>=?) AS report_count FROM reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users target ON target.id=r.target_user_id ORDER BY CASE WHEN target.moderation_review_required=1 THEN 0 WHEN r.status='open' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 100`).bind(new Date(Date.now()-30*864e5).toISOString()).all();
+    return json({ok:true,reports:results},200,H);
   }
   if (url.pathname === '/api/admin/reports/action' && request.method === 'POST') {
-    const x = await readBody(request), id = String(x.reportId || ''), next = String(x.status || '');
-    if (!id || !['reviewed','dismissed','actioned'].includes(next)) return json({ ok: false, error: 'وضعیت گزارش معتبر نیست.' }, 400, H);
-    const result = await env.DB.prepare('UPDATE reports SET status=? WHERE id=?').bind(next,id).run();
-    if (!result.meta?.changes) return json({ ok: false, error: 'گزارش پیدا نشد.' }, 404, H);
-    return json({ ok: true }, 200, H);
+    const x=await readBody(request),id=String(x.reportId||''),next=String(x.status||'');
+    if(!id||!['reviewed','dismissed','actioned'].includes(next))return json({ok:false,error:'وضعیت گزارش معتبر نیست.'},400,H);
+    const report=await env.DB.prepare('SELECT target_user_id FROM reports WHERE id=?').bind(id).first();
+    if(!report)return json({ok:false,error:'گزارش پیدا نشد.'},404,H);
+    await env.DB.prepare('UPDATE reports SET status=? WHERE id=?').bind(next,id).run();
+    const pending=await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE target_user_id=? AND status='open' AND severity IN ('high','critical')").bind(report.target_user_id).first();
+    if(Number(pending?.n||0)===0)await env.DB.prepare("UPDATE users SET moderation_review_required=0 WHERE id=?").bind(report.target_user_id).run();
+    return json({ok:true},200,H);
+  }
+  if(url.pathname==='/api/admin/users/action'&&request.method==='POST'){
+    const x=await readBody(request),target=String(x.userId||''),action=String(x.action||'');
+    if(!target||!['suspend','restore'].includes(action))return json({ok:false,error:'درخواست مدیریت حساب معتبر نیست.'},400,H);
+    const found=await env.DB.prepare("SELECT id FROM users WHERE id=? AND role<>'owner' AND status<>'deleted'").bind(target).first();
+    if(!found)return json({ok:false,error:'کاربر پیدا نشد یا امکان تغییر حساب مالک وجود ندارد.'},404,H);
+    if(action==='suspend')await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,updated_at=? WHERE id=?").bind(now(),target).run();
+    else await env.DB.prepare("UPDATE users SET status='active',suspended_until=NULL,moderation_reset_at=NULL,moderation_warning_count=0,moderation_notice='',moderation_review_required=0,updated_at=? WHERE id=?").bind(now(),target).run();
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,target_id,metadata,created_at) VALUES(?,?,?,?,?,?)').bind(uid(),user.id,'moderation_'+action,target,JSON.stringify({source:'owner_panel'}),now()).run();
+    return json({ok:true,status:action==='suspend'?'suspended':'active'},200,H);
   }
   return json({ ok: false, error: 'مسیر پیدا نشد.' }, 404, H);
 }
