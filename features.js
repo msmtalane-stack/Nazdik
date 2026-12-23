@@ -197,7 +197,7 @@ function startMemoryGame(level=memoryLevel){
  if(memoryFlipTimer){clearTimeout(memoryFlipTimer);memoryFlipTimer=null}
  memoryLevel=Math.max(1,Math.min(1000,Number(level)||1));
  const theme=memoryThemes[Math.floor((memoryLevel-1)/8)%memoryThemes.length];
- const pairs=Math.min(15,7+Math.floor((memoryLevel-1)/25));
+ const pairs=Math.min(12,7+Math.floor((memoryLevel-1)/25));
  const chosen=[...theme.cards].sort(()=>Math.random()-.5).slice(0,pairs);
  memoryDeck=[...chosen,...chosen].map((v,i)=>({id:i,value:v})).sort(()=>Math.random()-.5);
  memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;memoryComplete=false;memoryTimeLeft=60;
@@ -284,7 +284,7 @@ function renderNeedleGame(){
  if(!wheel||!pins)return;
  const base=Math.max(.62,3.6-needleLevel*.11);
  wheel.style.animationDuration=base.toFixed(2)+'s';wheel.style.animationDirection=needleDirection<0?'reverse':'normal';wheel.style.animationPlayState='running';
- pins.innerHTML=needlePins.map(a=>'<span class="needle-stuck" style="transform:rotate('+a+'deg) translateY(-91px)"></span>').join('');
+ pins.innerHTML=needlePins.map(a=>'<span class="needle-stuck" style="transform:translate(-50%,-100%) rotate('+a+'deg)"></span>').join('');
  const level=document.getElementById('needleLevel'),count=document.getElementById('needleCount'),best=document.getElementById('needleBest');
  if(level)level.textContent=needleLevel.toLocaleString('fa-IR');
  if(count)count.textContent=Math.max(0,needleLevel*5-needlePins.length).toLocaleString('fa-IR');
@@ -352,7 +352,7 @@ async function submitDinoScore(score){
 }
 function initDinoCanvas(){
  gameCanvas=document.getElementById('dinoCanvas');if(!gameCanvas)return;gameCtx=gameCanvas.getContext('2d');
- gamePlayerY=0;gameObstacles=[];gameCoins=[];gameParticles=[];gameScore=0;gameDistance=0;gameSpeed=5.2;gameShield=0;gameDoubleJump=false;gameRunning=false;drawDinoScene();
+ gamePlayerY=0;gameObstacles=[];gameCoins=[];gameParticles=[];gameScore=0;gameDistance=0;gameSpeed=5.2;gameShield=0;gameDoubleJump=false;gameRunning=false;const bestNode=document.getElementById('dinoBest');if(bestNode)bestNode.textContent=gameBest.toLocaleString('fa-IR');drawDinoScene();
  const tap=()=>jumpDino();gameCanvas.onpointerdown=tap;
 }
 function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
