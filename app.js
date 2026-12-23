@@ -399,6 +399,14 @@ async function requestProfileVerification(){
 async function proposeSafeDate(){
  if(!S.selected||S.preview){notify('ابتدا وارد یک گفت‌وگوی واقعی شو.');return;}
  try{
+  const existing=await api('/api/date-plans?conversationId='+encodeURIComponent(S.selected));
+  const pending=(existing.plans||[]).find(p=>p.status==='proposed'&&p.created_by!==S.user?.id);
+  if(pending){
+   const accept=window.confirm('پیشنهاد قرار: '+pending.place_name+'، '+pending.city+'، '+new Date(pending.scheduled_at).toLocaleString('fa-IR')+'\\n\\nبرای پذیرش تأیید کن؛ برای رد، لغو را بزن و سپس رد را انتخاب کن.');
+   const status=accept?'accepted':(window.confirm('پیشنهاد قرار رد شود؟')?'declined':'');
+   if(status){await api('/api/date-plans/'+encodeURIComponent(pending.id)+'/respond',{status},'POST');notify(status==='accepted'?'قرار پذیرفته شد. جزئیات را در گفت‌وگو هماهنگ کنید.':'پیشنهاد قرار رد شد.');}
+   return;
+  }
   const place_name=(window.prompt('نام یک مکان عمومی و امن (مثلاً کافه یا مرکز فرهنگی):')||'').trim();
   if(!place_name)return;
   const city=(window.prompt('شهر محل قرار:')||S.profile?.city||S.user?.city||'').trim();
