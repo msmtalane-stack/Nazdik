@@ -24,7 +24,7 @@ let avatarData = ''; try { avatarData = localStorage.getItem('nazdik-avatar-v1')
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
 let S = {
-  page: 'home', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
+  page: 'home', discoveryStage:'precision', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
   demoOtpMode: false,
   profile: null, profiles: [], chats: [], messages: [], hasMoreMessages:false, loadingOlder:false, plans: [],
   subscription: null, freeChats: null, adminReports: [], adminSettings: null, adminPayments: [], adminVerifications: [], presenceMode:'online', city: 'همه شهرها', gender: 'همه جنسیت‌ها',
@@ -116,8 +116,9 @@ function renderDiscoverPage() {
     '<div class="field"><label for="searchInterests">علاقه‌های موردنظر</label><input id="searchInterests" placeholder="موسیقی، سفر، ورزش" value="'+esc(S.searchInterests)+'"><small>برای پیشنهاد افراد با علایق مشترک.</small></div>'+
     '<div class="nearby-panel gps-nearby-panel"><div><b><span class="gps-mark">⌖ GPS</span> جست‌وجوی افراد اطراف</b><small>فقط پس از اجازه تو؛ مختصات دقیق در نتایج دیگران نمایش داده نمی‌شود.</small></div><label class="switch"><input id="nearbyEnabled" type="checkbox"><span></span></label></div>'+
     '<div class="field"><label for="radiusKm">شعاع جست‌وجو</label><select id="radiusKm"><option value="5">۵ کیلومتر</option><option value="10">۱۰ کیلومتر</option><option value="25" selected>۲۵ کیلومتر</option><option value="50">۵۰ کیلومتر</option><option value="100">۱۰۰ کیلومتر</option></select></div></section>';
-  if(S.searchHasRun) return results+(S.searchFiltersOpen?filters:'');
-  return results+filters+'<div class="empty search-start"><b>هنوز جست‌وجویی انجام نشده</b><p>برای دیدن افراد، فیلترها را انتخاب کن و دکمه جست‌وجو را بزن.</p></div>';
+  const backTab='<div class="discover-stage-back"><button type="button" class="secondary precision-return-button" data-action="backToPrecision">↩ بازگشت به آشنایی دقیق</button></div>';
+  if(S.searchHasRun) return backTab+results+(S.searchFiltersOpen?filters:'');
+  return backTab+results+filters+'<div class="empty search-start"><b>هنوز جست‌وجویی انجام نشده</b><p>فیلترها را انتخاب کن و دکمه جست‌وجو را بزن.</p></div>';
 }
 function render() {
   if (!app) return;
@@ -144,6 +145,8 @@ function render() {
       <p class="auth-legal">${cfg.SMS_ENABLED===true?'کد ورود را فقط در همین صفحه وارد کن.':'حالت آزمایشی: برای ورود کد ۱۲۳۴۵۶ را وارد کن. این ورود فقط روی همین دستگاه است و دسترسی مالک یا پرداخت واقعی نمی‌دهد.'}</p></section>`;
   } else if (S.page === 'terms') {
     app.innerHTML = `<section class="auth-panel terms-panel"><span class="eyebrow">NAZDIK · پیش از ورود</span><h2>قوانین استفاده</h2><p class="muted">استفاده از نزدیک مستلزم رعایت قوانین جاری کشور و احترام به حقوق سایر کاربران است.</p><div class="card terms-copy"><p>مزاحمت، تهدید، کلاهبرداری، جعل هویت و انتشار محتوای غیرقانونی ممنوع است.</p><p>اطلاعات شخصی مطابق سیاست حفظ حریم خصوصی استفاده می‌شود.</p><p>با پذیرش، رعایت این شرایط را متعهد می‌شوید.</p><a href="privacy.html" target="_blank" rel="noopener">مطالعه سیاست حفظ حریم خصوصی</a></div><label class="checkline"><input id="termsAccepted" type="checkbox"><span>متن را مطالعه کردم و می‌پذیرم.</span></label><button type="button" class="otp-verify" data-action="acceptTerms">پذیرش و ورود به نزدیک</button></section>`;
+  } else if (S.page === 'discover' && S.discoveryStage === 'precision') {
+    app.innerHTML = '<section class="discover-precision"><div class="discover-precision-heading"><span class="eyebrow">NAZDIK · SMART MATCH</span><h2>آشنایی دقیق</h2><p class="muted">ابتدا معیارهای آشنایی‌ات را مشخص کن؛ سپس وارد صفحه جست‌وجوی افراد می‌شوی.</p></div><div id="precisionPreferences"></div></section>';
   } else if (S.page === 'discover' && S.searchLoading) {
     app.innerHTML = `<section class="nearby-loading-screen"><div class="nearby-loader-orbit"><span></span><i>⌖</i></div><span class="nearby-loading-kicker">NAZDIK · SMART DISCOVERY</span><h2>در حال پیدا کردن افراد نزدیک…</h2><p>داریم محدوده انتخابی و فیلترهای تو را بررسی می‌کنیم.</p><div class="nearby-loading-steps"><div class="nearby-step active"><span>✓</span> آماده‌سازی جست‌وجو</div><div class="nearby-step active"><span class="nearby-pulse"></span> بررسی محدوده و موقعیت</div><div class="nearby-step"><span>3</span> مرتب‌سازی پروفایل‌ها</div></div><small>موقعیت دقیق تو یا دیگران در پروفایل نمایش داده نمی‌شود.</small></section>`;
   } else if (S.page === 'discover') {
@@ -521,7 +524,7 @@ function scrollScreenTop() {
 async function goPage(page) {
   S.preview=false;
   if(!requireLogin()) return;
-  if(page==='discover'){S.searchFiltersOpen=true;S.searchHasRun=false;}
+  if(page==='discover'){S.discoveryStage='precision';S.searchFiltersOpen=false;S.searchHasRun=false;}
   scrollScreenTop();
   if(S.demo){
     if(page==='chats')await loadChats();
@@ -547,11 +550,12 @@ if(app) app.addEventListener('click', async event => {
   if(action==='verifyRegisterCode') return verifyPhoneCode('register');
   if(action==='sendLoginCode' || action==='resendLoginCode') return sendPhoneCode('login');
   if(action==='verifyLoginCode') return verifyPhoneCode('login');
-  if(action==='acceptTerms'){if(!$('#termsAccepted')?.checked){notify('برای ادامه، پذیرش قوانین را تأیید کن.');return;}try{localStorage.setItem(termsStorageKey(),'accepted');}catch(_){notify('ذخیره پذیرش قوانین ممکن نیست؛ فضای مرورگر را بررسی کن.');return;}S.page='discover';render();return;}
+  if(action==='acceptTerms'){S.discoveryStage='precision';if(!$('#termsAccepted')?.checked){notify('برای ادامه، پذیرش قوانین را تأیید کن.');return;}try{localStorage.setItem(termsStorageKey(),'accepted');}catch(_){notify('ذخیره پذیرش قوانین ممکن نیست؛ فضای مرورگر را بررسی کن.');return;}S.page='discover';render();return;}
   if(action==='loginSubmit') return loginSubmit();
-  if(action==='searchProfiles') return searchProfiles();
+  if(action==='searchProfiles'){S.discoveryStage='search';return searchProfiles();}
   if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;render();if(S.searchFiltersOpen)requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
-  if(action==='backToSearch'){S.searchHasRun=false;S.searchFiltersOpen=true;render();requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
+  if(action==='backToSearch'){S.searchHasRun=false;S.searchFiltersOpen=true;S.discoveryStage='search';render();requestAnimationFrame(()=>document.getElementById('searchSettings')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
+  if(action==='backToPrecision'){S.discoveryStage='precision';S.searchHasRun=false;S.searchFiltersOpen=false;S.profiles=[];render();scrollScreenTop();return;}
   if(action==='resetSearchFilters'){S.city='همه شهرها';S.gender='همه جنسیت‌ها';S.minAge=18;S.maxAge=99;S.minHeightFilter='';S.maxHeightFilter='';S.searchInterests='';S.searchHasRun=false;S.searchFiltersOpen=true;S.profiles=[];try{localStorage.removeItem('nazdik-search-interests')}catch(_){}render();return;}
   if(action==='saveAdminSettings') return saveAdminSettings();
   if(action==='reviewVerification') return reviewVerification(target.dataset.id,target.dataset.status);
@@ -597,6 +601,8 @@ if(app) app.addEventListener('keydown', event => { if(event.target.id==='message
 if(app) app.addEventListener('input', event => { if(event.target.id==='messageText'){event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,120)+'px';} });
 if(app) app.addEventListener('change', event => { if(event.target.id==='profilePhoto') saveAvatar(event.target.files?.[0]); if(event.target.id==='chatImageFile') sendMedia(event.target.files?.[0],'image'); if(event.target.id==='presenceMode') savePresence(event.target.value); if(event.target.id==='nearbyEnabled' && !event.target.checked) api('/api/location',{enabled:false}).then(()=>notify('موقعیت ذخیره‌شده پاک شد.')).catch(e=>notify(e.message)); if(event.target.id==='notifSetting') localStorage.setItem('nazdik-notifications',event.target.checked?'on':'off'); if(event.target.id==='previewSetting') localStorage.setItem('nazdik-message-preview',event.target.checked?'on':'off'); });
 async function saveAvatar(file) { if(!file) return; if(!file.type.startsWith('image/')) { notify('فقط فایل تصویر انتخاب کن.'); return; } if(file.size>8*1024*1024) { notify('حجم عکس باید کمتر از ۸ مگابایت باشد.'); return; } const reader=new FileReader(); reader.onload=()=>{ const img=new Image(); img.onload=()=>{ const canvas=document.createElement('canvas'), max=480, scale=Math.min(1,max/Math.max(img.width,img.height)); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale); canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); avatarData=canvas.toDataURL('image/jpeg',.78); try { localStorage.setItem('nazdik-avatar-v1',avatarData); } catch(_) { notify('فضای ذخیره‌سازی گوشی کافی نیست.'); return; } render(); notify('عکس پروفایل روی این دستگاه ذخیره شد.'); }; img.onerror=()=>notify('خواندن تصویر ناموفق بود.'); img.src=reader.result; }; reader.readAsDataURL(file); }
+window.NAZDIK_OPEN_PEOPLE_SEARCH=()=>{S.discoveryStage='search';S.searchHasRun=false;S.searchFiltersOpen=true;S.profiles=[];render();scrollScreenTop();};
+window.NAZDIK_BACK_TO_PRECISION=()=>{S.discoveryStage='precision';S.searchHasRun=false;S.searchFiltersOpen=false;S.profiles=[];render();scrollScreenTop();};
 if(nav) nav.addEventListener('click', event => { const target=event.target.closest('[data-page]'); if(target) goPage(target.dataset.page); });
 let callRuntime=null;
 function callStatus(t){const el=$('#callStatus');if(el)el.textContent=t;}
