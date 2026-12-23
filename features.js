@@ -281,7 +281,7 @@ function renderNeedleGame(){
  pins.innerHTML=needlePins.map(a=>'<span class="needle-stuck" style="transform:rotate('+a+'deg) translateY(-91px)"></span>').join('');
  const level=document.getElementById('needleLevel'),count=document.getElementById('needleCount'),best=document.getElementById('needleBest');
  if(level)level.textContent=needleLevel.toLocaleString('fa-IR');
- if(count)count.textContent=Math.max(0,Math.min(50,needleLevel*5)-needlePins.length).toLocaleString('fa-IR');
+ if(count)count.textContent=Math.max(0,needleLevel*5-needlePins.length).toLocaleString('fa-IR');
  if(best)best.textContent=needleBest.toLocaleString('fa-IR');
  scheduleNeedleMotion();
 }
@@ -307,11 +307,11 @@ function throwNeedle(){
    return;
   }
   needlePins.push(angle);needleBusy=false;
-  const target=Math.min(50,needleLevel*5);
+  const target=needleLevel*5;
   if(needlePins.length>=target){
    needleLevel++;needlePins=[];
    if(needleLevel>needleBest){needleBest=needleLevel;localStorage.setItem('nazdik-needle-best-level',String(needleBest))}
-   const status=document.getElementById('needleStatus');if(status)status.textContent='مرحله بعد! این بار '+Math.min(50,needleLevel*5)+' سوزن داری؛ سرعت و جهت چرخ هم متغیرتر می‌شود.';
+   const status=document.getElementById('needleStatus');if(status)status.textContent='مرحله بعد! این بار '+needleLevel*5+' سوزن داری؛ سرعت و جهت چرخ هم متغیرتر می‌شود.';
   }else{
    const status=document.getElementById('needleStatus');if(status)status.textContent='خوب بود؛ '+(target-needlePins.length)+' سوزن دیگر باقی مانده.';
   }
