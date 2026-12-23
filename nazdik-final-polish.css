@@ -128,3 +128,43 @@ body:has(.auth-panel-wide) .auth-panel-wide .auth-legal{
 .main.register-view>.auth-panel-wide>.field:has(#identifier) label{margin:0 0 4px!important}
 .main.register-view>.auth-panel-wide>.field:has(#identifier) input{margin:0!important}
 .main.register-view>.auth-panel-wide .auth-legal{margin:7px 0 0!important;padding:7px 0 0!important}
+
+
+/* Full-viewport conversation: keep the app tabs fixed and visible */
+body:has(#app .chat-screen){overflow:hidden!important;height:100dvh!important}
+body:has(#app .chat-screen) .shell>.topbar{display:none!important}
+body:has(#app .chat-screen) #app.main{
+ position:fixed!important;inset:0 0 calc(66px + env(safe-area-inset-bottom)) 0!important;
+ width:100vw!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;z-index:10!important;
+ display:block!important;box-sizing:border-box!important;
+}
+body:has(#app .chat-screen) .chat-screen{
+ display:flex!important;flex-direction:column!important;gap:8px!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:0!important;padding: max(8px,env(safe-area-inset-top)) 10px 7px!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+}
+body:has(#app .chat-screen) .chat-topbar{
+ position:relative!important;top:auto!important;flex:0 0 auto!important;
+ width:100%!important;margin:0!important;
+}
+body:has(#app .chat-screen) .chatbox{
+ flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+ margin:0!important;padding:14px 11px!important;box-sizing:border-box!important;
+}
+body:has(#app .chat-screen) .chat-compose-area{
+ position:relative!important;inset:auto!important;bottom:auto!important;flex:0 0 auto!important;
+ width:100%!important;margin:0!important;padding:6px!important;
+}
+body:has(#app .chat-screen) .chat-compose-area .composer{position:relative!important;bottom:auto!important}
+body:has(#app .chat-screen) #nav.bottom-nav,
+body:has(#app .chat-screen) body>#nav.bottom-nav:not(.hidden){
+ position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:0!important;
+ transform:translateX(-50%)!important;width:min(820px,100vw)!important;z-index:100000!important;
+}
+.chats-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.chats-heading h2{margin:0}
+.notification-enable{flex:0 0 auto;max-width:58%;padding:9px 12px!important;border:1px solid #e9cbd8!important;border-radius:13px!important;background:#fff0f5!important;color:#9b4568!important;font-size:10px!important;font-weight:700!important;box-shadow:none!important}
+@media(max-width:380px){.notification-enable{font-size:9px!important;padding:8px 9px!important}}
