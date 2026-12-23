@@ -288,7 +288,7 @@ function renderNeedleGame(){
 function currentNeedleRotation(){
  const wheel=document.getElementById('needleWheel');if(!wheel)return 0;
  const tr=getComputedStyle(wheel).transform;if(!tr||tr==='none')return 0;
- const m=tr.match(/matrix\\(([^)]+)\\)/);if(!m)return 0;
+ const m=tr.match(/matrix\(([^)]+)\)/);if(!m)return 0;
  const v=m[1].split(',').map(Number);return (Math.atan2(v[1],v[0])*180/Math.PI+360)%360;
 }
 function throwNeedle(){
