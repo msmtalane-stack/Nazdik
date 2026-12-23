@@ -27,7 +27,7 @@ let S = {
   page: 'home', token: saved.token || '', user: saved.user || null, demo: saved.demo === true,
   demoOtpMode: false,
   profile: null, profiles: [], chats: [], messages: [], hasMoreMessages:false, loadingOlder:false, plans: [],
-  subscription: null, freeChats: null, adminReports: [], adminSettings: null, adminPayments: [], presenceMode:'online', city: 'همه شهرها', gender: 'همه جنسیت‌ها',
+  subscription: null, freeChats: null, adminReports: [], adminSettings: null, adminPayments: [], adminVerifications: [], presenceMode:'online', city: 'همه شهرها', gender: 'همه جنسیت‌ها',
   selected: null, selectedOtherId: null, selectedName: '', preview: false, incomingCall: null, registerStep:1, demoPhone:'', searchInterests:localStorage.getItem('nazdik-search-interests')||'', minAge:18, maxAge:99, minHeightFilter:'', maxHeightFilter:'', searchFiltersOpen:false
 };
 const normalizeIdentifier = value => String(value || '').trim().toLowerCase().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
@@ -136,6 +136,7 @@ function render() {
         <label class="checkline"><input id="adminFemaleUnlimited" type="checkbox" ${cfg.female_unlimited !== false ? 'checked' : ''}><span>گفت‌وگوی نامحدود برای حساب‌های زن فعال باشد</span></label>
         <div class="actions">${btn('ذخیره تنظیمات اشتراک','saveAdminSettings')}</div>
       </section>
+      <h3 class="section-title">درخواست‌های تأیید حساب</h3>${S.adminVerifications.length?S.adminVerifications.map(v=>`<div class="card stack"><b>${esc(v.display_name||"کاربر")} · ${esc(v.identifier||"")}</b><p class="tiny">وضعیت: ${esc(v.status)} · ${esc(v.created_at||"")} ${v.reference_note? " · "+esc(v.reference_note):""}</p>${v.status==="pending"?`<div class="actions"><button data-action="reviewVerification" data-id="${esc(v.id)}" data-status="verified">تأیید حساب</button><button class="danger" data-action="reviewVerification" data-id="${esc(v.id)}" data-status="rejected">رد درخواست</button></div>`:""}</div>`).join(""):'<div class="empty">درخواست تأییدی ثبت نشده است.</div>'}
       <h3 class="section-title">گزارش‌های کاربران</h3>${S.adminReports.length?S.adminReports.map(r=>`<div class="card stack"><b>${esc(r.target_name||'کاربر')}</b><p class="tiny">گزارش‌دهنده: ${esc(r.reporter_name||'کاربر')} · ${esc(r.reason)} · وضعیت: ${esc(r.status)}</p><div class="actions"><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="reviewed" class="secondary">بررسی شد</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="dismissed" class="ghost">رد گزارش</button><button data-action="reportStatus" data-id="${esc(r.id)}" data-status="actioned" class="danger">اقدام انجام شد</button>${r.target_status==='suspended'?'<button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="restore" class="secondary">رفع تعلیق</button>':'<button data-action="suspendReportedUser" data-id="${esc(r.target_id)}" data-status="suspend" class="danger">تعلیق حساب</button>'}</div></div>`).join(''):'<div class="empty">گزارشی ثبت نشده است.</div>'}
       <div class="actions">${btn('بازگشت به پروفایل','profile','ghost')}</div>`;
   } else if (S.page === 'profile') {
@@ -336,8 +337,8 @@ async function toggleVoiceRecord(){
 async function loadPlans() { const d=await api('/api/plans'); S.plans=d.plans||[]; }
 async function loadAdmin() {
   if(S.user?.role!=='owner') throw new Error('دسترسی غیرمجاز.');
-  const [summary,reports,settings,payments]=await Promise.all([api('/api/admin/summary'),api('/api/admin/reports'),api('/api/admin/settings'),api('/api/admin/payments')]);
-  S.admin=summary; S.adminReports=reports.reports||[]; S.adminSettings=settings.settings||{}; S.adminPayments=payments.payments||[];
+  const [summary,reports,settings,payments,verifications]=await Promise.all([api('/api/admin/summary'),api('/api/admin/reports'),api('/api/admin/settings'),api('/api/admin/payments'),api('/api/admin/verifications')]);
+  S.admin=summary; S.adminReports=reports.reports||[]; S.adminSettings=settings.settings||{}; S.adminPayments=payments.payments||[]; S.adminVerifications=verifications.requests||[];
 }
 async function saveAdminSettings() {
   try {
@@ -359,6 +360,13 @@ async function suspendReportedUser(userId,action){
   if(!window.confirm('حساب این کاربر '+verb+' شود؟'))return;
   try{await api('/api/admin/users/action',{userId,action});await loadAdmin();render();notify('وضعیت حساب به‌روزرسانی شد.');}
   catch(e){notify(e.message);}
+}
+async function reviewVerification(requestId,status){
+ if(S.user?.role!=='owner'||!requestId)return;
+ const label=status==='verified'?'تأیید':'رد';
+ if(!window.confirm('درخواست بررسی حساب '+label+' شود؟'))return;
+ try{await api('/api/admin/verifications/action',{requestId,status},'POST');await loadAdmin();render();notify('نتیجه بررسی ذخیره شد.');}
+ catch(e){notify(e.message);}
 }
 async function reviewReport(reportId,nextStatus) {
   try { await api('/api/admin/reports/action',{reportId,status:nextStatus}); await loadAdmin(); render(); notify('وضعیت گزارش به‌روزرسانی شد.'); }
@@ -470,6 +478,7 @@ if(app) app.addEventListener('click', async event => {
   if(action==='toggleSearchSettings'){S.searchFiltersOpen=!S.searchFiltersOpen;const d=$('#searchSettings');if(d)d.classList.toggle('hidden',!S.searchFiltersOpen);target.setAttribute('aria-expanded',String(S.searchFiltersOpen));target.textContent=S.searchFiltersOpen?'✕ بستن فیلترها':'⚙ فیلترها';if(S.searchFiltersOpen)d?.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
   if(action==='resetSearchFilters'){S.city='همه شهرها';S.gender='همه جنسیت‌ها';S.minAge=18;S.maxAge=99;S.minHeightFilter='';S.maxHeightFilter='';S.searchInterests='';try{localStorage.removeItem('nazdik-search-interests')}catch(_){}render();return;}
   if(action==='saveAdminSettings') return saveAdminSettings();
+  if(action==='reviewVerification') return reviewVerification(target.dataset.id,target.dataset.status);
   if(action==='reportStatus') return reviewReport(target.dataset.id,target.dataset.status);
   if(action==='suspendReportedUser') return suspendReportedUser(target.dataset.id,target.dataset.status);
   if(action==='startChat') return startChat(target.dataset.id);
