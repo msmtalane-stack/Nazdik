@@ -589,3 +589,9 @@ body{min-height:100svh;overflow-x:hidden;background-color:#f4f0f8;background-ima
 .bottom-nav{left:auto;transform:none;width:100%;position:sticky;bottom:0;margin-top:auto;box-shadow:0 -8px 28px rgba(54,42,69,.09)}
 @media(max-width:420px){.main{padding-inline:10px}.main:has(.chat-topbar){padding-inline:8px}.chatbox{height:42dvh;max-height:42dvh;min-height:170px}.chat-quick-actions{gap:4px}.chat-quick-actions>button,.viewonce-toggle{padding:7px 8px!important;font-size:9px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Search action now lives in the filter heading; keep the bottom navigation unobstructed. */
+.filters-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.filters-head-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.filters-head-actions .gps-search-button{min-height:36px;padding:7px 15px;border-radius:12px;white-space:nowrap}
+.gps-search-actions{display:none!important}
