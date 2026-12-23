@@ -194,3 +194,15 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .memory-tile.revealed{background:linear-gradient(145deg,#fff,#e9f4f1)!important;color:#5b557d!important;border-color:#dedaf0!important}
 .memory-tile:disabled{opacity:1!important}
 @media(max-width:420px){.memory-grid{gap:7px}.memory-tile{border-radius:13px!important}}
+
+/* Card finder: larger board and left-aligned restart/next controls */
+.memory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.memory-tile{min-height:66px;aspect-ratio:1/1;font-size:clamp(25px,7vw,38px)!important;transition:opacity .22s ease,transform .22s ease}
+.memory-tile.revealed{animation:memoryCardReveal .22s ease-out}
+@keyframes memoryCardReveal{from{transform:rotateY(80deg) scale(.86);opacity:.45}to{transform:rotateY(0) scale(1);opacity:1}}
+.memory-actions{display:flex;direction:ltr;justify-content:flex-start;gap:9px;margin-top:12px}
+.memory-actions button{min-width:118px;margin:0}
+.memory-actions button:disabled{opacity:.42;cursor:not-allowed}
+#memoryGrid{min-height:150px}
+@media(min-width:520px){.memory-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:380px){.memory-grid{gap:6px}.memory-tile{min-height:58px;border-radius:11px!important}.memory-actions button{min-width:105px;padding:10px 8px!important}}
