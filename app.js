@@ -4,6 +4,8 @@ const cfg = window.NAZDIK_CONFIG || {};
 const API = String(cfg.API_BASE || '').replace(/\/$/, '');
 const $ = s => document.querySelector(s);
 const app = $('#app'), nav = $('#nav'), status = $('#status');
+// Keep the primary navigation outside .shell so mobile overflow/layout cannot trap fixed positioning.
+if(nav && nav.parentElement !== document.body) document.body.appendChild(nav);
 const cities = ['ارومیه','تبریز','تهران','اصفهان','شیراز','مشهد','سنندج','کرمانشاه'];
 const cityCenters = {'ارومیه':[37.5527,45.0761],'تبریز':[38.0962,46.2738],'تهران':[35.6892,51.3890],'اصفهان':[32.6546,51.6680],'شیراز':[29.5918,52.5837],'مشهد':[36.2605,59.6168],'سنندج':[35.3149,46.9988],'کرمانشاه':[34.3142,47.0650]};
 function cityDistanceKm(a,b) {
