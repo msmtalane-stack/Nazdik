@@ -754,7 +754,7 @@ async function route(request, env, url) {
     const updateUrl = String(x.update_url || '').trim();
     const message = String(x.update_message || '').trim().slice(0, 240);
     const maintenance = x.maintenance;
-    const versionPattern = /^\\d+\\.\\d+\\.\\d+$/;
+    const versionPattern = /^\d+\.\d+\.\d+$/;
     if (!versionPattern.test(latest) || !versionPattern.test(minimum) ||
         (updateUrl && !/^https:\\/\\//i.test(updateUrl)) ||
         typeof maintenance !== 'boolean' || !message) {
