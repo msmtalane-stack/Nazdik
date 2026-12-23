@@ -17,7 +17,8 @@
 .connection-state{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:700;line-height:1.2;color:#399b82}
 .connection-state:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #399b8222}
 .connection-state[data-state="connecting"]{color:#c28a45}
-.connection-state[data-state="connecting"]:before{animation:connection-pulse 1.1s ease-in-out infinite}
+.connection-state[data-state="connecting"]:before,.connection-state[data-state="reconnecting"]:before{animation:connection-pulse 1.1s ease-in-out infinite}
+.connection-state[data-state="reconnecting"]{color:#a16b73}
 .connection-state[data-state="offline"]{color:#a16b73}
 .topbar .brand{max-width:42%}
 @keyframes connection-pulse{50%{opacity:.35;transform:scale(.75)}}
@@ -28,6 +29,6 @@
 <nav id="nav" class="bottom-nav hidden"><button data-page="discover">⌕<small>افراد نزدیک</small></button><button data-page="chats">♡<small>گفت‌وگوها</small></button><button data-page="plans">✦<small>اشتراک</small></button><button data-page="profile">◉<small>پروفایل من</small></button><button data-page="settings">⚙<small>تنظیمات</small></button></nav>
 </div>
 <script src="config.js?v=20261222-4"></script>
-<script src="app.js?v=20261224-14" defer></script>
+<script src="app.js?v=20261224-15" defer></script>
 <script src="features.js?v=20261224-11" defer></script>
 </body></html>
