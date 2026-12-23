@@ -645,8 +645,15 @@ async function route(request, env, url) {
       .bind(reportId,user.id,target,meta.label,details,stamp,category,meta.severity,'queued').run();
     let action='queued',message='گزارش ثبت شد و برای بررسی نگهداری می‌شود.';
     if(category==='underage'){
-      await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='حساب تا بررسی پشتیبانی به‌طور موقت غیرفعال شده است.',updated_at=? WHERE id=?").bind(stamp,target).run();
-      action='urgent_review';message='گزارش حساس ثبت شد؛ حساب تا بررسی پشتیبانی موقتاً غیرفعال شد.';
+      const underageCount=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND category='underage' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
+      reportCount=Number(underageCount?.n||0);
+      if(reportCount>=5){
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='به دلیل ۵ گزارش مستقل درباره احتمال زیر ۱۸ سال بودن، حساب تا بررسی پشتیبانی مسدود شده است. برای پیگیری با پشتیبانی تماس بگیر.',updated_at=? WHERE id=?").bind(stamp,target).run();
+        action='underage_blocked_review';message='۵ گزارش مستقل زیر ۱۸ سال ثبت شد؛ حساب تا بررسی پشتیبانی مسدود شد.';
+      }else{
+        await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice=? WHERE id=?").bind('گزارش احتمال زیر ۱۸ سال بودن ثبت شده است ('+reportCount+' از ۵ گزارش مستقل لازم). تا رسیدن به حد نصاب، حساب مسدود نمی‌شود.',target).run();
+        action='underage_review_pending';message='گزارش ثبت شد؛ برای مسدودی تا بررسی پشتیبانی، ۵ گزارش مستقل لازم است.';
+      }
     }else if(meta.severity==='high'){
       await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice='گزارش مهمی درباره حساب ثبت شده و در صف بررسی پشتیبانی است.' WHERE id=?").bind(target).run();
       action='priority_review';message='گزارش مهم ثبت شد و برای بررسی پشتیبانی اولویت گرفت.';
