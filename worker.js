@@ -129,6 +129,20 @@ async function readAppSettings(env) {
     female_unlimited: values.female_unlimited !== 'false'
   };
 }
+async function readAppRelease(env) {
+  const { results = [] } = await env.DB.prepare(
+    "SELECT key,value FROM app_settings WHERE key IN ('app_latest_version','app_min_version','app_update_url','app_update_message','app_maintenance')"
+  ).all();
+  const values = Object.fromEntries(results.map(x => [x.key, x.value]));
+  return {
+    latest_version: String(values.app_latest_version || '1.0.0'),
+    minimum_version: String(values.app_min_version || '1.0.0'),
+    update_url: String(values.app_update_url || ''),
+    update_message: String(values.app_update_message || 'نسخه جدید نزدیک آماده است.'),
+    maintenance: values.app_maintenance === 'true'
+  };
+}
+
 async function chatQuota(env, user) {
   const settings = await readAppSettings(env);
   if (settings.female_unlimited && user.gender === 'زن') return { unlimited: true, remaining: 0, used: 0 };
@@ -153,6 +167,11 @@ async function route(request, env, url) {
   if (url.pathname !== '/api/health') {
     const limited = await enforceRateLimit(request, env, url);
     if (limited) return new Response(limited.body, { status: limited.status, headers: { ...Object.fromEntries(limited.headers), ...H, 'Retry-After': limited.headers.get('Retry-After') || '60' } });
+  }
+
+  // Public app release configuration. No account data is exposed.
+  if (url.pathname === '/api/app-config' && request.method === 'GET') {
+    return json({ ok: true, app: await readAppRelease(env) }, 200, H);
   }
 
   // Email OTP endpoints used by the current NAZDIK frontend.
@@ -725,6 +744,38 @@ async function route(request, env, url) {
   const isOwner = user.role === 'owner' && user.identifier_type === 'email' &&
     String(user.identifier || '').trim().toLowerCase() === String(env.OWNER_EMAIL || '').trim().toLowerCase();
   if (url.pathname.startsWith('/api/admin/') && !isOwner) return json({ ok: false, error: 'دسترسی غیرمجاز.' }, 403, H);
+  if (url.pathname === '/api/admin/app-release' && request.method === 'GET') {
+    return json({ ok: true, app: await readAppRelease(env) }, 200, H);
+  }
+  if (url.pathname === '/api/admin/app-release' && request.method === 'PUT') {
+    const x = await readBody(request);
+    const latest = String(x.latest_version || '').trim();
+    const minimum = String(x.minimum_version || '').trim();
+    const updateUrl = String(x.update_url || '').trim();
+    const message = String(x.update_message || '').trim().slice(0, 240);
+    const maintenance = x.maintenance;
+    const versionPattern = /^\\d+\\.\\d+\\.\\d+$/;
+    if (!versionPattern.test(latest) || !versionPattern.test(minimum) ||
+        (updateUrl && !/^https:\\/\\//i.test(updateUrl)) ||
+        typeof maintenance !== 'boolean' || !message) {
+      return json({ ok: false, error: 'اطلاعات انتشار معتبر نیست؛ نسخه باید مانند 1.2.0 و لینک باید HTTPS باشد.' }, 400, H);
+    }
+    const stamp = now();
+    const settings = {
+      app_latest_version: latest,
+      app_min_version: minimum,
+      app_update_url: updateUrl,
+      app_update_message: message,
+      app_maintenance: String(maintenance)
+    };
+    for (const [key, value] of Object.entries(settings)) {
+      await env.DB.prepare(`INSERT INTO app_settings(key,value,updated_by,updated_at) VALUES(?,?,?,?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_by=excluded.updated_by,updated_at=excluded.updated_at`)
+        .bind(key, value, user.id, stamp).run();
+    }
+    return json({ ok: true, app: await readAppRelease(env) }, 200, H);
+  }
+
 
   if (url.pathname === '/api/admin/verifications' && request.method === 'GET') {
     const {results}=await env.DB.prepare("SELECT v.id,v.method,v.reference_note,v.status,v.created_at,u.display_name,u.identifier FROM verification_requests v JOIN users u ON u.id=v.user_id ORDER BY CASE v.status WHEN 'pending' THEN 0 ELSE 1 END,v.created_at DESC LIMIT 100").all();
