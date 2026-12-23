@@ -229,3 +229,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .game-choice small{opacity:.7;font-size:11px}
 .game-choice-icon{font-size:25px}
 @media(max-width:420px){.needle-arena{height:300px}.needle-wheel{width:158px;height:158px}.needle-wheel-core{inset:45px}.needle-stuck{height:83px}}
+
+/* Memory game countdown */
+#memoryTimer{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#memoryTimer.memory-time-low{color:#d34c4c}
