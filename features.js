@@ -85,8 +85,8 @@ function birthdayCalc(){
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-feature]');if(!t)return;
  const action=t.dataset.feature;
- if(action==='guides'){e.preventDefault();e.stopPropagation();nav?.querySelectorAll('button').forEach(b=>b.classList.remove('active'));t.classList.add('active');guidePage();return}
- if(action==='entertainment'){e.preventDefault();e.stopPropagation();nav?.querySelectorAll('button').forEach(b=>b.classList.remove('active'));t.classList.add('active');entertainmentPage();return}
+ if(action==='guides'){e.preventDefault();e.stopPropagation();nav?.querySelectorAll('button').forEach(b=>b.classList.remove('active'));t.classList.add('active');guidePage();window.scrollTo({top:0,left:0,behavior:'instant'});document.documentElement.scrollTop=0;document.body.scrollTop=0;app.scrollTop=0;return}
+ if(action==='entertainment'){e.preventDefault();e.stopPropagation();nav?.querySelectorAll('button').forEach(b=>b.classList.remove('active'));t.classList.add('active');entertainmentPage();window.scrollTo({top:0,left:0,behavior:'instant'});document.documentElement.scrollTop=0;document.body.scrollTop=0;app.scrollTop=0;return}
  if(action==='tarotDraw'){drawTarot();return}
  if(action==='tarotDownload'){downloadTarot();return}
  if(action==='gameStart'||action==='gameRestart'){startDinoGame();return}
