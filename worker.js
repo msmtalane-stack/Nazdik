@@ -307,8 +307,7 @@ async function route(request, env, url) {
   const communicationWrite = request.method === 'POST' && (
     url.pathname === '/api/chats' ||
     /^\/api\/chats\/[^/]+\/messages$/.test(url.pathname) ||
-    url.pathname === '/api/calls' ||
-    /^\/api\/calls\/[^/]+\/signals$/.test(url.pathname)
+    /^\/api\/calls(?:\/|$)/.test(url.pathname)
   );
   if (communicationRestricted && (url.pathname === '/api/discover' || communicationWrite)) {
     const until = user.suspended_until ? new Date(user.suspended_until).toLocaleString('fa-IR') : '';
