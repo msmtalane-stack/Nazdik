@@ -224,3 +224,17 @@ body:has(#chatConnectionTools) .main{padding-bottom:calc(132px + env(safe-area-i
 .chat-compose-area .composer .send-button{flex:0 0 40px!important;min-width:40px!important;width:40px!important;height:40px!important;padding:0!important;border-radius:50%!important}
 .conversation-starters,.chat-quick-actions{display:none!important}
 @media(max-width:420px){.chat-compose-area .composer .composer-attach,.chat-compose-area .composer .composer-voice,.chat-compose-area .composer .send-button{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:36px!important}.chat-compose-area .composer textarea{font-size:13px!important}}
+
+
+/* Chat UI: tabs belong at the top of the chat tools, never beside the bottom app navigation. */
+#chatConnectionTools{display:block!important;margin:0 0 8px!important;padding:0!important}
+#chatConnectionTools .chat-subtabs{position:static!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;width:100%!important;margin:0 0 8px!important;display:flex!important;gap:5px!important;z-index:1!important}
+#chatConnectionTools .chat-subtabs button{flex:1 1 0!important;min-width:0!important}
+#chatConnectionTools .chat-tab-panel{margin:0!important}
+#chatConnectionTools .connection-tools-head{display:none!important}
+.chat-preview-tools{display:none!important}
+.chat-compose-area .composer{display:flex!important;align-items:flex-end!important;gap:6px!important}
+.chat-compose-area .composer .composer-voice{order:3!important}
+.chat-compose-area .composer textarea{order:2!important}
+.chat-compose-area .composer .composer-attach{order:1!important}
+.chat-compose-area .composer .send-button{order:4!important}
