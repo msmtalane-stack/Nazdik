@@ -81,19 +81,37 @@ html,body{overflow-x:hidden!important}
 .nearby-results-head{scroll-margin-top:82px}
 
 
-/* Remove the redundant top-level Talk tab; keep its default panel visible. */
-.chat-subtabs [data-tab="talk"]{
-  display:none!important;
-}
-
 /* MSM decorative English lettering */
 .topbar-msm{
   font-family:"Ballet","Great Vibes",cursive!important;
-  font-size:43px!important;
+  font-size:32px!important;
   font-weight:400!important;
   letter-spacing:1.8px!important;
   transform:skewX(-13deg) rotate(-5deg) scaleX(1.08)!important;
   -webkit-text-stroke:.18px currentColor!important;
   opacity:.88;
 }
-@media(max-width:380px){.topbar-msm{font-size:38px!important}}
+@media(max-width:380px){.topbar-msm{font-size:29px!important}}
+
+
+/* Chat screen sub-tabs: dock with the app navigation, not at the top. */
+#chatConnectionTools .chat-subtabs{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:calc(68px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;
+  width:min(820px,calc(100% - 20px))!important;
+  margin:0!important;
+  z-index:99990!important;
+  display:flex!important;
+  padding:5px!important;
+  border:1px solid #e8e5f0!important;
+  border-radius:15px!important;
+  background:rgba(250,248,253,.97)!important;
+  box-shadow:0 5px 20px rgba(40,35,65,.14)!important;
+  backdrop-filter:blur(12px);
+}
+#chatConnectionTools .chat-subtabs [data-tab="talk"]{display:block!important}
+#chatConnectionTools .chat-subtabs button{font-size:11px!important;padding:10px 5px!important}
+body:has(#chatConnectionTools) .main{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
