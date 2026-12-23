@@ -297,6 +297,7 @@ async function route(request, env, url) {
   if (url.pathname === '/api/me' && request.method === 'GET') {
     const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio FROM profiles WHERE user_id=?').bind(user.id).first();
     const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio };
+    if(user.moderation_notice) await env.DB.prepare("UPDATE users SET moderation_notice='' WHERE id=?").bind(user.id).run();
     const sub = await env.DB.prepare(`SELECT s.id,s.status,s.starts_at,s.ends_at,p.title AS plan_title FROM subscriptions s
       LEFT JOIN plans p ON p.id=s.plan_code WHERE s.user_id=? AND s.status='active' AND (s.ends_at IS NULL OR s.ends_at > ?) ORDER BY s.created_at DESC LIMIT 1`).bind(user.id, now()).first();
     return json({ ok: true, user: userDto(user), profile: p, subscription: sub || null, freeChats: await chatQuota(env, user) }, 200, H);
