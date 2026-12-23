@@ -189,3 +189,25 @@ html,body{height:auto!important;min-height:0!important}
 #app .search-start{margin:18px 0 8px;padding:24px 16px;border:1px dashed rgba(181,138,61,.35);border-radius:18px;background:rgba(255,255,255,.52);text-align:center;color:#6d7186;box-shadow:none!important}
 #app .search-start b{display:block;color:#9b7540;font-size:13px;margin-bottom:7px}
 #app .search-start p{font-size:11px;line-height:1.9;margin:0;color:#778096}
+
+/* Nearby search loading and approximate profile location */
+#app .nearby-loading-screen{min-height:390px;margin:12px 0 20px;padding:34px 20px 28px;border:1px solid rgba(185,145,73,.22);border-radius:24px;background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(248,244,235,.96));box-shadow:0 16px 42px rgba(49,39,25,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;position:relative}
+#app .nearby-loading-screen:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(199,159,91,.13),transparent 68%);top:45px;left:50%;transform:translateX(-50%);pointer-events:none}
+#app .nearby-loader-orbit{width:112px;height:112px;border:1px solid rgba(174,132,62,.24);border-radius:50%;display:grid;place-items:center;position:relative;margin-bottom:24px}
+#app .nearby-loader-orbit:before,#app .nearby-loader-orbit:after{content:"";position:absolute;inset:9px;border:2px solid transparent;border-top-color:#bd9654;border-right-color:rgba(189,150,84,.25);border-radius:50%;animation:nazdikOrbit 1.5s linear infinite}
+#app .nearby-loader-orbit:after{inset:-5px;border-top-color:rgba(189,150,84,.38);border-right-color:transparent;animation-duration:2.4s;animation-direction:reverse}
+#app .nearby-loader-orbit i{font-style:normal;font-size:34px;color:#a47b3e;z-index:1}
+#app .nearby-loader-orbit span{position:absolute;width:7px;height:7px;border-radius:50%;background:#c59b55;top:3px;right:26px;box-shadow:0 0 14px rgba(197,155,85,.7)}
+#app .nearby-loading-kicker{font-size:9px;letter-spacing:2px;color:#b18b4d;font-weight:800}
+#app .nearby-loading-screen h2{font-size:19px;color:#343447;margin:10px 0 5px}
+#app .nearby-loading-screen>p{font-size:12px;line-height:1.9;color:#7a7b88;margin:0 0 22px}
+#app .nearby-loading-steps{width:min(100%,290px);display:grid;gap:11px;text-align:right;margin-bottom:20px}
+#app .nearby-step{display:flex;align-items:center;gap:10px;font-size:11px;color:#92919a}
+#app .nearby-step>span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid #ded9ce;font-size:10px}
+#app .nearby-step.active{color:#78613c}
+#app .nearby-step.active>span{border-color:#c5a36b;color:#a17b40;background:rgba(197,163,107,.1)}
+#app .nearby-pulse{width:8px!important;height:8px!important;margin:0 7px;background:#c49a53;box-shadow:0 0 0 5px rgba(196,154,83,.13);animation:nazdikPulse 1s ease-in-out infinite}
+#app .nearby-loading-screen>small{font-size:10px;color:#9a98a0;line-height:1.8}
+#app .profile-location{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(188,151,87,.09);color:#96733d;font-size:11px;line-height:1.8;display:flex;align-items:center;gap:6px}
+@keyframes nazdikOrbit{to{transform:rotate(360deg)}}
+@keyframes nazdikPulse{50%{box-shadow:0 0 0 8px rgba(196,154,83,0)}}
