@@ -1,0 +1,26 @@
+{
+  "id": "/Nazdik/app/",
+  "name": "NAZDIK | نزدیک",
+  "short_name": "NAZDIK",
+  "description": "آشنایی محترمانه، نزدیک‌تر",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#fff9fb",
+  "theme_color": "#fff9fb",
+  "icons": [
+    {
+      "src": "./icons/nazdik.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
