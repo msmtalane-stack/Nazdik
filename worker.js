@@ -61,8 +61,8 @@ async function currentUser(request, env) {
   if (!data.sub || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
   const session = await env.DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?').bind(await sha256(raw), now()).first();
   if (!session || session.user_id !== data.sub) return null;
-  return await env.DB.prepare(`SELECT id, identifier, identifier_type, display_name, gender, city, age, height_cm, bio, role, status, moderation_notice
-    FROM users WHERE id = ? AND status = 'active'`).bind(data.sub).first();
+  return await env.DB.prepare(`SELECT id, identifier, identifier_type, display_name, gender, city, age, height_cm, bio, role, status, suspended_until, moderation_review_required, moderation_notice
+    FROM users WHERE id = ? AND status IN ('active','suspended')`).bind(data.sub).first();
 }
 async function readBody(request) {
   const declared = Number(request.headers.get('Content-Length') || 0);
@@ -116,9 +116,43 @@ function responseHeaders(origin) {
 }
 function userDto(u) {
   return { id: u.id, identifier: u.identifier, identifier_type: u.identifier_type, name: u.display_name,
-    display_name: u.display_name, age: u.age, gender: u.gender, city: u.city, role: u.role, bio: u.bio || '', moderation_notice: u.moderation_notice || '' };
+    display_name: u.display_name, age: u.age, gender: u.gender, city: u.city, role: u.role, bio: u.bio || '',
+    status: u.status || 'active', suspended_until: u.suspended_until || null,
+    moderation_review_required: Number(u.moderation_review_required || 0), moderation_notice: u.moderation_notice || '' };
 }
 
+function normalizeModerationText(value) {
+  return String(value || '').toLocaleLowerCase('fa')
+    .replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+    .replace(/[\u0640\u200c\s]+/g,' ').trim();
+}
+function assessThreatLanguage(value) {
+  const t = normalizeModerationText(value);
+  const patterns = [
+    /می ?کشمت|خواهم کشت|به قتل می ?رسانم|جونت رو می ?گیرم|جان[تتو]* را می ?گیرم/,
+    /می ?زنمت|لهت می ?کنم|آسیب می ?زنم|صدمه می ?زنم|حسابت را می ?رسم/,
+    /آدرس(ت)? رو پیدا می ?کنم|میام سراغت|دنبالت میام|تعقیبت می ?کنم/,
+    /اخاذی|باج ?گیری|پول بده.*وگرنه|تهدیدت می ?کنم/,
+    /تهدید به قتل|تهدید به آسیب|تهدید کرده|تهدیدم کرده|تهدیدم کرد/
+  ];
+  return patterns.some(re => re.test(t));
+}
+function extractQuotedEvidence(value) {
+  const source = String(value || '');
+  const matches = [...source.matchAll(/[«“"]([^»”"]{8,240})[»”"]/g)];
+  return matches.map(m => normalizeModerationText(m[1])).filter(Boolean).slice(0,3);
+}
+async function findThreatEvidence(env, reporterId, targetId, details) {
+  const quotes = extractQuotedEvidence(details);
+  if (!quotes.length) return false;
+  const {results=[]} = await env.DB.prepare(`SELECT m.body FROM messages m
+    JOIN conversation_members a ON a.conversation_id=m.conversation_id AND a.user_id=?
+    JOIN conversation_members b ON b.conversation_id=m.conversation_id AND b.user_id=?
+    WHERE m.sender_id=? AND m.deleted_for_everyone=0 AND m.kind='text'
+    ORDER BY m.created_at DESC LIMIT 100`).bind(reporterId,targetId,targetId).all();
+  const bodies = results.map(r=>normalizeModerationText(r.body));
+  return quotes.some(q => q.length>=8 && bodies.some(body=>body.includes(q)));
+}
 async function readAppSettings(env) {
   const { results = [] } = await env.DB.prepare('SELECT key,value FROM app_settings').all();
   const values = Object.fromEntries(results.map(x => [x.key, x.value]));
@@ -256,8 +290,7 @@ async function route(request, env, url) {
     const x = await readBody(request), identifier = String(x.identifier || '').trim().toLowerCase();
     const user = await env.DB.prepare('SELECT * FROM users WHERE identifier=?').bind(identifier).first();
     if (!user || !(await verifyPassword(String(x.password || ''), user.password_hash))) return json({ ok: false, error: 'شناسه یا رمز عبور اشتباه است.' }, 401, H);
-    if(user.status==='suspended') return json({ok:false,error:user.suspended_until?'حساب موقتاً محدود شده است؛ پس از پایان زمان محدودیت دوباره تلاش کن.':'حساب به دلیل گزارش‌های جدی تا بررسی پشتیبانی مسدود شده است.'},403,H);
-    if(user.status!=='active') return json({ok:false,error:'این حساب فعال نیست.'},403,H);
+    if(!['active','suspended'].includes(user.status)) return json({ok:false,error:'این حساب فعال نیست.'},403,H);
     return json({ ok: true, token: await issueToken(env, user), user: userDto(user) }, 200, H);
   }
   if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
@@ -269,6 +302,18 @@ async function route(request, env, url) {
 
   const user = await currentUser(request, env);
   if (!user) return json({ ok: false, error: 'نشست معتبر نیست؛ دوباره وارد حساب شو.' }, 401, H);
+
+  const communicationRestricted = user.status === 'suspended';
+  const communicationWrite = request.method === 'POST' && (
+    url.pathname === '/api/chats' ||
+    /^\/api\/chats\/[^/]+\/messages$/.test(url.pathname) ||
+    url.pathname === '/api/calls' ||
+    /^\/api\/calls\/[^/]+\/signals$/.test(url.pathname)
+  );
+  if (communicationRestricted && (url.pathname === '/api/discover' || communicationWrite)) {
+    const until = user.suspended_until ? new Date(user.suspended_until).toLocaleString('fa-IR') : '';
+    return json({ok:false,restricted:true,error:(user.moderation_notice || 'امکان جست‌وجوی افراد و ارسال پیام تا بررسی حساب محدود شده است.') + (until ? ' پایان محدودیت: '+until : ' برای پیگیری با پشتیبانی تماس بگیر.')},403,H);
+  }
 
   if (url.pathname === '/api/games/dino/leaderboard' && request.method === 'GET') {
     const {results}=await env.DB.prepare(`SELECT u.display_name AS name,g.high_score,g.updated_at
@@ -299,7 +344,6 @@ async function route(request, env, url) {
   if (url.pathname === '/api/me' && request.method === 'GET') {
     const profile = await env.DB.prepare('SELECT age,gender,city,height_cm,bio FROM profiles WHERE user_id=?').bind(user.id).first();
     const p = profile || { age: user.age, gender: user.gender, city: user.city, height_cm: user.height_cm, bio: user.bio };
-    if(user.moderation_notice) await env.DB.prepare("UPDATE users SET moderation_notice='' WHERE id=?").bind(user.id).run();
     const sub = await env.DB.prepare(`SELECT s.id,s.status,s.starts_at,s.ends_at,p.title AS plan_title FROM subscriptions s
       LEFT JOIN plans p ON p.id=s.plan_code WHERE s.user_id=? AND s.status='active' AND (s.ends_at IS NULL OR s.ends_at > ?) ORDER BY s.created_at DESC LIMIT 1`).bind(user.id, now()).first();
     return json({ ok: true, user: userDto(user), profile: p, subscription: sub || null, freeChats: await chatQuota(env, user) }, 200, H);
@@ -638,50 +682,66 @@ async function route(request, env, url) {
     const targetUser=await env.DB.prepare("SELECT id,status FROM users WHERE id=? AND status<>'deleted'").bind(target).first();
     if(!targetUser)return json({ok:false,error:'کاربر مورد گزارش پیدا نشد.'},404,H);
     const cutoff=new Date(Date.now()-30*864e5).toISOString(),stamp=now(),details=String(x.details||'').trim().slice(0,500);
+    if(category==='harassment' && details.length<12) return json({ok:false,error:'برای گزارش تهدید یا آزار، جزئیات دقیق‌تر و شرح اتفاق را بنویس.'},400,H);
     const duplicate=await env.DB.prepare("SELECT id FROM reports WHERE reporter_id=? AND target_user_id=? AND created_at>=? AND status<>'dismissed' LIMIT 1").bind(user.id,target,cutoff).first();
     if(duplicate)return json({ok:false,error:'برای این کاربر در ۳۰ روز گذشته گزارش ثبت کرده‌ای.'},409,H);
     const meta=categories[category],reportId=uid();
     await env.DB.prepare("INSERT INTO reports(id,reporter_id,target_user_id,reason,details,status,created_at,category,severity,automation_action) VALUES(?,?,?,?,?,'open',?,?,?,?)")
       .bind(reportId,user.id,target,meta.label,details,stamp,category,meta.severity,'queued').run();
-    let action='queued',message='گزارش ثبت شد و برای بررسی نگهداری می‌شود.';
+    let action='queued',message='گزارش ثبت شد و برای بررسی نگهداری می‌شود.',reportCount=0,lowCount=0;
     if(category==='underage'){
       const underageCount=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND category='underage' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
       reportCount=Number(underageCount?.n||0);
       if(reportCount>=5){
-        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='به دلیل ۵ گزارش مستقل درباره احتمال زیر ۱۸ سال بودن، حساب تا بررسی پشتیبانی مسدود شده است. برای پیگیری با پشتیبانی تماس بگیر.',updated_at=? WHERE id=?").bind(stamp,target).run();
-        action='underage_blocked_review';message='۵ گزارش مستقل زیر ۱۸ سال ثبت شد؛ حساب تا بررسی پشتیبانی مسدود شد.';
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='به دلیل ۵ گزارش مستقل درباره احتمال زیر ۱۸ سال بودن، حساب تا بررسی پشتیبانی محدود شده است.',updated_at=? WHERE id=?").bind(stamp,target).run();
+        action='underage_blocked_review';message='۵ گزارش مستقل زیر ۱۸ سال ثبت شد؛ حساب تا بررسی پشتیبانی محدود شد.';
       }else{
-        await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice=? WHERE id=?").bind('گزارش احتمال زیر ۱۸ سال بودن ثبت شده است ('+reportCount+' از ۵ گزارش مستقل لازم). تا رسیدن به حد نصاب، حساب مسدود نمی‌شود.',target).run();
-        action='underage_review_pending';message='گزارش ثبت شد؛ برای مسدودی تا بررسی پشتیبانی، ۵ گزارش مستقل لازم است.';
+        await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice=? WHERE id=?").bind('گزارش احتمال زیر ۱۸ سال بودن ثبت شده است ('+reportCount+' از ۵ گزارش مستقل لازم). تا رسیدن به حد نصاب، حساب محدود نمی‌شود.',target).run();
+        action='underage_review_pending';message='گزارش ثبت شد؛ برای محدودیت تا بررسی پشتیبانی، ۵ گزارش مستقل لازم است.';
       }
-    }else if(meta.severity==='high'){
-      await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice='گزارش مهمی درباره حساب ثبت شده و در صف بررسی پشتیبانی است.' WHERE id=?").bind(target).run();
-      action='priority_review';message='گزارش مهم ثبت شد و برای بررسی پشتیبانی اولویت گرفت.';
-    }
-    let reportCount=0,lowCount=0;
-    if(meta.severity!=='low'){
+    } else {
       const count=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND severity<>'low' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
       reportCount=Number(count?.n||0);
+      const threatReports=category==='harassment'
+        ? await env.DB.prepare("SELECT details FROM reports WHERE target_user_id=? AND category='harassment' AND status<>'dismissed' AND created_at>=? ORDER BY created_at DESC LIMIT 30").bind(target,cutoff).all()
+        : {results:[]};
+      const detailedThreatReports=(threatReports.results||[]).filter(r=>assessThreatLanguage(r.details));
+      const threatLanguage=category==='harassment' && assessThreatLanguage(details);
+      const messageEvidence=threatLanguage ? await findThreatEvidence(env,user.id,target,details) : false;
+      if(category==='harassment' && messageEvidence){
+        const until=new Date(Date.now()+24*60*60*1000).toISOString();
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=?,moderation_review_required=1,moderation_notice='به دلیل گزارش تهدید همراه با تطبیق متن گزارش با پیام ثبت‌شده، ارتباط و جست‌وجوی افراد به مدت ۲۴ ساعت و تا بررسی مالک محدود شده است.',updated_at=? WHERE id=? AND role<>'owner'").bind(until,stamp,target).run();
+        action='threat_evidence_temporary_restriction';message='متن تهدید با پیام ثبت‌شده تطبیق داده شد؛ ارتباط و جست‌وجوی حساب برای ۲۴ ساعت محدود و پرونده برای بررسی مالک ارسال شد.';
+      } else if(category==='harassment' && detailedThreatReports.length>=3 && reportCount>=3){
+        const until=new Date(Date.now()+24*60*60*1000).toISOString();
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=?,moderation_review_required=1,moderation_notice='به دلیل ۳ گزارش مستقل و هم‌خوان درباره تهدید، ارتباط و جست‌وجوی افراد به مدت ۲۴ ساعت و تا بررسی مالک محدود شده است.',updated_at=? WHERE id=? AND role<>'owner'").bind(until,stamp,target).run();
+        action='multiple_threat_reports_temporary_restriction';message='۳ گزارش مستقل و هم‌خوان درباره تهدید ثبت شد؛ محدودیت ۲۴ ساعته تا بررسی مالک اعمال شد.';
+      } else if(meta.severity==='high'){
+        await env.DB.prepare("UPDATE users SET moderation_review_required=1,moderation_notice='گزارش مهمی درباره حساب ثبت شده و در صف بررسی مالک است.' WHERE id=?").bind(target).run();
+        action=category==='harassment'?'threat_review_pending':'priority_review';
+        message=category==='harassment'?'گزارش تهدید ثبت شد؛ برای مسدودی خودکار، شواهد پیام یا گزارش‌های مستقل هم‌خوان لازم است.':'گزارش مهم ثبت شد و برای بررسی مالک اولویت گرفت.';
+      }
       if(reportCount===10){
-        const warningText='هشدار نهایی: ۱۰ گزارش مستقل درباره حساب تو ثبت شده است. اگر تعداد گزارش‌ها به ۲۰ برسد، حساب مسدود می‌شود و برای رفع مسدودی باید موضوع را با پشتیبانی پیگیری کنی.';
+        const warningText='هشدار نهایی: ۱۰ گزارش مستقل درباره حساب تو ثبت شده است. اگر تعداد گزارش‌ها به ۲۰ برسد، حساب محدود می‌شود و برای رفع محدودیت باید موضوع را با پشتیبانی پیگیری کنی.';
         await env.DB.prepare("UPDATE users SET moderation_warning_count=10,moderation_notice=? WHERE id=?").bind(warningText,target).run();
-        action='threshold_warning';message='۱۰ گزارش مستقل ثبت شد؛ هشدار نهایی برای حساب ارسال شد.';
+        if(action==='queued')action='threshold_warning';
       }
       if(reportCount>=20){
-        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='حساب به دلیل ۲۰ گزارش مستقل تا بررسی پشتیبانی مسدود شده است.',updated_at=? WHERE id=?").bind(stamp,target).run();
-        action='blocked_review';message='۲۰ گزارش مستقل ثبت شد؛ حساب تا بررسی پشتیبانی مسدود شد.';
+        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=NULL,moderation_review_required=1,moderation_notice='حساب به دلیل ۲۰ گزارش مستقل تا بررسی پشتیبانی محدود شده است.',updated_at=? WHERE id=? AND role<>'owner'").bind(stamp,target).run();
+        action='blocked_review';message='۲۰ گزارش مستقل ثبت شد؛ حساب تا بررسی پشتیبانی محدود شد.';
       }
-    }else{
-      const count=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND severity='low' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
-      lowCount=Number(count?.n||0);
-      if(lowCount>=10){
-        const until=new Date(Date.now()+60*60*1000).toISOString(),resetAt=new Date(Date.now()+3*60*60*1000).toISOString();
-        await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=?,moderation_reset_at=?,moderation_notice='به دلیل گزارش‌های متعدد عدم سازگاری، محدودیت موقت یک‌ساعته اعمال شد.' WHERE id=? AND status='active'").bind(until,resetAt,target).run();
-        action='temporary_restriction';message='بازخورد ثبت شد؛ در صورت تکرار زیاد، محدودیت کوتاه‌مدت اعمال می‌شود.';
+      if(meta.severity==='low'){
+        const countLow=await env.DB.prepare("SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE target_user_id=? AND severity='low' AND status<>'dismissed' AND created_at>=?").bind(target,cutoff).first();
+        lowCount=Number(countLow?.n||0);
+        if(lowCount>=10){
+          const until=new Date(Date.now()+60*60*1000).toISOString(),resetAt=new Date(Date.now()+3*60*60*1000).toISOString();
+          await env.DB.prepare("UPDATE users SET status='suspended',suspended_until=?,moderation_reset_at=?,moderation_notice='به دلیل گزارش‌های متعدد عدم سازگاری، محدودیت ارتباطی یک‌ساعته اعمال شد.' WHERE id=? AND status='active' AND role<>'owner'").bind(until,resetAt,target).run();
+          action='temporary_restriction';message='بازخورد ثبت شد؛ محدودیت ارتباطی کوتاه‌مدت اعمال شد.';
+        }
       }
     }
     await env.DB.prepare("UPDATE reports SET automation_action=? WHERE id=?").bind(action,reportId).run();
-    const total=meta.severity==='low'?lowCount:reportCount;
+    const total=category==='dislike'||category==='no_interest'?lowCount:reportCount;
     return json({ok:true,action,reportCount:total,message},200,H);
   }
 
