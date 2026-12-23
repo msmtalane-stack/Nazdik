@@ -81,3 +81,41 @@ body:has(.auth-panel-wide) .auth-panel-wide .auth-legal{
   margin-bottom:0!important;
   padding-bottom:0!important;
 }
+
+
+/* Registration layout: remove the flex-created empty area and phone-field gaps. */
+#app.main:has(> .auth-panel-wide){
+  flex:0 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+}
+#app.main:has(> .auth-panel-wide) > .auth-panel-wide{
+  width:100%!important;
+  max-width:600px!important;
+  margin:0 auto!important;
+  padding:10px 13px 0!important;
+  min-height:0!important;
+  height:auto!important;
+}
+.auth-panel-wide > .field:has(> #identifier){
+  margin:0!important;
+  padding:0!important;
+}
+.auth-panel-wide > .field:has(> #identifier) label{
+  margin:0 0 5px!important;
+}
+.auth-panel-wide > .field:has(> #identifier) input{
+  margin:0!important;
+}
+.auth-panel-wide .auth-legal{
+  margin:8px 0 0!important;
+  padding:8px 0 0!important;
+}
+@media(max-width:420px){
+  #app.main:has(> .auth-panel-wide){padding:0 10px!important}
+  #app.main:has(> .auth-panel-wide) > .auth-panel-wide{
+    padding:8px 10px 0!important;
+  }
+}
