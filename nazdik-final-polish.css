@@ -235,3 +235,34 @@ body:has(#app .chat-screen) .chatbox[data-wallpaper="midnight"] .message:not(.mi
 body:has(#app .chat-screen) .chatbox[data-wallpaper="midnight"] .message.mine{
  background:linear-gradient(130deg,#623650,#42365f)!important;color:#fff!important;
 }
+
+
+/* Chat header: richer mid-tone gradient with readable user name and back control. */
+body:has(#app .chat-screen) .chat-topbar{
+ background:linear-gradient(115deg,#74536f 0%,#665b78 48%,#426d70 100%)!important;
+ border:1px solid rgba(67,49,78,.28)!important;
+ box-shadow:0 7px 18px rgba(48,39,67,.16)!important;
+}
+body:has(#app .chat-screen) .chat-topbar .grow b,
+body:has(#app .chat-screen) .chat-topbar .grow small{
+ color:#fff!important;
+ text-shadow:0 1px 2px rgba(30,25,42,.22)!important;
+}
+body:has(#app .chat-screen) .chat-topbar .grow small{color:rgba(255,255,255,.82)!important}
+body:has(#app .chat-screen) .chat-topbar .back-chat{
+ background:rgba(255,255,255,.18)!important;
+ color:#fff!important;
+ border:1px solid rgba(255,255,255,.25)!important;
+ box-shadow:none!important;
+}
+body:has(#app .chat-screen) .chat-topbar .small-avatar{
+ background:rgba(255,255,255,.2)!important;
+ color:#fff!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+}
+body:has(#app .chat-screen) .chat-topbar .chat-head-call,
+body:has(#app .chat-screen) .chat-topbar .chat-more summary{
+ background:rgba(255,255,255,.18)!important;
+ color:#fff!important;
+ border:1px solid rgba(255,255,255,.25)!important;
+}
