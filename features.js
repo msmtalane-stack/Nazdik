@@ -181,7 +181,7 @@ function entertainmentPage(){
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
  startMemoryGame(1);loadDinoLeaderboard();
 }
-let memoryDeck=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false,memoryLevel=1,memoryBest=Math.max(1,Number(localStorage.getItem('nazdik-memory-best-level')||1)),memoryComplete=false,memoryFlipTimer=null,memoryTimeLeft=60,memoryTimerInterval=null;
+let memoryDeck=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false,memoryPreviewing=false,memoryLevel=1,memoryBest=Math.max(1,Number(localStorage.getItem('nazdik-memory-best-level')||1)),memoryComplete=false,memoryFlipTimer=null,memoryTimeLeft=60,memoryTimerInterval=null;
 const memoryThemes=[
  {name:'آسمان و فضا',cards:['🌙','⭐','☀️','🪐','☄️','🌍','🌈','🌟','🌌','🛰️','🚀','🌠']},
  {name:'طبیعت و گل‌ها',cards:['🌸','🌺','🌻','🌼','🌷','🍀','🌿','🌵','🌴','🍁','🍄','🌹']},
@@ -200,11 +200,17 @@ function startMemoryGame(level=memoryLevel){
  const pairs=Math.min(12,8+Math.floor((memoryLevel-1)/25));
  const chosen=[...theme.cards].sort(()=>Math.random()-.5).slice(0,pairs);
  memoryDeck=[...chosen,...chosen].map((v,i)=>({id:i,value:v})).sort(()=>Math.random()-.5);
- memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;memoryComplete=false;memoryTimeLeft=60;
+ memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=true;memoryPreviewing=true;memoryComplete=false;memoryTimeLeft=60;
  
  const themeEl=document.getElementById('memoryTheme');if(themeEl)themeEl.textContent=theme.name;
- const status=document.getElementById('memoryStatus');if(status)status.textContent='۶۰ ثانیه فرصت داری؛ سریع جفت‌ها را پیدا کن.';
- renderMemoryGame();updateMemoryTimer();memoryTimerInterval=setInterval(()=>{if(memoryComplete)return;memoryTimeLeft--;updateMemoryTimer();if(memoryTimeLeft<=0){clearInterval(memoryTimerInterval);memoryTimerInterval=null;memoryLock=true;memoryOpen=[];renderMemoryGame();const st=document.getElementById('memoryStatus');if(st)st.textContent='زمان تمام شد! برای تلاش دوباره، شروع مجدد را بزن.'}},1000);
+ const status=document.getElementById('memoryStatus');if(status)status.textContent='همه کارت‌ها را به خاطر بسپار؛ شروع بازی تا لحظاتی دیگر...';
+ renderMemoryGame();updateMemoryTimer();
+ memoryFlipTimer=setTimeout(()=>{
+  memoryFlipTimer=null;memoryPreviewing=false;memoryLock=false;
+  const st=document.getElementById('memoryStatus');if(st)st.textContent='حالا جفت‌ها را پیدا کن؛ ۶۰ ثانیه فرصت داری!';
+  renderMemoryGame();
+  memoryTimerInterval=setInterval(()=>{if(memoryComplete)return;memoryTimeLeft--;updateMemoryTimer();if(memoryTimeLeft<=0){clearInterval(memoryTimerInterval);memoryTimerInterval=null;memoryLock=true;memoryOpen=[];renderMemoryGame();const end=document.getElementById('memoryStatus');if(end)end.textContent='زمان تمام شد! برای تلاش دوباره، شروع مجدد را بزن.'}},1000);
+ },1500);
 }
 function updateMemoryTimer(){const el=document.getElementById('memoryTimer');if(el){el.textContent='۰:'+String(Math.max(0,memoryTimeLeft)).padStart(2,'0').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);el.classList.toggle('memory-time-low',memoryTimeLeft<=10)}}
 function renderMemoryGame(){
@@ -212,7 +218,7 @@ function renderMemoryGame(){
  const moves=document.getElementById('memoryMoves');if(moves)moves.textContent=memoryMoves.toLocaleString('fa-IR');
  const remaining=document.getElementById('memoryRemaining');if(remaining)remaining.textContent=Math.max(0,memoryDeck.length/2-memoryMatched.length/2).toLocaleString('fa-IR');
  const progress=document.getElementById('memoryProgress');if(progress)progress.textContent='جفت‌ها: '+(memoryMatched.length/2).toLocaleString('fa-IR')+' از '+(memoryDeck.length/2).toLocaleString('fa-IR');const level=document.getElementById('memoryLevelLabel');if(level)level.textContent='مرحله '+memoryLevel.toLocaleString('fa-IR');
- grid.innerHTML=memoryDeck.map(c=>memoryMatched.includes(c.id)?'<span class="memory-tile memory-empty" aria-hidden="true"></span>':'<button type="button" class="memory-tile '+(memoryOpen.includes(c.id)?'revealed':'')+'" data-feature="memoryPick" data-index="'+c.id+'" aria-label="کارت '+(memoryOpen.includes(c.id)?c.value:'پنهان')+'">'+(memoryOpen.includes(c.id)?c.value:'✦')+'</button>').join('');
+ grid.innerHTML=memoryDeck.map(c=>memoryMatched.includes(c.id)?'<span class="memory-tile memory-empty" aria-hidden="true"></span>':'<button type="button" class="memory-tile '+(memoryPreviewing||memoryOpen.includes(c.id)?'revealed':'')+'" data-feature="memoryPick" data-index="'+c.id+'" aria-label="کارت '+(memoryPreviewing||memoryOpen.includes(c.id)?c.value:'پنهان')+'">'+(memoryPreviewing||memoryOpen.includes(c.id)?c.value:'✦')+'</button>').join('');
 }
 function pickMemoryCard(i){
  if(memoryLock||memoryOpen.includes(i)||memoryMatched.includes(i)||memoryComplete||memoryTimeLeft<=0)return;
