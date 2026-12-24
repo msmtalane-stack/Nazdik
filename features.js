@@ -307,49 +307,61 @@ document.addEventListener('pointerdown',e=>{
 
 
 /* Classic brick breaker with touch paddle and falling power-ups */
-let brickRAF=0,brickLast=0,brickScore=0,brickLives=3,brickBest=Math.max(0,Number(localStorage.getItem('nazdik-brick-best')||0)),brickPaddle={x:360,w:118},brickBalls=[],brickBlocks=[],brickDrops=[],brickActive=false,brickLevel=1,brickWideUntil=0,brickSlowUntil=0;
-function brickResetBall(){brickBalls=[{x:360,y:470,vx:(Math.random()<.5?-1:1)*3.2,vy:-5.2,r:9}]}
+let brickRAF=0,brickLast=0,brickScore=0,brickLives=3,brickBest=Math.max(0,Number(localStorage.getItem('nazdik-brick-best')||0)),brickPaddle={x:360,w:118},brickBalls=[],brickBlocks=[],brickDrops=[],brickActive=false,brickLevel=1,brickWideUntil=0,brickSlowUntil=0,brickAmmo=0,brickTurretUntil=0,brickBullets=[],brickLastShot=0,brickShake=0;
+function brickResetBall(){const speed=Math.min(9.8,5.1+brickLevel*.16);brickBalls=[{x:360,y:470,vx:(Math.random()<.5?-1:1)*speed*.58,vy:-speed,r:8}]}
 function brickBuildLevel(){
- brickBlocks=[];const cols=10,rows=Math.min(5+Math.floor((brickLevel-1)/2),7),gap=7,left=25,top=46,bw=(720-left*2-gap*(cols-1))/cols,bh=24;
- for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)brickBlocks.push({x:left+c*(bw+gap),y:top+r*(bh+gap),w:bw,h:bh,hp:1+(r>2&&brickLevel>2?1:0),color:['#ff6b6b','#ffad5a','#ffd166','#55c7a5','#5ba8e8','#9b83e8','#ed78b6'][r%7]});
+ brickBlocks=[];const cols=10,rows=Math.min(4+Math.floor(brickLevel/2),8),gap=7,left=25,top=48,bw=(720-left*2-gap*(cols-1))/cols,bh=23;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  if(brickLevel>3&&Math.random()<.08)continue;
+  brickBlocks.push({x:left+c*(bw+gap),y:top+r*(bh+gap),w:bw,h:bh,hp:1+(r>1&&brickLevel>2?1:0)+(brickLevel>7&&Math.random()<.18?1:0),max:1+(r>1&&brickLevel>2?1:0),color:['#e45b52','#e88b42','#d8b64e','#4da99a','#438bc1','#7865b5'][r%6]});
+ }
 }
 function brickDraw(){
  const c=document.getElementById('brickCanvas');if(!c)return;const x=c.getContext('2d');x.clearRect(0,0,720,540);
- const bg=x.createLinearGradient(0,0,0,540);bg.addColorStop(0,'#17213e');bg.addColorStop(1,'#273c68');x.fillStyle=bg;x.fillRect(0,0,720,540);
- x.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<32;i++)x.fillRect((i*131)%720,(i*79)%540,2,2);
- brickBlocks.forEach(b=>{x.fillStyle=b.color;x.beginPath();x.roundRect(b.x,b.y,b.w,b.h,5);x.fill();x.fillStyle='rgba(255,255,255,.24)';x.fillRect(b.x+5,b.y+4,b.w-10,3);if(b.hp>1){x.fillStyle='#fff';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText('2',b.x+b.w/2,b.y+17)}});
- brickDrops.forEach(d=>{x.fillStyle=d.type==='triple'?'#ffdb68':d.type==='wide'?'#7ee7c1':'#9fc9ff';x.beginPath();x.arc(d.x,d.y,11,0,Math.PI*2);x.fill();x.fillStyle='#1b2948';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(d.type==='triple'?'3':d.type==='wide'?'↔':'↓',d.x,d.y+4)});
- x.fillStyle='#f7f8ff';x.shadowColor='#9ce7ff';x.shadowBlur=14;x.beginPath();x.roundRect(brickPaddle.x-brickPaddle.w/2,496,brickPaddle.w,13,7);x.fill();x.shadowBlur=0;
- brickBalls.forEach(b=>{x.fillStyle='#fff';x.shadowColor='#8deaff';x.shadowBlur=14;x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()});x.shadowBlur=0;
- if(!brickActive){x.fillStyle='rgba(5,10,25,.45)';x.fillRect(0,0,720,540);x.fillStyle='#fff';x.textAlign='center';x.font='bold 29px sans-serif';x.fillText(brickLives<=0?'پایان بازی':'آماده‌ای؟',360,285)}
+ const bg=x.createLinearGradient(0,0,0,540);bg.addColorStop(0,'#101827');bg.addColorStop(.58,'#1c2b43');bg.addColorStop(1,'#080e19');x.fillStyle=bg;x.fillRect(0,0,720,540);
+ x.strokeStyle='rgba(113,169,207,.12)';x.lineWidth=1;for(let i=0;i<10;i++){x.beginPath();x.moveTo(i*80,0);x.lineTo(i*80,540);x.stroke()}for(let i=0;i<8;i++){x.beginPath();x.moveTo(0,i*70);x.lineTo(720,i*70);x.stroke()}
+ x.fillStyle='rgba(255,255,255,.4)';for(let i=0;i<42;i++){const px=(i*131+brickLevel*17)%720,py=(i*79)%540;x.fillRect(px,py,2,2)}
+ brickBlocks.forEach(b=>{x.fillStyle=b.color;x.shadowColor=b.color;x.shadowBlur=8;x.beginPath();x.roundRect(b.x,b.y,b.w,b.h,4);x.fill();x.shadowBlur=0;x.fillStyle='rgba(12,20,31,.38)';x.fillRect(b.x+3,b.y+4,b.w-6,b.h-8);x.strokeStyle='rgba(255,255,255,.48)';x.strokeRect(b.x+3,b.y+3,b.w-6,b.h-6);x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';if(b.hp>1)x.fillText('◆ '+b.hp,b.x+b.w/2,b.y+16);else{x.fillText('▰',b.x+b.w/2,b.y+16)}});
+ brickDrops.forEach(d=>{const colors={triple:'#ffda58',wide:'#66e2c1',slow:'#9fc9ff',ammo:'#ff9d59',turret:'#f17dce'};x.fillStyle=colors[d.type]||'#fff';x.shadowColor=x.fillStyle;x.shadowBlur=13;x.beginPath();x.arc(d.x,d.y,12,0,Math.PI*2);x.fill();x.shadowBlur=0;x.fillStyle='#101827';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(({triple:'3×',wide:'↔',slow:'❄',ammo:'50',turret:'✹'})[d.type]||'★',d.x,d.y+4)});
+ brickBullets.forEach(q=>{x.fillStyle='#ffe18a';x.shadowColor='#ff9d45';x.shadowBlur=12;x.fillRect(q.x-2,q.y-8,4,13)});x.shadowBlur=0;
+ const py=496;x.fillStyle='#9fb7cc';x.shadowColor='#6ed8ff';x.shadowBlur=15;x.beginPath();x.roundRect(brickPaddle.x-brickPaddle.w/2,py,brickPaddle.w,13,6);x.fill();x.shadowBlur=0;
+ if(brickTurretUntil>Date.now()){x.fillStyle='#ef8bc8';x.fillRect(brickPaddle.x-7,py-16,14,18);x.fillRect(brickPaddle.x-3,py-28,6,16);x.fillStyle='#ffd9f1';x.fillRect(brickPaddle.x-2,py-29,4,7)}
+ brickBalls.forEach(b=>{x.fillStyle='#f8fdff';x.shadowColor='#78ddff';x.shadowBlur=17;x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()});x.shadowBlur=0;
+ if(brickShake>0){x.fillStyle='rgba(255,70,50,.12)';x.fillRect(0,0,720,540);brickShake--}
+ if(!brickActive){x.fillStyle='rgba(3,8,16,.58)';x.fillRect(0,0,720,540);x.fillStyle='#fff';x.textAlign='center';x.font='bold 29px sans-serif';x.fillText(brickLives<=0?'ماموریت پایان یافت':'آماده نبردی؟',360,278)}
 }
 function startBrickGame(){
- if(brickRAF)cancelAnimationFrame(brickRAF);brickRAF=0;brickLast=0;brickScore=0;brickLives=3;brickLevel=1;brickPaddle={x:360,w:118};brickDrops=[];brickWideUntil=0;brickSlowUntil=0;brickBuildLevel();brickResetBall();brickActive=true;
- const status=document.getElementById('brickStatus');if(status)status.textContent='انگشتت را روی صفحه بکش تا صفحه پایین حرکت کند. سه جان داری.';
+ if(brickRAF)cancelAnimationFrame(brickRAF);brickRAF=0;brickLast=0;brickScore=0;brickLives=3;brickLevel=1;brickPaddle={x:360,w:118};brickDrops=[];brickBullets=[];brickAmmo=0;brickTurretUntil=0;brickWideUntil=0;brickSlowUntil=0;brickLastShot=0;brickBuildLevel();brickResetBall();brickActive=true;
+ const status=document.getElementById('brickStatus');if(status)status.textContent='موج دشمن بی‌پایان است؛ با کشیدن انگشت صفحه را حرکت بده و قدرت‌ها را جمع کن.';
  brickUpdateHud();brickDraw();brickRAF=requestAnimationFrame(brickTick);
 }
-function brickUpdateHud(){const s=document.getElementById('brickScore'),b=document.getElementById('brickBest'),l=document.getElementById('brickLives');if(s)s.textContent=brickScore.toLocaleString('fa-IR');if(b)b.textContent=brickBest.toLocaleString('fa-IR');if(l)l.textContent='❤️'.repeat(Math.max(0,brickLives))||'۰'}
+function brickUpdateHud(){const s=document.getElementById('brickScore'),b=document.getElementById('brickBest'),l=document.getElementById('brickLives');if(s)s.textContent=brickScore.toLocaleString('fa-IR');if(b)b.textContent=brickBest.toLocaleString('fa-IR');if(l)l.textContent='❤️'.repeat(Math.max(0,brickLives))||'۰';const ammo=document.getElementById('brickAmmo');if(ammo)ammo.textContent=brickAmmo>0?'مهمات: '+brickAmmo.toLocaleString('fa-IR'):'مسلسل: '+(brickTurretUntil>Date.now()?'فعال':'خاموش')}
+function brickHitBlock(i){const b=brickBlocks[i];if(!b)return;b.hp--;brickScore+=10;brickShake=2;if(b.hp<=0){if(Math.random()<.23)brickDrops.push({x:b.x+b.w/2,y:b.y,type:['triple','wide','slow','ammo','turret'][Math.floor(Math.random()*5)]});brickBlocks.splice(i,1)}}
 function brickTick(now){
  if(!brickActive)return;const dt=Math.min(32,now-(brickLast||now));brickLast=now;const factor=dt/16.67,slow=now<brickSlowUntil?.68:1;
  brickBalls.forEach(ball=>{
   ball.x+=ball.vx*factor*slow;ball.y+=ball.vy*factor*slow;
   if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx)}if(ball.x>720-ball.r){ball.x=720-ball.r;ball.vx=-Math.abs(ball.vx)}if(ball.y<ball.r){ball.y=ball.r;ball.vy=Math.abs(ball.vy)}
-  if(ball.vy>0&&ball.y+ball.r>=496&&ball.y<516&&ball.x>brickPaddle.x-brickPaddle.w/2&&ball.x<brickPaddle.x+brickPaddle.w/2){const hit=(ball.x-brickPaddle.x)/(brickPaddle.w/2);ball.vx=hit*5.4;ball.vy=-Math.max(4.5,Math.sqrt(64-ball.vx*ball.vx))}
-  for(const block of brickBlocks){if(ball.x+ball.r>block.x&&ball.x-ball.r<block.x+block.w&&ball.y+ball.r>block.y&&ball.y-ball.r<block.y+block.h){block.hp--;ball.vy*=-1;brickScore+=10;if(block.hp<=0){if(Math.random()<.17)brickDrops.push({x:block.x+block.w/2,y:block.y,type:['triple','wide','slow'][Math.floor(Math.random()*3)]});brickBlocks.splice(brickBlocks.indexOf(block),1)}break}}
+  if(ball.vy>0&&ball.y+ball.r>=496&&ball.y<516&&ball.x>brickPaddle.x-brickPaddle.w/2&&ball.x<brickPaddle.x+brickPaddle.w/2){const hit=(ball.x-brickPaddle.x)/(brickPaddle.w/2);const speed=Math.min(10.5,Math.hypot(ball.vx,ball.vy));ball.vx=hit*speed*.88;ball.vy=-Math.sqrt(Math.max(12,speed*speed-ball.vx*ball.vx))}
+  for(let i=brickBlocks.length-1;i>=0;i--){const block=brickBlocks[i];if(ball.x+ball.r>block.x&&ball.x-ball.r<block.x+block.w&&ball.y+ball.r>block.y&&ball.y-ball.r<block.y+block.h){brickHitBlock(i);ball.vy*=-1;break}}
  });
  brickBalls=brickBalls.filter(b=>b.y<555);
- if(!brickBalls.length){brickLives--;if(brickLives>0)brickResetBall();else{brickActive=false;const st=document.getElementById('brickStatus');if(st)st.textContent='هر سه جان تمام شد! امتیاز نهایی: '+brickScore.toLocaleString('fa-IR')+'؛ شروع بازی را بزن.'}}
- brickDrops.forEach(d=>d.y+=2.8*factor);
- brickDrops=brickDrops.filter(d=>{if(d.y>495&&d.x>brickPaddle.x-brickPaddle.w/2&&d.x<brickPaddle.x+brickPaddle.w/2){if(d.type==='triple'){const base=brickBalls[0];if(base)brickBalls.push({x:base.x,y:base.y,vx:-base.vx,vy:base.vy,r:base.r},{x:base.x,y:base.y,vx:base.vx*.6,vy:base.vy,r:base.r})}if(d.type==='wide'){brickPaddle.w=190;brickWideUntil=now+9000}if(d.type==='slow')brickSlowUntil=now+7000;return false}return d.y<550});
+ if(!brickBalls.length){brickLives--;if(brickLives>0)brickResetBall();else{brickActive=false;const st=document.getElementById('brickStatus');if(st)st.textContent='هر سه جان تمام شد! امتیاز نهایی: '+brickScore.toLocaleString('fa-IR')+'؛ برای نبرد دوباره شروع را بزن.'}}
+ brickDrops.forEach(d=>d.y+=3.1*factor);
+ brickDrops=brickDrops.filter(d=>{if(d.y>485&&d.x>brickPaddle.x-brickPaddle.w/2&&d.x<brickPaddle.x+brickPaddle.w/2){if(d.type==='triple'){const base=brickBalls[0];if(base)brickBalls.push({x:base.x,y:base.y,vx:-base.vx,vy:base.vy,r:base.r},{x:base.x,y:base.y,vx:base.vx*.6,vy:base.vy,r:base.r})}if(d.type==='wide'){brickPaddle.w=190;brickWideUntil=now+10000}if(d.type==='slow')brickSlowUntil=now+7000;if(d.type==='ammo')brickAmmo=Math.min(150,brickAmmo+50);if(d.type==='turret')brickTurretUntil=now+14000;return false}return d.y<550});
+ if(brickAmmo>0&&now-brickLastShot>115){brickBullets.push({x:brickPaddle.x-23,y:480},{x:brickPaddle.x+23,y:480});brickAmmo=Math.max(0,brickAmmo-2);brickLastShot=now}
+ if(now<brickTurretUntil&&now-brickLastShot>210){brickBullets.push({x:brickPaddle.x,y:468});brickLastShot=now}
+ brickBullets.forEach(q=>q.y-=9*factor);
+ brickBullets=brickBullets.filter(q=>{let hit=false;for(let i=brickBlocks.length-1;i>=0;i--){const b=brickBlocks[i];if(q.x>=b.x&&q.x<=b.x+b.w&&q.y>=b.y&&q.y<=b.y+b.h){brickHitBlock(i);hit=true;break}}return !hit&&q.y>-10});
  if(now>brickWideUntil)brickPaddle.w=118;
- if(!brickBlocks.length&&brickActive){brickLevel++;brickBuildLevel();brickResetBall();const st=document.getElementById('brickStatus');if(st)st.textContent='مرحله '+brickLevel.toLocaleString('fa-IR')+'؛ سرعت توپ بیشتر شد!';brickBalls.forEach(b=>{b.vx*=1.08;b.vy*=1.08})}
+ if(!brickBlocks.length&&brickActive){brickLevel++;brickBuildLevel();const speed=Math.min(10.2,5.1+brickLevel*.16);brickBalls.forEach(b=>{const v=Math.hypot(b.vx,b.vy),k=speed/v;b.vx*=k;b.vy*=k});const st=document.getElementById('brickStatus');if(st)st.textContent='موج '+brickLevel.toLocaleString('fa-IR')+' شروع شد؛ دشمن‌ها سریع‌تر و مقاوم‌تر شده‌اند.'}
  if(brickScore>brickBest){brickBest=brickScore;localStorage.setItem('nazdik-brick-best',String(brickBest))}
  brickUpdateHud();brickDraw();if(brickActive)brickRAF=requestAnimationFrame(brickTick);
 }
 function brickMoveFromPointer(e){const c=document.getElementById('brickCanvas');if(!c||!brickActive)return;const r=c.getBoundingClientRect();brickPaddle.x=Math.max(brickPaddle.w/2,Math.min(720-brickPaddle.w/2,(e.clientX-r.left)*720/r.width));brickDraw()}
 document.addEventListener('pointermove',e=>{if(e.target.closest('#brickCanvas'))brickMoveFromPointer(e)});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#brickCanvas')){brickMoveFromPointer(e);e.preventDefault()}},{passive:false});
-function shareBrickRecord(){shareGameRecord('شکننده مکعب‌ها','امتیاز: '+brickScore+'؛ رکورد شخصی: '+brickBest)}
+function shareBrickRecord(){shareGameRecord('نبرد بی‌پایان','امتیاز: '+brickScore+'؛ موج: '+brickLevel+'؛ رکورد شخصی: '+brickBest)}
 
 let needleLevel=1,needlePins=[],needleBest=1,needleBusy=false,needleGameOver=false,needleMotionTimer=null,needleDirection=1;
 function selectArcadeGame(mode){
