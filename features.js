@@ -275,7 +275,8 @@ function startNeedleGame(){
  needleLevel=1;needlePins=[];needleBusy=false;needleGameOver=false;needleDirection=1;
  needleBest=Math.max(1,Number(localStorage.getItem('nazdik-needle-best-level')||1));
  const best=document.getElementById('needleBest');if(best)best.textContent=needleBest.toLocaleString('fa-IR');
- const status=document.getElementById('needleStatus');if(status)status.textContent='۵ سوزن را بدون برخورد بچسبان؛ در هر مرحله تعداد سوزن‌ها بیشتر می‌شود.';
+ const status=document.getElementById('needleStatus');if(status)status.textContent='۵ سوزن را از پایین به چرخ پرتاب کن؛ هر سوزن باید به لبه چرخ بچسبد و با قبلی برخورد نکند.';
+ const launch=document.getElementById('needleLaunch');if(launch)launch.classList.remove('needle-fire','needle-hit');
  const btn=document.querySelector('button[data-feature="needleThrow"]');if(btn)btn.textContent='پرتاب سوزن';
  renderNeedleGame();
 }
@@ -302,27 +303,30 @@ function throwNeedle(){
  const angle=(180-currentNeedleRotation()+360)%360;
  const tolerance=Math.max(5.5,18-(needleLevel-1)*0.35);
  const hit=needlePins.some(a=>{let d=Math.abs(a-angle);d=Math.min(d,360-d);return d<tolerance});
- const launch=document.getElementById('needleLaunch');if(launch){launch.classList.remove('needle-fire');void launch.offsetWidth;launch.classList.add('needle-fire')}
+ const launch=document.getElementById('needleLaunch');
+ if(launch){launch.classList.remove('needle-fire','needle-hit');void launch.offsetWidth;launch.classList.add('needle-fire')}
  setTimeout(()=>{
   if(hit){
    needleGameOver=true;stopNeedleMotion();
-   const status=document.getElementById('needleStatus');if(status)status.textContent='برخورد کردی! تا مرحله '+needleLevel.toLocaleString('fa-IR')+' پیش رفتی. رکوردت ذخیره شد.';
+   if(launch)launch.classList.add('needle-hit');
+   const status=document.getElementById('needleStatus');if(status)status.textContent='سوزن به یکی از سوزن‌های قبلی برخورد کرد! رکورد مرحله '+needleLevel.toLocaleString('fa-IR')+' ثبت شد.';
    const wheel=document.getElementById('needleWheel');if(wheel)wheel.style.animationPlayState='paused';
    needleBusy=false;
    const btn=document.querySelector('button[data-feature="needleThrow"]');if(btn)btn.textContent='تلاش دوباره';
    return;
   }
+  if(launch)launch.classList.remove('needle-fire');
   needlePins.push(angle);needleBusy=false;
   const target=needleLevel*5;
   if(needlePins.length>=target){
    needleLevel++;needlePins=[];
    if(needleLevel>needleBest){needleBest=needleLevel;localStorage.setItem('nazdik-needle-best-level',String(needleBest))}
-   const status=document.getElementById('needleStatus');if(status)status.textContent='مرحله بعد! این بار '+needleLevel*5+' سوزن داری؛ سرعت و جهت چرخ هم متغیرتر می‌شود.';
+   const status=document.getElementById('needleStatus');if(status)status.textContent='عالی! همه سوزن‌ها چسبیدند؛ مرحله '+needleLevel.toLocaleString('fa-IR')+' شروع شد.';
   }else{
-   const status=document.getElementById('needleStatus');if(status)status.textContent='خوب بود؛ '+(target-needlePins.length)+' سوزن دیگر باقی مانده.';
+   const status=document.getElementById('needleStatus');if(status)status.textContent='سوزن به چرخ چسبید؛ '+(target-needlePins.length)+' سوزن دیگر باقی مانده.';
   }
   renderNeedleGame();
- },180);
+ },340);
 }
 function drawTarot(){
  const chosen=[];while(chosen.length<3){const x=tarotCards[Math.floor(Math.random()*tarotCards.length)];if(!chosen.includes(x))chosen.push(x)}
