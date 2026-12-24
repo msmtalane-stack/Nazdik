@@ -100,13 +100,13 @@ document.addEventListener('click',async e=>{
  if(action==='chooseDino'){selectArcadeGame('dino');return}
  if(action==='chooseMemory'){selectArcadeGame('memory');return}
  if(action==='chooseNeedle'){selectArcadeGame('needle');return}
- if(action==='needleThrow'){if(needleGameOver){startNeedleGame();return}throwNeedle();return}
- if(action==='needleRestart'){startNeedleGame();const b=document.querySelector('button[data-feature="needleThrow"]');if(b)b.textContent='پرتاب سوزن';return}
+ if(action==='needleThrow'){if(needleGameOver){startNeedleGame(needleLevel);return}throwNeedle();return}
+ if(action==='needleRestart'){startNeedleGame(needleLevel);const b=document.querySelector('button[data-feature="needleThrow"]');if(b)b.textContent='پرتاب نقطه';return}
  if(action==='memoryPick'){pickMemoryCard(Number(t.dataset.index));return}
  if(action==='memoryRestart'){startMemoryGame(memoryLevel);return}
  
  if(action==='shareMemory'){shareGameRecord('پیدا کردن کارت','رکورد شخصی: مرحله '+memoryBest+'، مرحله فعلی: '+memoryLevel+'، تعداد حرکت این مرحله: '+memoryMoves);return}
- if(action==='shareNeedle'){shareGameRecord('سوزن','رکورد شخصی: مرحله '+needleBest+'، مرحله فعلی: '+needleLevel);return}
+ if(action==='shareNeedle'){shareGameRecord('AA نزدیک','رکورد شخصی: مرحله '+needleBest+'، مرحله فعلی: '+needleLevel);return}
  if(action==='toggleDaily'){showAllDaily=!showAllDaily;dailyPicks();return}
  if(action==='backDiscover'){nav?.querySelector('[data-feature="guides"]')?.classList.remove('active');const b=nav?.querySelector('[data-page="discover"]');if(b)b.click();return}
  if(action==='prompt'){const input=document.getElementById('messageText');if(input){input.value=nextContextPrompt();input.focus()}return}
@@ -176,7 +176,7 @@ function shareGameRecord(game,detail){const message='🏆 رکورد من در �
 function entertainmentPage(){
  app.innerHTML='<section class="guide-hero entertainment-hero"><span class="eyebrow">NAZDIK · PLAY & DISCOVER</span><h2>باشگاه نزدیک</h2><p>برای لحظه‌های سرگرم‌کننده بین آشنایی‌ها؛ بازی، فال نمادین و تجربه‌های کوچک.</p></section>'+
  '<section class="guide-section tarot-card"><div class="fun-head"><span>✧</span><div><h3>فال تاروت سرگرمی</h3><small>یک برداشت نمادین برای فکرکردن و گفت‌وگو؛ نه پیش‌بینی آینده.</small></div></div><div class="tarot-stage" id="tarotStage"><div class="tarot-back">✦<small>NAZDIK</small></div><div class="tarot-back">☾<small>NAZDIK</small></div><div class="tarot-back">♡<small>NAZDIK</small></div></div><div class="actions"><button type="button" data-feature="tarotDraw">گرفتن فال سه‌کارتی</button><button type="button" class="secondary" data-feature="tarotDownload" id="tarotDownload" disabled>گزارش و چاپ PDF</button></div><p class="tiny" id="tarotDisclaimer">فال صرفاً محتوای سرگرمی است و مبنای تصمیم عاطفی، مالی یا پزشکی نیست.</p></section>'+
- '<section class="guide-section game-card"><div class="fun-head"><span>🎮</span><div><h3 id="activeGameTitle">بازی‌های نزدیک</h3><small id="activeGameHint">یک بازی را انتخاب کن.</small></div></div><button type="button" class="game-picker-trigger" data-feature="openGamePicker">◈ فهرست بازی‌ها</button><div id="runnerGamePanel" class="runner-game-panel hidden"><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>رکورد <b id="dinoBest">۰</b></span><span id="dinoLevel">مرحله ۱</span></div><canvas id="dinoCanvas" width="720" height="360" aria-label="بازی دایناسور؛ برای پرش صفحه را لمس کن"></canvas><div class="dino-stats"><span>🪙 <b id="dinoCoins">۰</b></span><span id="dinoSpeed">سرعت: عادی</span><span id="dinoShield">سپر: خاموش</span></div><p id="dinoMessage" class="game-message">برای پرش، روی صفحه بازی لمس کن.</p><div class="memory-actions"><button type="button" data-feature="gameStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareDino">اشتراک رکورد</button></div></div><div id="memoryGamePanel" class="memory-game-panel"><div class="game-scorebar memory-scorebar"><span>مرحله <b id="memoryLevelLabel">۱</b></span><span>زمان <b id="memoryTimer">۰:۶۰</b></span><span>حرکت‌ها <b id="memoryMoves">۰</b></span><span>باقی‌مانده <b id="memoryRemaining">۰</b></span></div><div class="memory-top"><span id="memoryTheme">تصاویر متنوع</span><span id="memoryProgress">جفت‌ها: ۰</span></div><div id="memoryGrid" class="memory-grid"></div><p id="memoryStatus" class="game-message">برای شروع، دو کارت را انتخاب کن.</p><div class="memory-actions"><button type="button" class="secondary" data-feature="memoryRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareMemory">اشتراک رکورد</button></div></div><div id="needleGamePanel" class="needle-game-panel hidden"><div class="game-scorebar"><span>مرحله <b id="needleLevel">۱</b></span><span>رکورد <b id="needleBest">۱</b></span></div><div class="needle-arena" data-feature="needleThrow" role="button" tabindex="0" aria-label="برای پرتاب سوزن لمس کن"><div class="needle-wheel" id="needleWheel"><div class="needle-wheel-core">✦</div><div id="needlePins"></div></div><div class="needle-launch" id="needleLaunch">↑</div></div><div class="needle-count-bottom">سوزن‌های باقی‌مانده: <b id="needleCount">۵</b></div><p class="game-message" id="needleStatus">سوزن‌ها را مثل دارت به حلقه بزن؛ برخورد با سوزن قبلی یعنی پایان بازی.</p><button type="button" data-feature="needleThrow" class="needle-throw-btn">پرتاب سوزن</button><button type="button" class="secondary" data-feature="shareNeedle">اشتراک رکورد</button><button type="button" class="secondary" data-feature="needleRestart">شروع مجدد</button></div><div class="game-picker-overlay hidden" id="gamePicker"><div class="game-picker-glass"><button type="button" class="game-picker-close" data-feature="closeGamePicker">×</button><span class="eyebrow">NAZDIK ARCADE</span><h3>یک بازی انتخاب کن</h3><button type="button" class="game-choice" data-feature="chooseDino"><span class="game-choice-icon">🦖</span><span><b>دایناسور</b><small>بازی رکوردی؛ پرش با لمس صفحه</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseMemory"><span class="game-choice-icon">🃏</span><span><b>پیدا کردن کارت</b><small>مراحل بی‌پایان و تصاویر متنوع</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseNeedle"><span class="game-choice-icon">📍</span><span><b>سوزن</b><small>پرتاب دقیق سوزن به چرخ چرخان</small></span><span>‹</span></button></div></div></section>'+
+ '<section class="guide-section game-card"><div class="fun-head"><span>🎮</span><div><h3 id="activeGameTitle">بازی‌های نزدیک</h3><small id="activeGameHint">یک بازی را انتخاب کن.</small></div></div><button type="button" class="game-picker-trigger" data-feature="openGamePicker">◈ فهرست بازی‌ها</button><div id="runnerGamePanel" class="runner-game-panel hidden"><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>رکورد <b id="dinoBest">۰</b></span><span id="dinoLevel">مرحله ۱</span></div><canvas id="dinoCanvas" width="720" height="360" aria-label="بازی دایناسور؛ برای پرش صفحه را لمس کن"></canvas><div class="dino-stats"><span>🪙 <b id="dinoCoins">۰</b></span><span id="dinoSpeed">سرعت: عادی</span><span id="dinoShield">سپر: خاموش</span></div><p id="dinoMessage" class="game-message">برای پرش، روی صفحه بازی لمس کن.</p><div class="memory-actions"><button type="button" data-feature="gameStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareDino">اشتراک رکورد</button></div></div><div id="memoryGamePanel" class="memory-game-panel"><div class="game-scorebar memory-scorebar"><span>مرحله <b id="memoryLevelLabel">۱</b></span><span>زمان <b id="memoryTimer">۰:۶۰</b></span><span>حرکت‌ها <b id="memoryMoves">۰</b></span><span>باقی‌مانده <b id="memoryRemaining">۰</b></span></div><div class="memory-top"><span id="memoryTheme">تصاویر متنوع</span><span id="memoryProgress">جفت‌ها: ۰</span></div><div id="memoryGrid" class="memory-grid"></div><p id="memoryStatus" class="game-message">برای شروع، دو کارت را انتخاب کن.</p><div class="memory-actions"><button type="button" class="secondary" data-feature="memoryRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareMemory">اشتراک رکورد</button></div></div><div id="needleGamePanel" class="needle-game-panel hidden"><div class="game-scorebar"><span>مرحله <b id="needleLevel">۱</b></span><span>رکورد <b id="needleBest">۱</b></span></div><div class="needle-arena" data-feature="needleThrow" role="button" tabindex="0" aria-label="برای پرتاب نقطه لمس کن"><div class="needle-wheel" id="needleWheel"><div id="needlePins"></div><div class="needle-wheel-core"><b id="needleCenterCount">۵</b></div></div><div class="needle-launch" id="needleLaunch"><i></i></div></div><p class="game-message" id="needleStatus">برای پرتاب نقطه، صفحه را لمس کن؛ نقطه‌ها نباید به هم برخورد کنند.</p><button type="button" data-feature="needleThrow" class="needle-throw-btn">پرتاب سوزن</button><button type="button" class="secondary" data-feature="shareNeedle">اشتراک رکورد</button><button type="button" class="secondary" data-feature="needleRestart">شروع مجدد</button></div><div class="game-picker-overlay hidden" id="gamePicker"><div class="game-picker-glass"><button type="button" class="game-picker-close" data-feature="closeGamePicker">×</button><span class="eyebrow">NAZDIK ARCADE</span><h3>یک بازی انتخاب کن</h3><button type="button" class="game-choice" data-feature="chooseDino"><span class="game-choice-icon">🦖</span><span><b>دایناسور</b><small>بازی رکوردی؛ پرش با لمس صفحه</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseMemory"><span class="game-choice-icon">🃏</span><span><b>پیدا کردن کارت</b><small>مراحل بی‌پایان و تصاویر متنوع</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseNeedle"><span class="game-choice-icon">📍</span><span><b>سوزن</b><small>پرتاب دقیق سوزن به چرخ چرخان</small></span><span>‹</span></button></div></div></section>'+
  '<section class="guide-section leaderboard-card"><h3>🏆 رکوردهای برتر نزدیک</h3><div id="dinoLeaderboard" class="leaderboard-list"><small>برای دیدن رتبه‌بندی، وارد حساب واقعی شو.</small></div></section>'+
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
  startMemoryGame(1);loadDinoLeaderboard();
@@ -266,73 +266,81 @@ function scheduleNeedleMotion(){
  const wheel=document.getElementById('needleWheel');if(!wheel)return;
  const change=()=>{
   if(needleGameOver)return;
-  needleDirection=Math.random()<.48?-needleDirection:(Math.random()<.5?-1:1);
-  const base=Math.max(.62,3.6-needleLevel*.11);
-  const varied=base*(.55+Math.random()*1.15);
-  wheel.style.animationDuration=varied.toFixed(2)+'s';
+  if(Math.random()<.32)needleDirection*=-1;
+  const base=Math.max(.68,3.7-needleLevel*.075);
+  wheel.style.animationDuration=base.toFixed(2)+'s';
   wheel.style.animationDirection=needleDirection<0?'reverse':'normal';
   wheel.style.animationPlayState='running';
-  needleMotionTimer=setTimeout(change,1100+Math.random()*2300);
+  needleMotionTimer=setTimeout(change,1800+Math.random()*1800);
  };
- needleMotionTimer=setTimeout(change,700+Math.random()*1200);
+ needleMotionTimer=setTimeout(change,1600+Math.random()*1200);
 }
-function startNeedleGame(){
+function needlePinsNeeded(){return Math.min(5+Math.floor((needleLevel-1)*.55),35)}
+function needleStartingPins(){
+ const count=Math.min(1+Math.floor((needleLevel-1)/3),12),arr=[];
+ for(let i=0;i<count;i++)arr.push((i*360/count+((needleLevel*17)%23)+360)%360);
+ return arr;
+}
+function startNeedleGame(level){
  stopNeedleMotion();
- needleLevel=1;needlePins=[];needleBusy=false;needleGameOver=false;needleDirection=1;
+ needleLevel=Math.max(1,Number(level)||1);
+ needlePins=needleStartingPins();needleBusy=false;needleGameOver=false;needleDirection=1;
  needleBest=Math.max(1,Number(localStorage.getItem('nazdik-needle-best-level')||1));
  const best=document.getElementById('needleBest');if(best)best.textContent=needleBest.toLocaleString('fa-IR');
- const status=document.getElementById('needleStatus');if(status)status.textContent='۵ سوزن را از پایین به چرخ پرتاب کن؛ هر سوزن باید به لبه چرخ بچسبد و با قبلی برخورد نکند.';
+ const status=document.getElementById('needleStatus');if(status)status.textContent='نقطه‌ها را یکی‌یکی به دایره اضافه کن؛ برخورد دو نقطه بازی را تمام می‌کند.';
  const launch=document.getElementById('needleLaunch');if(launch)launch.classList.remove('needle-fire','needle-hit');
- const btn=document.querySelector('button[data-feature="needleThrow"]');if(btn)btn.textContent='پرتاب سوزن';
+ const btn=document.querySelector('button[data-feature="needleThrow"]');if(btn)btn.textContent='پرتاب نقطه';
  renderNeedleGame();
 }
 function renderNeedleGame(){
  const wheel=document.getElementById('needleWheel'),pins=document.getElementById('needlePins');
  if(!wheel||!pins)return;
- const base=Math.max(.62,3.6-needleLevel*.11);
- wheel.style.animationDuration=base.toFixed(2)+'s';wheel.style.animationDirection=needleDirection<0?'reverse':'normal';wheel.style.animationPlayState='running';
- pins.innerHTML=needlePins.map(a=>'<span class="needle-dart" style="transform:rotate('+a+'deg)"><i></i></span>').join('');
- const level=document.getElementById('needleLevel'),count=document.getElementById('needleCount'),best=document.getElementById('needleBest');
+ const base=Math.max(.68,3.7-needleLevel*.075);
+ wheel.style.animationDuration=base.toFixed(2)+'s';wheel.style.animationDirection=needleDirection<0?'reverse':'normal';wheel.style.animationPlayState=needleGameOver?'paused':'running';
+ pins.innerHTML=needlePins.map(a=>'<span class="aa-pin" style="transform:rotate('+a+'deg)"><i></i></span>').join('');
+ const level=document.getElementById('needleLevel'),count=document.getElementById('needleCenterCount'),best=document.getElementById('needleBest');
  if(level)level.textContent=needleLevel.toLocaleString('fa-IR');
- if(count)count.textContent=Math.max(0,needleLevel*5-needlePins.length).toLocaleString('fa-IR');
+ if(count)count.textContent=Math.max(0,needlePinsNeeded()-(needlePins.length-needleStartingPins().length)).toLocaleString('fa-IR');
  if(best)best.textContent=needleBest.toLocaleString('fa-IR');
  scheduleNeedleMotion();
 }
 function currentNeedleRotation(){
  const wheel=document.getElementById('needleWheel');if(!wheel)return 0;
  const tr=getComputedStyle(wheel).transform;if(!tr||tr==='none')return 0;
- const m=tr.match(/matrix\(([^)]+)\)/);if(!m)return 0;
+ const m=tr.match(/matrix\\(([^)]+)\\)/);if(!m)return 0;
  const v=m[1].split(',').map(Number);return (Math.atan2(v[1],v[0])*180/Math.PI+360)%360;
 }
 function throwNeedle(){
- if(needleBusy||needleGameOver)return;needleBusy=true;
- const angle=(180-currentNeedleRotation()+360)%360;
- const tolerance=Math.max(7.5,11-(needleLevel-1)*0.12);
- const hit=needlePins.some(a=>{let d=Math.abs(a-angle);d=Math.min(d,360-d);return d<tolerance});
+ if(needleBusy||needleGameOver)return;
+ needleBusy=true;
  const launch=document.getElementById('needleLaunch');
  if(launch){launch.classList.remove('needle-fire','needle-hit');void launch.offsetWidth;launch.classList.add('needle-fire')}
  setTimeout(()=>{
+  const angle=(90-currentNeedleRotation()+360)%360;
+  const tolerance=Math.max(8,10.5-(needleLevel-1)*.035);
+  const hit=needlePins.some(a=>{let d=Math.abs(a-angle);d=Math.min(d,360-d);return d<tolerance});
+  if(launch)launch.classList.remove('needle-fire');
   if(hit){
-   needleGameOver=true;stopNeedleMotion();
+   needleGameOver=true;needleBusy=false;stopNeedleMotion();
    if(launch)launch.classList.add('needle-hit');
-   const status=document.getElementById('needleStatus');if(status)status.textContent='دارت به دارت قبلی خورد! بازی تمام شد؛ رکورد مرحله '+needleLevel.toLocaleString('fa-IR')+' ثبت شد.';
    const wheel=document.getElementById('needleWheel');if(wheel)wheel.style.animationPlayState='paused';
-   needleBusy=false;
+   const status=document.getElementById('needleStatus');if(status)status.textContent='برخورد کردی! این مرحله را دوباره امتحان کن.';
    const btn=document.querySelector('button[data-feature="needleThrow"]');if(btn)btn.textContent='تلاش دوباره';
    return;
   }
-  if(launch)launch.classList.remove('needle-fire');
   needlePins.push(angle);needleBusy=false;
-  const target=needleLevel*5;
-  if(needlePins.length>=target){
-   needleLevel++;needlePins=[];
-   if(needleLevel>needleBest){needleBest=needleLevel;localStorage.setItem('nazdik-needle-best-level',String(needleBest))}
-   const status=document.getElementById('needleStatus');if(status)status.textContent='عالی! حلقه با دارت‌ها کامل شد؛ مرحله '+needleLevel.toLocaleString('fa-IR')+' شروع شد.';
+  const placed=needlePins.length-needleStartingPins().length;
+  if(placed>=needlePinsNeeded()){
+   needleBest=Math.max(needleBest,needleLevel);
+   localStorage.setItem('nazdik-needle-best-level',String(needleBest));
+   const completed=needleLevel;
+   startNeedleGame(completed+1);
+   const status=document.getElementById('needleStatus');if(status)status.textContent='مرحله '+completed.toLocaleString('fa-IR')+' کامل شد؛ مرحله بعد شروع شد.';
   }else{
-   const status=document.getElementById('needleStatus');if(status)status.textContent='دارت به حلقه فرو رفت؛ '+(target-needlePins.length)+' سوزن دیگر باقی مانده.';
+   renderNeedleGame();
+   const status=document.getElementById('needleStatus');if(status)status.textContent='خوب بود؛ '+Math.max(0,needlePinsNeeded()-placed).toLocaleString('fa-IR')+' نقطه دیگر باقی مانده.';
   }
-  renderNeedleGame();
- },340);
+ },260);
 }
 function drawTarot(){
  const chosen=[];while(chosen.length<3){const x=tarotCards[Math.floor(Math.random()*tarotCards.length)];if(!chosen.includes(x))chosen.push(x)}
