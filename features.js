@@ -99,6 +99,10 @@ document.addEventListener('click',async e=>{
  if(action==='chooseRunner'){selectArcadeGame('runner');return}
  if(action==='chooseDino'){selectArcadeGame('dino');return}
  if(action==='chooseMemory'){selectArcadeGame('memory');return}
+ if(action==='chooseWords'){selectArcadeGame('words');return}
+ if(action==='wordSubmit'){submitWordAnswer();return}
+ if(action==='wordRetry'){startWordGame(true);return}
+ if(action==='shareWords'){shareWordRecord();return}
  if(action==='chooseNeedle'){selectArcadeGame('needle');return}
  if(action==='needleThrow'){if(needleGameOver){startNeedleGame(needleLevel);return}throwNeedle();return}
  if(action==='needleRestart'){startNeedleGame(needleLevel);const b=document.querySelector('button[data-feature="needleThrow"]');if(b)b.textContent='پرتاب نقطه';return}
@@ -176,7 +180,7 @@ function shareGameRecord(game,detail){const message='🏆 رکورد من در �
 function entertainmentPage(){
  app.innerHTML='<section class="guide-hero entertainment-hero"><span class="eyebrow">NAZDIK · PLAY & DISCOVER</span><h2>باشگاه نزدیک</h2><p>برای لحظه‌های سرگرم‌کننده بین آشنایی‌ها؛ بازی، فال نمادین و تجربه‌های کوچک.</p></section>'+
  '<section class="guide-section tarot-card"><div class="fun-head"><span>✧</span><div><h3>فال تاروت سرگرمی</h3><small>یک برداشت نمادین برای فکرکردن و گفت‌وگو؛ نه پیش‌بینی آینده.</small></div></div><div class="tarot-stage" id="tarotStage"><div class="tarot-back">✦<small>NAZDIK</small></div><div class="tarot-back">☾<small>NAZDIK</small></div><div class="tarot-back">♡<small>NAZDIK</small></div></div><div class="actions"><button type="button" data-feature="tarotDraw">گرفتن فال سه‌کارتی</button><button type="button" class="secondary" data-feature="tarotDownload" id="tarotDownload" disabled>گزارش و چاپ PDF</button></div><p class="tiny" id="tarotDisclaimer">فال صرفاً محتوای سرگرمی است و مبنای تصمیم عاطفی، مالی یا پزشکی نیست.</p></section>'+
- '<section class="guide-section game-card"><div class="fun-head"><span>🎮</span><div><h3 id="activeGameTitle">بازی‌های نزدیک</h3><small id="activeGameHint">یک بازی را انتخاب کن.</small></div></div><button type="button" class="game-picker-trigger" data-feature="openGamePicker">◈ فهرست بازی‌ها</button><div id="runnerGamePanel" class="runner-game-panel hidden"><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>رکورد <b id="dinoBest">۰</b></span><span id="dinoLevel">مرحله ۱</span></div><canvas id="dinoCanvas" width="720" height="360" aria-label="بازی دایناسور؛ برای پرش صفحه را لمس کن"></canvas><div class="dino-stats"><span>🪙 <b id="dinoCoins">۰</b></span><span id="dinoSpeed">سرعت: عادی</span><span id="dinoShield">سپر: خاموش</span></div><p id="dinoMessage" class="game-message">برای پرش، روی صفحه بازی لمس کن.</p><div class="memory-actions"><button type="button" data-feature="gameStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareDino">اشتراک رکورد</button></div></div><div id="memoryGamePanel" class="memory-game-panel"><div class="game-scorebar memory-scorebar"><span>مرحله <b id="memoryLevelLabel">۱</b></span><span>زمان <b id="memoryTimer">۰:۶۰</b></span><span>حرکت‌ها <b id="memoryMoves">۰</b></span><span>باقی‌مانده <b id="memoryRemaining">۰</b></span></div><div class="memory-top"><span id="memoryTheme">تصاویر متنوع</span><span id="memoryProgress">جفت‌ها: ۰</span></div><div id="memoryGrid" class="memory-grid"></div><p id="memoryStatus" class="game-message">برای شروع، دو کارت را انتخاب کن.</p><div class="memory-actions"><button type="button" class="secondary" data-feature="memoryRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareMemory">اشتراک رکورد</button></div></div><div id="needleGamePanel" class="needle-game-panel hidden"></div><div class="game-picker-overlay hidden" id="gamePicker"><div class="game-picker-glass"><button type="button" class="game-picker-close" data-feature="closeGamePicker">×</button><span class="eyebrow">NAZDIK ARCADE</span><h3>یک بازی انتخاب کن</h3><button type="button" class="game-choice" data-feature="chooseDino"><span class="game-choice-icon">🦖</span><span><b>دایناسور</b><small>بازی رکوردی؛ پرش با لمس صفحه</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseMemory"><span class="game-choice-icon">🃏</span><span><b>پیدا کردن کارت</b><small>مراحل بی‌پایان و تصاویر متنوع</small></span><span>‹</span></button></div></div></section>'+
+ '<section class="guide-section game-card"><div class="fun-head"><span>🎮</span><div><h3 id="activeGameTitle">بازی‌های نزدیک</h3><small id="activeGameHint">یک بازی را انتخاب کن.</small></div></div><button type="button" class="game-picker-trigger" data-feature="openGamePicker">◈ فهرست بازی‌ها</button><div id="runnerGamePanel" class="runner-game-panel hidden"><div class="game-scorebar"><span>امتیاز <b id="dinoScore">۰</b></span><span>رکورد <b id="dinoBest">۰</b></span><span id="dinoLevel">مرحله ۱</span></div><canvas id="dinoCanvas" width="720" height="360" aria-label="بازی دایناسور؛ برای پرش صفحه را لمس کن"></canvas><div class="dino-stats"><span>🪙 <b id="dinoCoins">۰</b></span><span id="dinoSpeed">سرعت: عادی</span><span id="dinoShield">سپر: خاموش</span></div><p id="dinoMessage" class="game-message">برای پرش، روی صفحه بازی لمس کن.</p><div class="memory-actions"><button type="button" data-feature="gameStart">شروع بازی</button><button type="button" class="secondary" data-feature="gameRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareDino">اشتراک رکورد</button></div></div><div id="wordGamePanel" class="word-game-panel hidden"><div class="word-game-head"><span id="wordTopic">موضوع: تصادفی</span><b id="wordTimer">۲۰ ثانیه</b></div><div class="word-cubes" id="wordCubes" aria-label="حروف کلمه"></div><form id="wordForm" class="word-answer-form"><input id="wordAnswer" type="text" inputmode="text" autocomplete="off" placeholder="کلمه را حدس بزن..." aria-label="پاسخ"><button id="wordSubmit" type="submit">تأیید جواب</button></form><p id="wordStatus" class="game-message">حروف پنهان را حدس بزن.</p><div class="memory-actions"><button type="button" class="secondary" data-feature="shareWords">اشتراک رکورد</button><button type="button" class="secondary" data-feature="wordRetry">تلاش دوباره</button></div></div><div id="memoryGamePanel" class="memory-game-panel"><div class="game-scorebar memory-scorebar"><span>مرحله <b id="memoryLevelLabel">۱</b></span><span>زمان <b id="memoryTimer">۰:۶۰</b></span><span>حرکت‌ها <b id="memoryMoves">۰</b></span><span>باقی‌مانده <b id="memoryRemaining">۰</b></span></div><div class="memory-top"><span id="memoryTheme">تصاویر متنوع</span><span id="memoryProgress">جفت‌ها: ۰</span></div><div id="memoryGrid" class="memory-grid"></div><p id="memoryStatus" class="game-message">برای شروع، دو کارت را انتخاب کن.</p><div class="memory-actions"><button type="button" class="secondary" data-feature="memoryRestart">شروع مجدد</button><button type="button" class="secondary" data-feature="shareMemory">اشتراک رکورد</button></div></div><div id="needleGamePanel" class="needle-game-panel hidden"></div><div class="game-picker-overlay hidden" id="gamePicker"><div class="game-picker-glass"><button type="button" class="game-picker-close" data-feature="closeGamePicker">×</button><span class="eyebrow">NAZDIK ARCADE</span><h3>یک بازی انتخاب کن</h3><button type="button" class="game-choice" data-feature="chooseDino"><span class="game-choice-icon">🦖</span><span><b>دایناسور</b><small>بازی رکوردی؛ پرش با لمس صفحه</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseWords"><span class="game-choice-icon">🔤</span><span><b>حدس کلمه</b><small>مکعب‌های حروف؛ ۲۰ ثانیه فرصت</small></span><span>‹</span></button><button type="button" class="game-choice" data-feature="chooseMemory"><span class="game-choice-icon">🃏</span><span><b>پیدا کردن کارت</b><small>مراحل بی‌پایان و تصاویر متنوع</small></span><span>‹</span></button></div></div></section>'+
  '<section class="guide-section leaderboard-card"><h3>🏆 رکوردهای برتر نزدیک</h3><div id="dinoLeaderboard" class="leaderboard-list"><small>برای دیدن رتبه‌بندی، وارد حساب واقعی شو.</small></div></section>'+
  '<section class="guide-section"><h3>چالش امروز</h3><div class="guide-card"><b>یک گفت‌وگوی واقعی</b><p>امروز از یک نفر درباره علاقه‌ای که در پروفایلش نوشته سؤال مشخصی بپرس؛ کنجکاوی محترمانه شروع دوستی است.</p></div></section>';
  startMemoryGame(1);loadDinoLeaderboard();
@@ -247,15 +251,15 @@ function nextMemoryLevel(){
 let needleLevel=1,needlePins=[],needleBest=1,needleBusy=false,needleGameOver=false,needleMotionTimer=null,needleDirection=1;
 function selectArcadeGame(mode){
  document.getElementById('gamePicker')?.classList.add('hidden');
- const memory=document.getElementById('memoryGamePanel'),needle=document.getElementById('needleGamePanel'),runner=document.getElementById('runnerGamePanel');
+ const memory=document.getElementById('memoryGamePanel'),words=document.getElementById('wordGamePanel'),needle=document.getElementById('needleGamePanel'),runner=document.getElementById('runnerGamePanel');
  const title=document.getElementById('activeGameTitle'),hint=document.getElementById('activeGameHint');
- if(!memory||!needle||!runner)return;
- const isNeedle=mode==='needle',isDino=mode==='dino';
- memory.classList.toggle('hidden',isNeedle||isDino);needle.classList.toggle('hidden',!isNeedle);runner.classList.toggle('hidden',!isDino);
- if(title)title.textContent=isNeedle?'سوزن':isDino?'دایناسور':'پیدا کردن کارت';
- if(hint)hint.textContent=isNeedle?'مثل بازی AA؛ با لمس صفحه سوزن را به چرخ پرتاب کن.':isDino?'برای پرش صفحه بازی را لمس کن؛ رکوردت بی‌نهایت ادامه دارد.':'جفت کارت‌ها را پیدا کن؛ مراحل به‌صورت خودکار و بی‌نهایت ادامه دارند.';
+ if(!memory||!words||!needle||!runner)return;
+ const isNeedle=mode==='needle',isDino=mode==='dino',isWords=mode==='words';
+ memory.classList.toggle('hidden',isNeedle||isDino||isWords);words.classList.toggle('hidden',!isWords);needle.classList.toggle('hidden',!isNeedle);runner.classList.toggle('hidden',!isDino);
+ if(title)title.textContent=isNeedle?'سوزن':isDino?'دایناسور':isWords?'حدس کلمه':'پیدا کردن کارت';
+ if(hint)hint.textContent=isNeedle?'مثل بازی AA؛ با لمس صفحه سوزن را به چرخ پرتاب کن.':isDino?'برای پرش صفحه بازی را لمس کن؛ رکوردت بی‌نهایت ادامه دارد.':isWords?'حروف ناقص را در ۲۰ ثانیه کامل کن؛ موضوع هر بار تصادفی است.':'جفت کارت‌ها را پیدا کن؛ مراحل به‌صورت خودکار و بی‌نهایت ادامه دارند.';
  stopNeedleMotion();
- if(isNeedle)startNeedleGame();else if(isDino)initDinoCanvas();else startMemoryGame(memoryLevel);
+ if(isNeedle)startNeedleGame();else if(isDino)initDinoCanvas();else if(isWords)startWordGame(false);else startMemoryGame(memoryLevel);
 }
 function stopNeedleMotion(){
  if(needleMotionTimer){clearTimeout(needleMotionTimer);needleMotionTimer=null}
@@ -342,6 +346,65 @@ function throwNeedle(){
   }
  },260);
 }
+
+/* NAZDIK word cubes: 500 saved rounds per topic, randomized prompts. */
+const wordTopics=[
+ {name:'اسم پسر',words:['آراد','آرین','امیرعلی','پارسا','پویا','پرهام','پیمان','پوریا','سامان','سام','سینا','سهند','شایان','طاها','عرفان','علی','ماهان','مانی','محمد','مهراد','مهدی','نیما','نوید','هومن','یاسین','یوسف','بردیا','بهنام','بنیامین','رامین','رادین','رهام','سپهر','سروش','شروین','کیان','کیارش','کسری','کامیار','فرزاد','فربد','اشکان','ابوالفضل','احسان','ایلیا','دانیال','داریوش','حامد','حسین','رضا']},
+ {name:'ماشین',words:['پژو۲۰۶','پژو۲۰۷','پژو۴۰۵','پارس','سمند','دنا','تارا','رانا','شاهین','تیبا','ساینا','کوییک','پراید','ری‌را','آریزو','چری','جک','لیفان','هایما','ال۹۰','ساندرو','مگان','ماکسیما','پاترول','پرادو','کمری','کرولا','سوناتا','النترا','سراتو','اپتیما','اسپورتیج','توسان','اکسنت','مزدا۳','مزدا۲','بی‌ام‌و','بنز','پورشه','لامبورگینی','فراری','ولوو','نیسان','رنو','فولکس','دوج','جیپ','هوندا','تویوتا','هیوندای']},
+ {name:'وسایل خانه',words:['یخچال','تلویزیون','جاروبرقی','ماشین لباسشویی','ماشین ظرفشویی','مایکروویو','اجاق گاز','پنکه','بخاری','کولر','مبل','میز','صندلی','تختخواب','کمد','آینه','فرش','پرده','چراغ','لوستر','کتری','قوری','قابلمه','ماهی‌تابه','بشقاب','لیوان','قاشق','چنگال','چاقو','ساعت','رادیو','تلفن','اتو','سشوار','مخلوط‌کن','آبمیوه‌گیری','توستر','جارو','بالش','پتو','ملحفه','کتابخانه','جاکفشی','میزتلویزیون','آباژور','ظرف','سبد','ترازو','دستگاه تصفیه']},
+ {name:'خوراکی',words:['سیب','موز','پرتقال','انار','هندوانه','خربزه','طالبی','انگور','گیلاس','آلبالو','توت‌فرنگی','هلو','شلیل','گلابی','کیوی','آناناس','نارگیل','خرما','کشمش','گردو','بادام','پسته','فندق','نان','پنیر','ماست','کره','عسل','برنج','ماکارونی','کباب','قرمه‌سبزی','قیمه','آش','سوپ','پیتزا','همبرگر','ساندویچ','بستنی','شکلات','کیک','باقلوا','بامیه','زولبیا','املت','کوکو','فلافل','سمبوسه','سالاد','عدسی']},
+ {name:'حیوانات',words:['گربه','سگ','اسب','گاو','گوسفند','بز','شتر','خرگوش','روباه','گرگ','شیر','ببر','پلنگ','فیل','زرافه','گورخر','میمون','خرس','آهو','گوزن','سنجاب','موش','لاک‌پشت','تمساح','مار','قورباغه','ماهی','دلفین','نهنگ','کوسه','اختاپوس','عقاب','شاهین','طاووس','کبوتر','گنجشک','طوطی','جغد','کلاغ','مرغ','خروس','اردک','غاز','پنگوئن','فلامینگو','شترمرغ','پروانه','زنبور','مورچه','عنکبوت']}
+];
+let wordTopicProgress={};try{wordTopicProgress=JSON.parse(localStorage.getItem('nazdik-word-progress-v1')||'{}')}catch(_){}
+let wordCurrent=null,wordTimer=null,wordTimeLeft=20,wordBusy=false,wordCompleted=0;
+function normalizeWord(v){return String(v||'').toLocaleLowerCase('fa').replace(/[\u064A\u0643]/g,c=>c==='ي'?'ی':'ک').replace(/[\s‌ـ\-0-9۰-۹]/g,'').trim()}
+function wordLetters(v){return Array.from(normalizeWord(v))}
+function chooseWordTopic(){
+ const available=wordTopics.filter(t=>(Number(wordTopicProgress[t.name])||0)<500);
+ const pool=available.length?available:wordTopics;
+ return pool[Math.floor(Math.random()*pool.length)];
+}
+function startWordGame(retry=false){
+ if(wordTimer){clearInterval(wordTimer);wordTimer=null}
+ wordBusy=false;
+ if(!retry||!wordCurrent){
+  const topic=chooseWordTopic(),words=topic.words;
+  let word=words[Math.floor(Math.random()*words.length)];
+  let tries=0;while(wordCurrent&&normalizeWord(word)===normalizeWord(wordCurrent.word)&&tries++<12)word=words[Math.floor(Math.random()*words.length)];
+  const letters=wordLetters(word),count=letters.length;
+  const revealCount=count<=4?1:(Math.random()<.5?1:2),indices=[];
+  while(indices.length<Math.min(revealCount,count-1)){const n=Math.floor(Math.random()*count);if(!indices.includes(n))indices.push(n)}
+  wordCurrent={topic:topic.name,word,letters,shown:indices,answer:normalizeWord(word)};
+ }
+ wordTimeLeft=20;renderWordGame();
+ const status=document.getElementById('wordStatus');if(status)status.textContent='حروف پنهان را حدس بزن و جواب را وارد کن.';
+ wordTimer=setInterval(()=>{wordTimeLeft--;const t=document.getElementById('wordTimer');if(t)t.textContent=wordTimeLeft.toLocaleString('fa-IR')+' ثانیه';if(wordTimeLeft<=0){clearInterval(wordTimer);wordTimer=null;wordBusy=true;const st=document.getElementById('wordStatus');if(st)st.textContent='زمان تمام شد. جواب: '+wordCurrent.word+'؛ دوباره تلاش کن.';const b=document.getElementById('wordSubmit');if(b)b.textContent='تلاش دوباره';}},1000);
+}
+function renderWordGame(){
+ const topic=document.getElementById('wordTopic');if(topic)topic.textContent='موضوع: '+wordCurrent.topic;
+ const timer=document.getElementById('wordTimer');if(timer)timer.textContent=wordTimeLeft.toLocaleString('fa-IR')+' ثانیه';
+ const cubes=document.getElementById('wordCubes');if(cubes)cubes.innerHTML=wordCurrent.letters.map((ch,i)=>'<span class="word-cube '+(wordCurrent.shown.includes(i)?'is-shown':'is-hidden')+'">'+(wordCurrent.shown.includes(i)?esc(ch):'؟')+'</span>').join('');
+ const input=document.getElementById('wordAnswer');if(input){input.value='';input.maxLength=Math.max(12,wordCurrent.letters.length+3)}
+ const btn=document.getElementById('wordSubmit');if(btn)btn.textContent='تأیید جواب';
+}
+function submitWordAnswer(){
+ if(!wordCurrent||wordBusy)return;
+ const input=document.getElementById('wordAnswer'),guess=normalizeWord(input?.value);
+ if(!guess){if(input)input.focus();return}
+ if(guess===wordCurrent.answer){
+  wordBusy=true;if(wordTimer){clearInterval(wordTimer);wordTimer=null}
+  wordTopicProgress[wordCurrent.topic]=Math.min(500,(Number(wordTopicProgress[wordCurrent.topic])||0)+1);
+  localStorage.setItem('nazdik-word-progress-v1',JSON.stringify(wordTopicProgress));
+  wordCompleted++;const st=document.getElementById('wordStatus');if(st)st.textContent='آفرین! جواب درست بود؛ مرحله بعدی آماده می‌شود.';
+  const b=document.getElementById('wordSubmit');if(b)b.disabled=true;
+  setTimeout(()=>{if(document.getElementById('wordGamePanel')){const btn=document.getElementById('wordSubmit');if(btn)btn.disabled=false;startWordGame(false)}},950);
+ }else{
+  const st=document.getElementById('wordStatus');if(st)st.textContent='این جواب درست نیست؛ دوباره حدس بزن.';
+  if(input){input.select();input.focus()}
+ }
+}
+function shareWordRecord(){shareGameRecord('حدس کلمه','تعداد پاسخ‌های درست در این نوبت: '+wordCompleted)}
+
 function drawTarot(){
  const chosen=[];while(chosen.length<3){const x=tarotCards[Math.floor(Math.random()*tarotCards.length)];if(!chosen.includes(x))chosen.push(x)}
  currentTarot={date:new Date().toLocaleString('fa-IR'),cards:chosen};
@@ -487,6 +550,7 @@ if(nav&&!nav.querySelector('[data-feature="guides"]')){
 if(nav&&!nav.querySelector('[data-feature="entertainment"]')){
  const b=document.createElement('button');b.type='button';b.dataset.feature='entertainment';b.innerHTML='✧<small>سرگرمی</small>';nav.appendChild(b);
 }
+document.addEventListener('submit',e=>{if(e.target?.id==='wordForm'){e.preventDefault();submitWordAnswer()}});
 document.addEventListener('keydown',dinoKeyHandler);
 if(app){new MutationObserver(()=>enhance()).observe(app,{childList:true,subtree:false});enhance()}
 })();
