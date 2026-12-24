@@ -206,3 +206,32 @@ body:has(#app .chat-screen) .chat-more-menu{background:#fff!important;border:1px
 body:has(#app .chat-screen) .chat-more-menu button{color:#3f4a60!important}
 body:has(#app .chat-screen) #nav.bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;top:auto!important;transform:translateX(-50%)!important;width:min(820px,100vw)!important;z-index:100000!important}
 @media(max-width:520px){body:has(#app .chat-screen) #app.main{padding:6px 8px 88px!important}body:has(#app .chat-screen) .chatbox{min-height:30vh!important;max-height:44vh!important}}
+
+
+/* Chat wallpaper themes: keep user-selected colors above the fixed chat layout. */
+body:has(#app .chat-screen) .chatbox[data-wallpaper="aurora"]{
+ background-color:#f5f2fb!important;
+ background-image:radial-gradient(ellipse at 12% 10%,rgba(226,202,245,.62),transparent 42%),radial-gradient(ellipse at 88% 85%,rgba(190,232,224,.62),transparent 44%),radial-gradient(rgba(135,124,170,.13) .7px,transparent .7px)!important;
+ background-size:auto,auto,17px 17px!important;
+}
+body:has(#app .chat-screen) .chatbox[data-wallpaper="paper"]{
+ background-color:#f7f1e7!important;
+ background-image:linear-gradient(rgba(170,147,111,.10) 1px,transparent 1px)!important;
+ background-size:100% 27px!important;
+}
+body:has(#app .chat-screen) .chatbox[data-wallpaper="midnight"]{
+ background-color:#25283a!important;
+ background-image:radial-gradient(rgba(255,255,255,.10) .8px,transparent .8px)!important;
+ background-size:18px 18px!important;
+}
+body:has(#app .chat-screen) .chatbox[data-wallpaper="blossom"]{
+ background-color:#fff3f6!important;
+ background-image:radial-gradient(circle at 20% 20%,rgba(239,157,184,.24) 0 2px,transparent 3px),radial-gradient(circle at 80% 65%,rgba(184,165,222,.22) 0 3px,transparent 4px)!important;
+ background-size:34px 34px,46px 46px!important;
+}
+body:has(#app .chat-screen) .chatbox[data-wallpaper="midnight"] .message:not(.mine){
+ background:#393d55!important;color:#f5f4fb!important;border-color:rgba(255,255,255,.12)!important;
+}
+body:has(#app .chat-screen) .chatbox[data-wallpaper="midnight"] .message.mine{
+ background:linear-gradient(130deg,#623650,#42365f)!important;color:#fff!important;
+}
