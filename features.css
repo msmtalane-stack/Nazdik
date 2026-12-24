@@ -319,3 +319,64 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 @keyframes needleLaunchUp{0%{transform:translateY(0)}72%{transform:translateY(-158px)}88%{transform:translateY(-139px)}100%{transform:translateY(-145px)}}
 @keyframes needleCollision{0%,100%{transform:translateY(-145px) rotate(0)}25%{transform:translateY(-145px) rotate(-7deg)}75%{transform:translateY(-145px) rotate(7deg)}}
 .needle-game-panel #needleStatus{font-size:13px!important;font-weight:650!important}
+
+
+/* Needle game redesign: darts embed into the rotating target; only dart-to-dart contact ends the run. */
+.needle-game-panel{color:#202b3d}
+.needle-arena{
+ background:radial-gradient(ellipse at 50% 42%,#f9fcff 0%,#e5f1f5 54%,#cbdde5 100%)!important;
+ border:1px solid #b8d0db!important;
+ box-shadow:inset 0 0 42px rgba(47,102,126,.13),0 12px 30px rgba(33,69,87,.09)!important;
+}
+.needle-wheel{
+ border:9px solid #334d60!important;
+ background:radial-gradient(circle at 32% 27%,#fff9e9 0%,#e9c98e 48%,#b77b45 100%)!important;
+ box-shadow:0 12px 30px rgba(48,64,75,.25),inset 0 0 0 6px rgba(255,255,255,.55)!important;
+}
+.needle-wheel:before{border:2px solid rgba(89,65,43,.22)!important;inset:10px!important}
+.needle-wheel-core{
+ background:radial-gradient(circle at 35% 30%,#526e7c,#203746 75%)!important;
+ color:#f8e6bd!important;border:3px solid rgba(255,255,255,.65)!important;
+ box-shadow:0 3px 14px rgba(24,43,54,.35)!important;
+}
+.needle-dart{
+ position:absolute;left:50%;top:50%;width:7px;height:104px;
+ transform-origin:50% 100%;border-radius:4px;
+ background:linear-gradient(90deg,#263744 0%,#dce8ed 28%,#fff 48%,#8095a1 72%,#263744 100%);
+ box-shadow:0 2px 5px rgba(20,35,45,.45);z-index:4;
+}
+.needle-dart:before{
+ content:"";position:absolute;top:-11px;left:-3px;width:0;height:0;
+ border-left:6.5px solid transparent;border-right:6.5px solid transparent;
+ border-bottom:13px solid #273c49;
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
+}
+.needle-dart:after{
+ content:"";position:absolute;bottom:9px;left:-5px;width:17px;height:10px;
+ background:linear-gradient(90deg,#b65c38,#e9a36c,#b65c38);
+ clip-path:polygon(0 0,100% 50%,0 100%,22% 50%);
+ opacity:.95;
+}
+.needle-dart i{position:absolute;bottom:17px;left:1px;width:5px;height:17px;border-radius:2px;background:linear-gradient(90deg,#9b4c32,#f1b17a,#9b4c32)}
+.needle-launch{
+ width:8px!important;height:104px!important;bottom:calc(50% - 3px)!important;
+ left:calc(50% - 4px)!important;transform:translateY(112px)!important;
+ border-radius:4px!important;z-index:6!important;
+ background:linear-gradient(90deg,#263744,#e6f0f3 30%,#fff 50%,#8297a2 75%,#263744)!important;
+ box-shadow:0 3px 8px rgba(18,38,50,.35)!important;
+}
+.needle-launch:before{
+ top:-12px!important;left:-4px!important;
+ border-left:8px solid transparent!important;border-right:8px solid transparent!important;
+ border-bottom:14px solid #263c49!important;
+}
+.needle-launch:after{
+ content:"";position:absolute;bottom:15px;left:-5px;width:18px;height:10px;
+ background:#d98555;clip-path:polygon(0 0,100% 50%,0 100%,22% 50%);
+}
+.needle-launch.needle-fire{transform:translateY(0)!important;transition:transform .34s cubic-bezier(.18,.72,.28,1)!important}
+.needle-launch.needle-hit{filter:drop-shadow(0 0 8px #e33)!important;animation:needleDartBurn .45s 3!important}
+@keyframes needleDartBurn{50%{filter:brightness(1.8) sepia(1) saturate(5);opacity:.45}}
+.needle-count-bottom{background:linear-gradient(120deg,#fff,#eaf3f6)!important;border-color:#c5d9e1!important;color:#29495b!important}
+.needle-count-bottom b{color:#bd6d3e!important}
+.needle-throw-btn{background:linear-gradient(115deg,#31596c,#477d88)!important;color:#fff!important;border:0!important;box-shadow:0 5px 14px rgba(41,82,99,.2)!important}
