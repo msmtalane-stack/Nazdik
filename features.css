@@ -456,3 +456,15 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .word-game-panel .game-message{min-height:35px;margin:8px 0;text-align:center;font-size:12px}
 .word-game-panel .memory-actions button{min-height:38px}
 @media(max-width:360px){.word-answer-form{flex-direction:column}.word-answer-form button{min-height:42px}}
+
+/* Compact progressive arithmetic game */
+.math-game-panel{padding:12px 10px 14px;border:1px solid #e8e5f0;border-radius:18px;background:linear-gradient(145deg,#fff,#f8faff);color:#242235}
+.math-game-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#625775;margin-bottom:16px}
+.math-game-head b{color:#7050a5;font-size:15px}
+.math-question{display:flex;justify-content:center;align-items:center;min-height:100px;margin:6px 0 16px;border-radius:16px;background:#f0ebfb;color:#4e367e;font-size:clamp(29px,8vw,42px);font-weight:850;letter-spacing:1px;direction:ltr}
+.math-answer-form{display:flex;gap:7px;align-items:stretch}
+.math-answer-form input{flex:1;min-width:0;height:45px;border:1px solid #ddd5e9;border-radius:11px;background:#fff;padding:0 12px;text-align:center;font-size:18px;color:#262238}
+.math-answer-form button{padding:0 14px;border:0;border-radius:11px;background:#7252a7;color:#fff;font-weight:700}
+.math-game-panel .game-message{min-height:35px;text-align:center;font-size:12px;margin:10px 0}
+.math-game-panel .memory-actions button{min-height:38px}
+@media(max-width:360px){.math-answer-form{flex-direction:column}.math-answer-form button{min-height:42px}}
