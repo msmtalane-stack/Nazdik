@@ -288,3 +288,9 @@ body:has(#app .chat-screen) .chat-more-menu button.danger{color:#8d304f!importan
 .feedback-panel textarea,.feedback-panel select{color:#171923!important;font-size:15px!important}
 .account-exit-group .settings-item small{line-height:1.9}
 .exit-app-item .settings-icon{background:linear-gradient(135deg,#e9def3,#f3e2e9,#dff1eb);color:#557d78}
+
+
+/* Feedback: black explanatory copy; the writing field stays clean white. */
+.feedback-panel>p{color:#000!important;font-size:14px!important;font-weight:600!important;line-height:2!important}
+.feedback-panel textarea{background:#fff!important;color:#171923!important;border:1px solid #d8d1df!important;border-radius:12px!important;box-shadow:inset 0 1px 2px rgba(30,20,40,.04)!important}
+.feedback-panel textarea::placeholder{color:#77717d!important;opacity:1}
