@@ -336,3 +336,30 @@ body:has(#app .chat-screen) .chat-more-menu button.danger{color:#8d304f!importan
 .feedback-panel textarea{color:#000!important;opacity:1!important}
 .feedback-panel select,
 .feedback-panel textarea{background-color:#fff!important}
+
+
+/* Final override: feedback text must outrank the global gold typography rules. */
+#app .settings-group.feedback-panel h3,
+#app .settings-group.feedback-panel > p,
+#app .settings-group.feedback-panel .field label,
+#app .settings-group.feedback-panel label,
+#app .settings-group.feedback-panel small,
+#app .settings-group.feedback-panel .tiny,
+#app .settings-group.feedback-panel .muted,
+#app .settings-group.feedback-panel select,
+#app .settings-group.feedback-panel select option,
+#app .settings-group.feedback-panel textarea,
+#app .settings-group.feedback-panel textarea::placeholder,
+#app .settings-group.feedback-panel > button[data-action="sendFeedback"] {
+  color:#000!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#app .settings-group.feedback-panel select,
+#app .settings-group.feedback-panel textarea {
+  background:#fff!important;
+}
+#app .settings-group.feedback-panel > button[data-action="sendFeedback"] {
+  background:#fff!important;
+  border:1px solid #d5ceda!important;
+}
