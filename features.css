@@ -380,3 +380,12 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .needle-count-bottom{background:linear-gradient(120deg,#fff,#eaf3f6)!important;border-color:#c5d9e1!important;color:#29495b!important}
 .needle-count-bottom b{color:#bd6d3e!important}
 .needle-throw-btn{background:linear-gradient(115deg,#31596c,#477d88)!important;color:#fff!important;border:0!important;box-shadow:0 5px 14px rgba(41,82,99,.2)!important}
+
+
+/* Darts point into the target; their flights/fletching remain at the outer end. */
+.needle-dart:before{
+ top:auto!important;bottom:-11px!important;
+ border-bottom:0!important;border-top:13px solid #273c49!important;
+}
+.needle-dart:after{top:18px!important;bottom:auto!important}
+.needle-dart i{top:29px!important;bottom:auto!important}
