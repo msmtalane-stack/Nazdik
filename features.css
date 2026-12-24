@@ -485,3 +485,12 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .brick-power-hint{text-align:center;font-size:10px;color:#65728c;margin:8px 0}
 .brick-game-panel .game-message{min-height:38px;text-align:center;font-size:12px;margin:8px 0}
 .brick-game-panel .memory-actions button{min-height:42px}
+
+/* War arcade upgrade: endless enemy waves and weapon pickups */
+.brick-game-panel{background:linear-gradient(145deg,#111b2b,#1b2b40)!important;border-color:#344b61!important;color:#edf6ff!important}
+.brick-scorebar{color:#c5d5e5!important;flex-wrap:wrap}
+.brick-scorebar b{color:#ffd27b!important}
+#brickAmmo{color:#ffb6e2;font-weight:800}
+#brickCanvas{border:1px solid #536a7c;background:#101827;box-shadow:0 10px 28px #07101e99,inset 0 0 28px #0008}
+.brick-power-hint{color:#d2dfec!important;line-height:1.9}
+.brick-game-panel .game-message{color:#e5edf5!important}
