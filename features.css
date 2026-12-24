@@ -440,3 +440,19 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .needle-game-panel .needle-throw-btn{background:#222!important;color:#fff!important;border-radius:999px!important;min-height:46px!important}
 .needle-game-panel>[data-feature="shareNeedle"],.needle-game-panel>[data-feature="needleRestart"]{border-radius:999px!important}
 @media(max-width:390px){.needle-arena{height:350px!important}.needle-wheel{width:178px!important;height:178px!important}}
+
+
+/* Compact word-cube guessing game */
+.word-game-panel{padding:12px 10px 14px;border:1px solid #ece6f3;border-radius:18px;background:linear-gradient(145deg,#fff,#fbf8ff);color:#242235}
+.word-game-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 18px;font-size:12px;color:#625775}
+.word-game-head b{padding:6px 11px;border-radius:999px;background:#fff0e8;color:#c65c43;font-variant-numeric:tabular-nums}
+.word-cubes{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;min-height:56px;margin:8px auto 16px;direction:rtl}
+.word-cube{width:clamp(27px,7.3vw,38px);height:clamp(34px,9vw,44px);display:grid;place-items:center;border-radius:8px;font-size:18px;font-weight:800;box-shadow:0 3px 0 rgba(53,42,82,.12);border:1px solid #e1d8ee}
+.word-cube.is-shown{background:#eee7ff;color:#6445a0;border-color:#d6c7f1}
+.word-cube.is-hidden{background:#fff;color:#8c7c9f;border-style:dashed}
+.word-answer-form{display:flex;gap:7px;align-items:stretch;margin:8px 0}
+.word-answer-form input{flex:1;min-width:0;height:44px;border:1px solid #ddd5e9;border-radius:11px;background:#fff;padding:0 11px;text-align:center;font-size:15px;color:#262238}
+.word-answer-form button{flex:0 0 auto;padding:0 13px;border:0;border-radius:11px;background:#7252a7;color:#fff;font-weight:700}
+.word-game-panel .game-message{min-height:35px;margin:8px 0;text-align:center;font-size:12px}
+.word-game-panel .memory-actions button{min-height:38px}
+@media(max-width:360px){.word-answer-form{flex-direction:column}.word-answer-form button{min-height:42px}}
