@@ -278,3 +278,8 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .needle-game-panel .needle-throw-btn{width:100%;min-height:48px;margin:4px 0 8px!important}
 .needle-game-panel>[data-feature="shareNeedle"],.needle-game-panel>[data-feature="needleRestart"]{width:calc(50% - 5px);margin:0 2px}
 @media(max-width:380px){.memory-grid{gap:6px!important}.memory-scorebar{gap:3px!important}.memory-scorebar span{font-size:8px!important}.memory-scorebar b{font-size:12px!important}}
+
+
+/* Slightly taller needle playfield on mobile; keep the board prominent */
+.needle-arena{height:clamp(340px,78vw,430px)!important;max-width:100%!important}
+@media(max-width:420px){.needle-arena{height:360px!important}.needle-wheel{width:205px!important;height:205px!important}.needle-stuck{height:112px!important}}
