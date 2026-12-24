@@ -266,3 +266,25 @@ body:has(#app .chat-screen) .chat-topbar .chat-more summary{
  color:#fff!important;
  border:1px solid rgba(255,255,255,.25)!important;
 }
+
+
+/* Chat overflow menu: readable plum, burgundy and soft teal palette. */
+body:has(#app .chat-screen) .chat-more-menu{
+  background:linear-gradient(145deg,#f3eafa 0%,#f8e9ef 52%,#e6f4f0 100%)!important;
+  border:1px solid #d8c6dc!important;border-radius:16px!important;
+  box-shadow:0 14px 32px rgba(67,39,70,.20)!important;padding:7px!important;
+}
+body:has(#app .chat-screen) .chat-more-menu button{
+  color:#34283b!important;background:rgba(255,255,255,.78)!important;
+  border:1px solid rgba(125,83,117,.12)!important;border-radius:11px!important;
+  font-size:13px!important;font-weight:650!important;text-align:right!important;min-height:42px!important;
+}
+body:has(#app .chat-screen) .chat-more-menu button:active{background:linear-gradient(100deg,#e9d8ef,#f0dce5,#d9eee8)!important}
+body:has(#app .chat-screen) .chat-more-menu button.danger{color:#8d304f!important;background:#f9e6ed!important}
+.feedback-panel>p,.feedback-panel .tiny,.feedback-panel .muted,.feedback-panel label,.feedback-panel small{
+  color:#171923!important;font-size:14px!important;line-height:2!important;
+}
+.feedback-panel h3{color:#282238!important;font-size:17px!important}
+.feedback-panel textarea,.feedback-panel select{color:#171923!important;font-size:15px!important}
+.account-exit-group .settings-item small{line-height:1.9}
+.exit-app-item .settings-icon{background:linear-gradient(135deg,#e9def3,#f3e2e9,#dff1eb);color:#557d78}
