@@ -224,7 +224,7 @@ function startMemoryGame(level=memoryLevel){
   const st=document.getElementById('memoryStatus');if(st)st.textContent='حالا جفت‌ها را پیدا کن؛ ۶۰ ثانیه فرصت داری!';
   renderMemoryGame();
   memoryTimerInterval=setInterval(()=>{if(memoryComplete)return;memoryTimeLeft--;updateMemoryTimer();if(memoryTimeLeft<=0){clearInterval(memoryTimerInterval);memoryTimerInterval=null;memoryLock=true;memoryOpen=[];renderMemoryGame();const end=document.getElementById('memoryStatus');if(end)end.textContent='زمان تمام شد! برای تلاش دوباره، شروع مجدد را بزن.'}},1000);
- },1500);
+ },3000);
 }
 function updateMemoryTimer(){const el=document.getElementById('memoryTimer');if(el){el.textContent='۰:'+String(Math.max(0,memoryTimeLeft)).padStart(2,'0').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);el.classList.toggle('memory-time-low',memoryTimeLeft<=10)}}
 function renderMemoryGame(){
