@@ -476,3 +476,12 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 #meteorCanvas{display:block;width:100%;height:auto;max-height:58vh;aspect-ratio:12/7;border-radius:16px;background:#17264a;touch-action:pan-y;box-shadow:inset 0 0 24px #08142e55}
 .meteor-game-panel .game-message{min-height:38px;text-align:center;font-size:12px;margin:10px 0}
 .meteor-game-panel .memory-actions button{min-height:42px}
+
+/* Classic brick breaker */
+.brick-game-panel{padding:10px 8px 14px;border:1px solid #e1e7f2;border-radius:20px;background:linear-gradient(145deg,#fff,#f3f6ff);color:#202b45}
+.brick-scorebar{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:2px 3px 10px;font-size:11px;color:#59647c}
+.brick-scorebar b{font-size:14px;color:#315d9c}
+#brickCanvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:62vh;border-radius:15px;background:#17213e;touch-action:none;box-shadow:inset 0 0 20px #08142e55}
+.brick-power-hint{text-align:center;font-size:10px;color:#65728c;margin:8px 0}
+.brick-game-panel .game-message{min-height:38px;text-align:center;font-size:12px;margin:8px 0}
+.brick-game-panel .memory-actions button{min-height:42px}
