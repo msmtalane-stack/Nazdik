@@ -320,3 +320,19 @@ body:has(#app .chat-screen) .chat-more-menu button.danger{color:#8d304f!importan
   box-shadow:0 2px 8px rgba(35,25,45,.07)!important;
   font-weight:700!important;
 }
+
+
+/* Feedback settings: force every instruction, label and topic option to solid black. */
+.feedback-panel h3,
+.feedback-panel>p,
+.feedback-panel .field label,
+.feedback-panel label[for="feedbackTopic"],
+.feedback-panel label[for="feedbackMessage"],
+.feedback-panel small,
+.feedback-panel .tiny,
+.feedback-panel .muted,
+.feedback-panel select,
+.feedback-panel select option,
+.feedback-panel textarea{color:#000!important;opacity:1!important}
+.feedback-panel select,
+.feedback-panel textarea{background-color:#fff!important}
