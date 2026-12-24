@@ -298,7 +298,7 @@ function shareMeteorRecord(){shareGameRecord('فرار از شهاب‌سنگ','
 document.addEventListener('pointerdown',e=>{
  const c=e.target.closest('#meteorCanvas');if(!c||meteorOver)return;
  const r=c.getBoundingClientRect(),x=e.clientX-r.left;
- meteorLane=x<r.width/3?0:x>r.width*2/3?2:meteorLane===0?1:meteorLane===2?1:(x<r.width/2?0:2);
+ meteorLane=x<r.width/3?0:x>r.width*2/3?2:1;
  meteorDraw();e.preventDefault();
 },{passive:false});
 
