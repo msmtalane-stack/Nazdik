@@ -389,3 +389,54 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 }
 .needle-dart:after{top:18px!important;bottom:auto!important}
 .needle-dart i{top:29px!important;bottom:auto!important}
+
+
+/* AA-inspired original implementation: rotating hub, radial pins and live center counter. */
+.needle-game-panel{background:#fff!important;color:#171717!important;border:0!important;box-shadow:none!important;padding:8px 4px 14px!important}
+.needle-game-panel .game-scorebar{display:flex!important;justify-content:space-between!important;max-width:330px;margin:0 auto 10px!important;color:#333!important}
+.needle-arena{
+ height:clamp(330px,82vw,430px)!important;max-width:430px!important;width:100%!important;
+ margin:8px auto 12px!important;border:0!important;border-radius:8px!important;
+ background:#fff!important;box-shadow:none!important;overflow:hidden!important;
+}
+.needle-wheel{
+ width:clamp(164px,48vw,205px)!important;height:clamp(164px,48vw,205px)!important;
+ border:0!important;border-radius:50%!important;position:relative!important;
+ background:#202020!important;box-shadow:0 2px 5px rgba(0,0,0,.18)!important;
+ animation:needleSpin 3.7s linear infinite;
+}
+.needle-wheel:before{display:none!important}
+.needle-wheel-core{
+ position:absolute!important;z-index:5!important;inset:30%!important;
+ display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+ background:#fff!important;color:#171717!important;box-shadow:none!important;
+ font-size:clamp(23px,6vw,31px)!important;font-weight:800!important;
+}
+.needle-wheel-core b{font-size:inherit!important;line-height:1!important;font-variant-numeric:tabular-nums}
+#needlePins{position:absolute;inset:0;z-index:2;pointer-events:none}
+.aa-pin{
+ position:absolute;left:50%;top:50%;width:3px;height:calc(50% - 1px);
+ margin-left:-1.5px;margin-top:calc(-50% + 1px);
+ transform-origin:50% 100%;border-radius:3px;
+ background:#f7f7f7;box-shadow:0 0 0 1px rgba(0,0,0,.12);
+ z-index:2;
+}
+.aa-pin i{
+ position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;
+ border-radius:50%;background:#f7f7f7;border:1px solid #222;box-shadow:0 1px 2px #0005;
+}
+.needle-launch{
+ position:absolute!important;left:50%!important;bottom:calc(50% - 2px)!important;
+ width:3px!important;height:clamp(78px,24vw,100px)!important;margin-left:-1.5px!important;
+ transform:translateY(145px)!important;border:0!important;border-radius:3px!important;
+ background:#222!important;box-shadow:none!important;z-index:6!important;
+}
+.needle-launch:before,.needle-launch:after{display:none!important}
+.needle-launch i{position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#222}
+.needle-launch.needle-fire{transform:translateY(0)!important;transition:transform .26s cubic-bezier(.2,.7,.25,1)!important}
+.needle-launch.needle-hit{background:#d32f2f!important;animation:needleCollision .25s ease-in-out 2!important}
+.needle-count-bottom{display:none!important}
+.needle-game-panel #needleStatus{background:transparent!important;border:0!important;color:#333!important;min-height:38px!important;font-size:12px!important}
+.needle-game-panel .needle-throw-btn{background:#222!important;color:#fff!important;border-radius:999px!important;min-height:46px!important}
+.needle-game-panel>[data-feature="shareNeedle"],.needle-game-panel>[data-feature="needleRestart"]{border-radius:999px!important}
+@media(max-width:390px){.needle-arena{height:350px!important}.needle-wheel{width:178px!important;height:178px!important}}
