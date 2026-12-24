@@ -37,3 +37,30 @@ body{touch-action:pan-y!important}
  .chat-more-menu{left:-2px}
 }
 @media(prefers-reduced-motion:no-preference){.chat-head-call{transition:transform .18s ease,filter .18s ease}.chat-head-call:active{transform:scale(.94)}}
+
+
+/* NAZDIK chat: restore a fully readable light conversation surface */
+.main:has(.chat-screen),.chat-screen{color:#263044!important}
+.chat-topbar{background:linear-gradient(120deg,#fff 0%,#f7f3ff 58%,#effaf7 100%)!important;border-color:#e6e3ef!important;color:#263044!important}
+.chat-topbar .grow b{color:#302b43!important}
+.chat-topbar .grow small{color:#737b8d!important}
+.chat-head-call,.chat-more summary{background:#e8f7f3!important;color:#287f73!important}
+.chat-more-menu{background:#fff!important;border:1px solid #e6e8f0!important;box-shadow:0 14px 35px rgba(37,43,65,.16)!important}
+.chat-more-menu button{color:#354057!important}
+.chat-more-menu button.danger{color:#c34d68!important;background:#fff0f3!important}
+.chatbox{background-color:#f7f8fc!important;border-color:#e5e8f0!important;color:#293449!important}
+.chatbox .message{color:#30394d!important;background:#fff!important;border:1px solid #e8eaf1!important;box-shadow:0 3px 10px rgba(40,48,70,.045)!important}
+.chatbox .message.mine{background:linear-gradient(135deg,#e1f7f0,#eaf5ff)!important;color:#244b48!important;border-color:#d5eee7!important}
+.chatbox .message .message-time{color:#8992a2!important}
+.chatbox .empty{color:#788397!important}
+.chat-compose-area{background:rgba(255,255,255,.97)!important;border:1px solid #e3e7ef!important;box-shadow:0 10px 28px rgba(45,53,78,.10)!important}
+.composer{background:#f5f7fb!important;border:1px solid #e2e6ef!important}
+.composer textarea{color:#263044!important;background:transparent!important}
+.composer textarea::placeholder{color:#9299a8!important}
+.composer-emoji,.composer-gif,.composer-attach,.composer-voice{color:#5d6380!important;background:#eceefa!important}
+.composer .send-button{background:linear-gradient(135deg,#d96698,#59b7a9)!important;color:#fff!important}
+.chat-quick-actions>button,.viewonce-toggle{background:#f0f3fa!important;color:#59647b!important;border:1px solid #e4e8f0!important}
+.emoji-picker{background:#fff!important;color:#30394d!important;border-color:#e5e8ef!important}
+.emoji-picker-head{color:#30394d!important}
+.voice-hold-indicator{background:#f7f4ff!important;color:#51486f!important}
+@media(max-width:520px){.chat-compose-area{bottom:calc(61px + env(safe-area-inset-bottom))!important}}
