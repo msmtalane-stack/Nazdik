@@ -543,18 +543,33 @@ function shareWordRecord(){shareGameRecord('حدس کلمه','تعداد پاس�
 /* NAZDIK arithmetic challenge */
 let mathLevel=Math.max(1,Number(localStorage.getItem('nazdik-math-level-v1')||1)),mathQuestion=null,mathLocked=false,mathSolved=0;
 function makeMathQuestion(){
- const ops=['×','÷','−'],op=ops[Math.floor(Math.random()*ops.length)],d=Math.min(3+Math.floor((mathLevel-1)/5),99);
- let a,b,answer;
- if(op==='×'){a=randInt(2,d+2);b=randInt(2,Math.min(12,3+Math.floor(mathLevel/4)));answer=a*b}
- else if(op==='÷'){b=randInt(2,Math.min(12,3+Math.floor(mathLevel/5)));answer=randInt(2,d+2);a=b*answer}
- else {a=randInt(5,d*5+10);b=randInt(1,a);answer=a-b}
- mathQuestion={a,b,op,answer};
+ const tier=Math.floor((mathLevel-1)/5);
+ let a,b,c,answer,display,op;
+ if(tier<2){
+  const max=tier===0?12:Math.min(30,12+(mathLevel-5)*3);
+  const ops=tier===0?['×','÷','−']:['+','−','×','÷'];
+  op=ops[Math.floor(Math.random()*ops.length)];
+  if(op==='×'){a=randInt(2,max);b=randInt(2,Math.min(12,3+Math.floor(mathLevel/3)));answer=a*b}
+  else if(op==='÷'){b=randInt(2,Math.min(12,3+Math.floor(mathLevel/4)));answer=randInt(2,max);a=b*answer}
+  else if(op==='+'){a=randInt(5,max*2);b=randInt(5,max*2);answer=a+b}
+  else {a=randInt(5,max*2);b=randInt(1,a);answer=a-b}
+  display=a+' '+op+' '+b;
+ }else{
+  const max=Math.min(25,8+(tier-2)*4),x=randInt(2,max),y=randInt(2,Math.min(15,max)),z=randInt(2,Math.min(12,5+tier));
+  const mode=Math.floor(Math.random()*4);
+  if(mode===0){display=x+' + '+y+' × '+z;answer=x+y*z}
+  else if(mode===1){display='('+x+' + '+y+') × '+z;answer=(x+y)*z}
+  else if(mode===2){display=x+' × '+y+' − '+z;answer=x*y-z}
+  else {const divisor=randInt(2,Math.min(10,3+tier));const quotient=randInt(2,max);a=divisor*quotient;display=a+' ÷ '+divisor+' + '+z;answer=quotient+z}
+  op='ترکیبی';
+ }
+ mathQuestion={a,b,op,answer,display};
 }
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function startMathGame(){
  mathLocked=false;makeMathQuestion();
  const level=document.getElementById('mathLevel');if(level)level.textContent=mathLevel.toLocaleString('fa-IR');
- const q=document.getElementById('mathQuestion');if(q)q.textContent=mathQuestion.a.toLocaleString('fa-IR')+' '+mathQuestion.op+' '+mathQuestion.b.toLocaleString('fa-IR')+' = ؟';
+ const q=document.getElementById('mathQuestion');if(q)q.textContent=(mathQuestion.display|| (mathQuestion.a+' '+mathQuestion.op+' '+mathQuestion.b)).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])+' = ؟';
  const input=document.getElementById('mathAnswer');if(input){input.value='';input.focus()}
  const status=document.getElementById('mathStatus');if(status)status.textContent='جواب درست را وارد کن تا به مرحله بعد بروی.';
  const btn=document.getElementById('mathSubmit');if(btn){btn.disabled=false;btn.textContent='بررسی جواب'}
