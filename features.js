@@ -506,7 +506,7 @@ function startWordGame(retry=false){
   let word=words[Math.floor(Math.random()*words.length)];
   let tries=0;while(wordCurrent&&normalizeWord(word)===normalizeWord(wordCurrent.word)&&tries++<12)word=words[Math.floor(Math.random()*words.length)];
   const letters=wordLetters(word),count=letters.length;
-  const revealCount=count<=4?1:(Math.random()<.5?1:2),indices=[];
+  const revealCount=count<=4?1:(words.length>=40?(Math.random()<.5?2:3):(Math.random()<.5?1:2)),indices=[];
   while(indices.length<Math.min(revealCount,count-1)){const n=Math.floor(Math.random()*count);if(!indices.includes(n))indices.push(n)}
   wordCurrent={topic:topic.name,word,letters,shown:indices,answer:normalizeWord(word)};
  }
